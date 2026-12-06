@@ -11,6 +11,7 @@ const routes = new Map([
   ['/Autolab/learn.css', 'learn.css'],
   ['/Autolab/feedback.css', 'feedback.css'],
   ['/Autolab/learn-ui.js', 'learn-ui.js'],
+  ['/Autolab/learn-questions.js', 'learn-questions.js'],
 ]);
 
 const types = {

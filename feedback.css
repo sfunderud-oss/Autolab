@@ -1,3 +1,12 @@
+.hint-heading{display:block;font-size:1rem;margin:0 0 6px;color:#17465e}
+.feedback:has(.hint-heading){font-weight:400;padding:14px}
+.feedback .hint-heading:not(:first-child){margin-top:14px}
+.feedback p{margin:6px 0 10px}
+.hint-formula{font-size:1.02rem;font-weight:700;background:white;border:1px solid #cbdce7;border-radius:7px;padding:10px;overflow-wrap:anywhere;margin:10px 0}
+.hint-symbols{margin:0}
+.hint-symbols dt{font-weight:700;color:#17465e;margin-top:9px}
+.hint-symbols dd{margin:2px 0 10px;line-height:1.45;font-weight:400;font-size:.9rem}
+.hint-symbols dd:last-child{margin-bottom:0}
 #learn,#quiz,#caseExercise,#caseResult,#result,#results,#intro,#testIntro{scroll-margin-top:12px}
 .feedback[data-state]{border:1px solid #c9dce9;border-left:4px solid #4282a0;background:#edf5fa;color:#17465e;border-radius:9px;padding:12px 14px;margin:12px 0;line-height:1.5;font-weight:500;scroll-margin-top:12px}
 .feedback[data-state="correct"]{background:#eaf7ef;color:#155b31;border-color:#a9d5b7;border-left-color:#21834a}

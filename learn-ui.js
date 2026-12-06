@@ -77,6 +77,28 @@ const AutoLabUI = (() => {
     }
   }
 
+  function detailedHint(id, { text, formula, symbols }, write = plainText) {
+    const element = byId(id);
+    element.dataset.state = 'info';
+    element.replaceChildren();
+
+    const part = (tag, value, className = '') => {
+      const node = document.createElement(tag);
+      node.className = className;
+      write(node, value);
+      return node;
+    };
+    element.append(part('strong', 'Slik kommer du videre', 'hint-heading'), part('p', text));
+    if (formula) element.append(part('div', formula, 'hint-formula'));
+    if (!symbols) return;
+    const list = document.createElement('dl');
+    list.className = 'hint-symbols';
+    for (const [symbol, description] of symbols) {
+      list.append(part('dt', symbol), part('dd', description));
+    }
+    element.append(part('strong', 'Hva betyr symbolene?', 'hint-heading'), list);
+  }
+
   function markAnswer(inputId, choiceName, state, locked = false) {
     const input = byId(inputId);
     const stateClass = state ? 'answer-' + state : '';
@@ -149,7 +171,7 @@ const AutoLabUI = (() => {
 
   return {
     byId, show, showPanels, canLeaveTest, lessonNavigation, masteryLevel,
-    jumpTo, revealFeedback, feedback, markAnswer, closeKeyboard,
+    jumpTo, revealFeedback, feedback, detailedHint, markAnswer, closeKeyboard,
     formatNumber, parseNumber, plainText, textRenderer, renderPrompt,
   };
 })();
