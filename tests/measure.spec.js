@@ -1,7 +1,7 @@
 const {
   chapterButton, checkPractice, completeMastery, expect, expectNoOverflow,
   findPractice, login, modules, openChapter, openModule, progress,
-  startMastery, test,
+  startMastery, submit, test,
 } = require('./flow');
 
 const moduleUnderTest = modules.measure;
@@ -100,4 +100,18 @@ test('Skalering utelater duplikat mellom fast og generert testoppgave', async ({
   await completeMastery(page, moduleUnderTest, [
     { prompt: /0–16 bar, 8 mA. Hva er trykket/, answer: '4', unit: 'bar' },
   ]);
+});
+
+test('Mestringstesten tar imot svar direkte etter en løst øvingsoppgave', async ({ page }) => {
+  await openModule(page, moduleUnderTest);
+  await login(page);
+  const chapter = chapters[0];
+  await openChapter(page, moduleUnderTest, chapter.title);
+  await findPractice(page, moduleUnderTest, chapter, 12);
+  await submit(page, moduleUnderTest, chapter);
+  await expect(page.locator('#submit')).toBeDisabled();
+
+  await startMastery(page, moduleUnderTest);
+  await submit(page, moduleUnderTest);
+  await expect(page.locator('#counter')).toHaveText('Spørsmål 2 av 10');
 });
