@@ -3,8 +3,9 @@
 - [x] Sikre eksisterende versjon som utgangspunkt på main.
 - [x] Opprette develop fra stabilt utgangspunkt.
 - [x] Skrive prosjektinstruks, pedagogisk standard, status og endringslogg.
-- [ ] Legge inn automatisert regresjonstest i ekte nettleser.
-- [ ] Kjøre første test og rette eventuelle feil før ombygging.
+- [x] Legge inn automatiserte Playwright-regresjonstester for begge fagmodulene i desktop- og mobilvisning.
+- [x] Kjøre testene og rette avdekkede feil i rulling og oppgavetrekking før ombygging.
+- [x] Legge til arbeidsflyt for Playwright i GitHub Actions med rapport og feildiagnostikk.
 ## Fase 2 – felles læringsmotor
 - [ ] Flytte felles CSS og navigasjon, uten å endre faginnhold.
 - [ ] Flytte felles svarrespons og formatering.

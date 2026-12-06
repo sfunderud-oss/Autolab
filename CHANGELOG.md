@@ -1,4 +1,13 @@
 # Endringslogg
+
+## 2026-12-06 – nettlesertester på develop
+
+- La til Playwright, en statisk testserver og tester for alle kapitler i begge fagmoduler, inkludert begge nivåer i motorfaget. Se [testdekning og kjørekommandoer](STATUS.md#regresjonstest-på-develop).
+- La til GitHub Actions for `develop` og pull requests mot `develop` eller `main`, med HTML-rapport og feildiagnostikk.
+- Justerte rulling i `maaleteknikk.html` og `motorvern.html` for å gjøre neste handling synlig sammen med svarresponsen.
+- Fjernet dupliserte spørsmål fra trekningsgrunnlaget for mestringstester i `maaleteknikk.html`.
+- Alle 70 testkjøringene passerte lokalt i Chromium på desktop og emulert mobil.
+
 ## 2026-12-06 – utviklingsgrunnlag
 Opprettet develop fra main (6ab832b). Prosjektinstruks, pedagogisk standard, roadmap og status. Ingen endring av stabil elevversjon.
 ## Stabilt utgangspunkt

@@ -1,0 +1,28 @@
+// Server bare de statiske sidene, under samme sti som på GitHub Pages.
+const { readFile } = require('node:fs/promises');
+const { createServer } = require('node:http');
+const { join } = require('node:path');
+
+const routes = new Map([
+  ['/Autolab/', 'index.html'],
+  ['/Autolab/index.html', 'index.html'],
+  ['/Autolab/maaleteknikk.html', 'maaleteknikk.html'],
+  ['/Autolab/motorvern.html', 'motorvern.html'],
+]);
+
+createServer(async (request, response) => {
+  const path = new URL(request.url, 'http://127.0.0.1').pathname;
+  const file = routes.get(path);
+  if (!file) {
+    response.writeHead(404).end();
+    return;
+  }
+
+  try {
+    const content = await readFile(join(__dirname, '..', file));
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(content);
+  } catch (error) {
+    console.error(error);
+    response.writeHead(500).end();
+  }
+}).listen(4173, '127.0.0.1');
