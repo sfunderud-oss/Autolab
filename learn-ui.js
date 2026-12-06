@@ -36,5 +36,120 @@ const AutoLabUI = (() => {
     return 'Trenger mer øving';
   }
 
-  return { byId, show, showPanels, canLeaveTest, lessonNavigation, masteryLevel };
+  function jumpTo(id) {
+    const element = byId(id);
+    if (element && !element.hidden) element.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+  }
+
+  function revealFeedback(id, nextId) {
+    const message = byId(id);
+    const next = nextId ? byId(nextId) : null;
+    const rect = message.getBoundingClientRect();
+    const height = window.visualViewport?.height || window.innerHeight;
+    const bottom = next ? next.getBoundingClientRect().bottom : rect.bottom;
+    if (rect.top >= 8 && bottom <= height - 12) return;
+    if (next && bottom - rect.top > height - 24) {
+      next.scrollIntoView({ block: 'end', behavior: 'instant' });
+    } else {
+      jumpTo(id);
+    }
+  }
+
+  function plainText(element, value) {
+    element.textContent = String(value ?? '');
+  }
+
+  function feedback(id, state, title = '', detail = '', write = plainText) {
+    const element = byId(id);
+    element.dataset.state = state;
+    element.replaceChildren();
+    if (!state) return;
+
+    const heading = document.createElement('strong');
+    heading.className = 'answer-heading';
+    write(heading, title);
+    element.append(heading);
+    if (detail) {
+      const explanation = document.createElement('span');
+      explanation.className = 'answer-detail';
+      write(explanation, detail);
+      element.append(explanation);
+    }
+  }
+
+  function markAnswer(inputId, choiceName, state, locked = false) {
+    const input = byId(inputId);
+    const stateClass = state ? 'answer-' + state : '';
+    input.className = stateClass;
+    input.readOnly = locked;
+    for (const radio of document.getElementsByName(choiceName)) {
+      radio.disabled = locked;
+      if (radio.parentElement) radio.parentElement.className = radio.checked ? stateClass : '';
+    }
+  }
+
+  function closeKeyboard() {
+    const element = document.activeElement;
+    if (element?.tagName === 'INPUT') element.blur();
+  }
+
+  function formatNumber(value, useGrouping = true) {
+    return Number(value).toLocaleString('nb-NO', { maximumFractionDigits: 2, useGrouping });
+  }
+
+  function parseNumber(value) {
+    const normalized = value.trim().replace(/\s/g, '').replace(',', '.');
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return null;
+    const number = Number(normalized);
+    return Number.isFinite(number) ? number : null;
+  }
+
+  function textRenderer(notation) {
+    const symbols = Object.keys(notation).sort((a, b) => b.length - a.length);
+    if (!symbols.length) return plainText;
+    const alternatives = symbols.map(symbol => symbol.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'));
+    const pattern = new RegExp(
+      '(?<![\\p{L}\\p{N}_])(?:' + alternatives.join('|') + ')(?![\\p{L}\\p{N}_])', 'gu'
+    );
+
+    return (element, value) => {
+      const text = String(value ?? '');
+      const matches = [...text.matchAll(pattern)];
+      element.replaceChildren();
+      let position = 0;
+      for (const match of matches) {
+        const [base, index] = notation[match[0]];
+        const symbol = document.createElement('span');
+        const subscript = document.createElement('sub');
+        symbol.className = 'technical-symbol';
+        subscript.textContent = index;
+        symbol.append(base, subscript);
+        element.append(text.slice(position, match.index), symbol);
+        position = match.index + match[0].length;
+      }
+      if (position < text.length) element.append(text.slice(position));
+    };
+  }
+
+  function renderPrompt(element, prompt, write = plainText) {
+    const parts = prompt.split('\n\n');
+    element.className = parts.length > 1 ? 'structured-question' : '';
+    if (parts.length === 1) {
+      write(element, prompt);
+      return;
+    }
+    const data = document.createElement('span');
+    const task = document.createElement('span');
+    data.className = 'question-data';
+    task.className = 'question-task';
+    write(data, parts.slice(0, -1).join('\n\n'));
+    write(task, parts.at(-1));
+    element.replaceChildren(data, task);
+  }
+
+  return {
+    byId, show, showPanels, canLeaveTest, lessonNavigation, masteryLevel,
+    jumpTo, revealFeedback, feedback, markAnswer, closeKeyboard,
+    formatNumber, parseNumber, plainText, textRenderer, renderPrompt,
+  };
 })();

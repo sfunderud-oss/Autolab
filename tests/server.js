@@ -9,6 +9,7 @@ const routes = new Map([
   ['/Autolab/maaleteknikk.html', 'maaleteknikk.html'],
   ['/Autolab/motorvern.html', 'motorvern.html'],
   ['/Autolab/learn.css', 'learn.css'],
+  ['/Autolab/feedback.css', 'feedback.css'],
   ['/Autolab/learn-ui.js', 'learn-ui.js'],
 ]);
 
