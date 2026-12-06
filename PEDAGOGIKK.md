@@ -10,3 +10,6 @@ Hint er oppgavespesifikke og forklarer metode, formler, symboler, enheter og hvo
 10 spørsmål som standard. Ingen hint, fasit eller riktig/feil under pågående test. Gjennomgang etter avsluttet test. Behold separat øving/test og grunnnivå/fordypning. Lokal progresjon er egenvurdering, ikke karaktergrunnlag. Eventuell lærerportal utvikles med syntetiske data.
 ## Kilder
 Kilder sist i alle moduler. Merk konstruerte øvingsdata. Ved bruk av NEK/Montørhåndboka: oppgi aktuell utgave og tabell, bare gjengi verdier med kontrollert kilde og nødvendig tillatelse. Vis at forenklede øvinger ikke er full prosjektering eller samsvarskontroll.
+
+## Læring først – pilot frekvensomformere
+Hvert kapittel skal kunne brukes uten forkunnskaper utover oppgitte læringsmål. Start med et industrielt behov, forklar virkemåte i korte sammenhengende avsnitt med illustrasjoner, og integrer utforskbare simulatorer direkte i lærestoffet. Bruk forutsi → prøv → observer → forklar → anvend. Vis årsak og konsekvens, ikke bare riktig/feil. Gi veiledede arbeidsoppdrag før selvstendige oppdrag. Mestringstest avslutter læringen og skal ikke dominere. Behold eksisterende modulers funksjoner under pilotarbeidet. Vurder kvalitet etter om eleven kan forklare og anvende kunnskapen i en ny situasjon, ikke bare antall spørsmål.
