@@ -13,3 +13,18 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline:3px solid #d3
 .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 progress { width:100%; accent-color:#167b72; }
 .note { color:#435c70; font-size:14px; }
+
+.lesson-content { overflow-wrap: anywhere; }
+.lesson-content figure { margin: 0; }
+.lesson-content img { display: block; max-width: 100%; height: auto; }
+.lesson-content figcaption { margin-top: 8px; color: #435c70; }
+.lesson-content .lesson-safety { border-left: 4px solid #9b6216; }
+.lesson-content .lesson-activity { min-width: 0; margin: 16px 0; }
+.lesson-content .lesson-response { display: block; margin: 12px 0; }
+.lesson-content textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  font: inherit;
+}

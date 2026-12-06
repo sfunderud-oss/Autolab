@@ -7,12 +7,14 @@
 - [x] Kjøre testene og rette avdekkede feil i rulling og oppgavetrekking før ombygging.
 - [x] Legge til arbeidsflyt for Playwright i GitHub Actions med rapport og feildiagnostikk.
 ## Fase 2 – felles læringsmotor
-- [ ] Flytte felles CSS og navigasjon, uten å endre faginnhold.
-- [ ] Flytte felles svarrespons og formatering.
-- [ ] Definere felles oppgaveskjema (id, tema, nivå, prompt, svar, enhet, forklaring, hint, kilde).
-- [ ] Samle quiz- og testlogikk; behold modulspesifikke simulatorer og industrioppgaver.
-- [ ] Felles lagringsadapter med kompatibilitet mot eksisterende lokale nøkler og struktur.
-- [ ] Kontrollere alle eksisterende oppgaver og lokal progresjon.
+- [x] Flytte felles CSS og navigasjon med eksisterende faginnhold i behold.
+- [x] Samle svarrespons, rulling, tallformatering og senkede indekser.
+- [x] Definere felles oppgaveskjema og tilpasse de eksisterende oppgavebankene.
+- [x] Dele quiz- og testlogikk for begge modulene, med egne simulatorer og industrioppgaver.
+- [x] Dele lagringsadapter med eksisterende lagringsnøkler og datastruktur.
+- [x] Kontrollere at eksisterende oppgavebanker og lokal progresjon er bevart og kjøre Playwright etter hvert deltrinn.
+- [x] Støtte læringsblokker og interaktive aktiviteter for frekvensomformerpiloten. Se [læringsmotoren](LAERINGSMOTOR.md).
+- [ ] Full faglig kontroll av alle oppgaver og normgrunnlag.
 ## Fase 3 – publisering
 - [ ] Etablere utviklingsforhåndsvisning adskilt fra elevversjon.
 - [ ] Godkjenningsrutine: tester, mobilvisning, faglig kontroll, brukerens aksept, pull request til main.

@@ -1,5 +1,13 @@
 # Endringslogg
 
+## 2026-12-06 – felles læringsmotor på develop
+
+- Måleteknikk og motor, kabel og vern bruker felles CSS, navigasjon, svarrespons, rulling og formatering fra `learn.css`, `feedback.css` og `learn-ui.js`.
+- `learn-questions.js`, `learn-quiz.js` og `learn-store.js` deler oppgaveskjema, svarregistrering, øvingsprogresjon og mestringstest med de eksisterende fagbankene og lagringsnøklene.
+- `learn-lesson.js` støtter tekst, illustrasjoner, sikkerhetsblokker, integrerte simulatorer og arbeidsoppdrag for frekvensomformerpiloten. Kapitler kan avsluttes med den delte mestringstesten og kildehenvisninger.
+- Rettet at måleteknikk kunne ignorere første testsvar etter en løst øvingsoppgave. La til regresjonstester for denne overgangen, oppgaveskjemaet og interaktive læringsblokker.
+- Kjørte Playwright etter hvert deltrinn med [resultater i prosjektstatus](STATUS.md#regresjonstest-på-develop).
+
 ## 2026-12-06 – nettlesertester på develop
 
 - La til Playwright, en statisk testserver og tester for alle kapitler i begge fagmoduler, inkludert begge nivåer i motorfaget. Se [testdekning og kjørekommandoer](STATUS.md#regresjonstest-på-develop).
