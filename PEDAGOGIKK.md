@@ -1,0 +1,12 @@
+# Pedagogisk standard – VG2 automatisering
+Målet er forståelse og anvendelse i industrien, ikke bare rett svar. Grunnnivå er standard, fordypning kan velges.
+## Kapittel
+Lær → Øv → Test. Start alltid øverst i lærestoffet når et kapittel åpnes. Lær skal forklare hvorfor, hva og hvordan, med små seksjoner, fagbegrep, tabelloppslag, symboler og gjennomregnede eksempler. Bruk praktiske industrisituasjoner. La eleven finne verdier i tilgjengelige tabeller.
+## Regneoppgaver
+Oppgi navn, symbol, verdi, enhet og nødvendige forutsetninger; hver størrelse på egen linje når det er flere. Skill data og spørsmål. Bruk ekte senkede indekser (HTML sub), norsk desimalkomma, tydelige operatorer og riktig enhet. Aksepter komma og punktum; oppgi avrunding ved behov. Kontroller fasit uavhengig av oppgavegenerator.
+## Hint og respons
+Hint er oppgavespesifikke og forklarer metode, formler, symboler, enheter og hvor verdiene finnes. Ikke gi ferdig regnesvar i hint. Riktig svar: grønn markering og tekst, feil: rød markering og konstruktiv tekst; farge alene er ikke nok. Vis forklaring før neste oppgave. Neste oppgave og neste industritrinn vises ved starten uten manuell scrolling. Hopp over skilles fra Neste oppgave. Løsning skilles fra selvstendig mestring.
+## Mestring
+10 spørsmål som standard. Ingen hint, fasit eller riktig/feil under pågående test. Gjennomgang etter avsluttet test. Behold separat øving/test og grunnnivå/fordypning. Lokal progresjon er egenvurdering, ikke karaktergrunnlag. Eventuell lærerportal utvikles med syntetiske data.
+## Kilder
+Kilder sist i alle moduler. Merk konstruerte øvingsdata. Ved bruk av NEK/Montørhåndboka: oppgi aktuell utgave og tabell, bare gjengi verdier med kontrollert kilde og nødvendig tillatelse. Vis at forenklede øvinger ikke er full prosjektering eller samsvarskontroll.
