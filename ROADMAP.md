@@ -16,14 +16,17 @@
 - [x] Støtte læringsblokker og interaktive aktiviteter for frekvensomformerpiloten. Se [læringsmotoren](LAERINGSMOTOR.md).
 - [ ] Full faglig kontroll av alle oppgaver og normgrunnlag.
 ## Fase 3 – publisering
-- [ ] Etablere utviklingsforhåndsvisning adskilt fra elevversjon.
+- [x] Klargjøre personlig utviklingsforhåndsvisning av `develop` for evaluering.
 - [ ] Godkjenningsrutine: tester, mobilvisning, faglig kontroll, brukerens aksept, pull request til main.
 ## Fase 4 – lærerportal
 Avvent beslutning om lagring. Prototype med syntetiske data, uavhengig av lagringsleverandør. Ingen skoleintegrasjon eller reelle elevdata uten godkjenning.
 ## Fase 5 – fagmoduler
 - [x] Implementere og regresjonsteste pilotkapitlene 2, 3 og 7 for frekvensomformere på `develop`.
 - [x] Kontrollere MX2-taster, sekvenser og valgte koder mot 3G3MX2-manual I570-E2-02F.
-- [ ] Sammenligne skolens konkrete MX2-variant med treningspanelet og vurdere piloten faglig og pedagogisk.
-- [ ] Utvikle de resterende frekvensomformerkapitlene etter pilotvurderingen. Se [FREKVENS.md](FREKVENS.md).
+- [x] Bruke godkjent pilotretning til å fullføre alle tolv kapitler og den avsluttende arbeidsordren. Se [FREKVENS.md](FREKVENS.md).
+- [x] Utvide MX2-treningen med F004 og d003, kontrollert mot I570-E2-02F.
+- [x] Knytte alle tre moduler til AUT02-03 og dokumentere samlet utviklingsversjon. [Kompetansematrise](KOMPETANSEMATRISE.md) · [Evaluering](EVALUERING.md)
+- [ ] Sammenligne skolens konkrete MX2-variant, fastvare og panel med treningsmodellen før verkstedbruk.
+- [ ] Gjennomgå den samlede modulen med lærer på fysisk mobil og i en godkjent praktisk verkstedøkt.
 
 PLS, regulering og andre VG2-temaer etter avtale. Gjenbruk felles motor.

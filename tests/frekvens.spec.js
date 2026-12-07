@@ -30,15 +30,15 @@ async function openGroup(page, target) {
   await expect(display(page)).toHaveText(target);
 }
 
-test('Forsiden åpner bare de tre pilotkapitlene, med tastatur og kilder sist', async ({ page, isMobile }) => {
+test('Forsiden åpner alle kapitlene, med tastatur og kilder sist', async ({ page, isMobile }) => {
   await page.goto('/Autolab/');
   await page.getByRole('link', { name: 'Åpne frekvensomformere →' }).press('Enter');
   await expect(page).toHaveURL(route);
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
   await expectNoOverflow(page);
-  await expect(page.locator('[data-chapter]')).toHaveCount(3);
-  await expect(chapter(page, 2)).toHaveAttribute('aria-pressed', 'true');
-  for (const number of [3, 7, 2]) {
+  await expect(page.locator('[data-chapter]')).toHaveCount(12);
+  await expect(chapter(page, 1)).toHaveAttribute('aria-pressed', 'true');
+  for (const number of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1]) {
     await chapter(page, number).press('Enter');
     await expect(chapter(page, number)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#learn > h2')).toHaveText(new RegExp('Kapittel ' + number));

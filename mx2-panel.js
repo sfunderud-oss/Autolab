@@ -1,38 +1,41 @@
 'use strict';
 
 const mountMx2 = (() => {
-  // Omron I570-E2-02F §§2-5, 3-3-2, 3-4 and 3-5. The pilot uses a subset
+  // Omron I570-E2-02F §§2-5, 3-3-2, 3-3-4, 3-4 and 3-5. The pilot uses a subset
   // of the menus and integer input steps chosen for the fictional scenarios.
   const parameters = {
     d001: { label: 'Utgangsfrekvens', unit: 'Hz' },
+    d003: { label: 'Rotasjonsretning' },
     F001: { label: 'Frekvensreferanse', unit: 'Hz', min: 0, max: 50 },
     F002: { label: 'Akselerasjonstid', unit: 's', min: 1, max: 20 },
     F003: { label: 'Deselerasjonstid', unit: 's', min: 1, max: 20 },
+    F004: { label: 'Retning ved lokal RUN', min: 0, max: 1 },
     A001: { label: 'Kilde til frekvensreferanse', min: 1, max: 2 },
     A002: { label: 'Kilde til startkommando', min: 1, max: 2 },
   };
   const groups = [
-    ['d001'], ['F001', 'F002', 'F003'], ['A001', 'A002'],
+    ['d001', 'd003'], ['F001', 'F002', 'F003', 'F004'], ['A001', 'A002'],
     ['b001'], ['C001'], ['H001'], ['P001'], ['U001'],
   ];
   const referenceLimit = 50;
+  const liveParameters = new Set(['F001', 'F002', 'F003']);
   const freeStorage = 'autolab.frekvens.mx2.v01';
   const scenarios = {
     guided: {
       name: 'Veiledet trening',
-      defaults: { F001: 20, F002: 5, F003: 8, A001: 1, A002: 1 },
+      defaults: { F001: 20, F002: 5, F003: 8, F004: 0, A001: 1, A002: 1 },
       target: { F001: 25, F002: 5, F003: 8, A001: 2, A002: 2 },
       text: 'Gå fra 0.00 til d001 med CYCLE. Trykk CYCLE to ganger til A001. Åpne med SET, endre 01 til 02 med ▲ og lagre med SET. Velg A002 med ▲, åpne verdien og gjør det samme. Når RUN-tast lyser, kan panelet sende startkommando.',
       follow: 'Bruk CYCLE til F001, åpne med SET, still inn 25 Hz og lagre. Gå til d001 med langt trykk på CYCLE. Start med RUN, se utgangen stige og stans med STOP/RESET. Forutsi tiden opp til 25 Hz når F002 = 5 s.',
     },
     free: {
       name: 'Fri utforsking',
-      defaults: { F001: 20, F002: 4, F003: 4, A001: 2, A002: 2 },
+      defaults: { F001: 20, F002: 4, F003: 4, F004: 0, A001: 2, A002: 2 },
       text: 'Endre én innstilling om gangen. Prøv to ulike rampetider ved samme referanse. Trykk SET for å lagre, eller forlat verdien med CYCLE. En simulert omstart viser hvilke verdier som er lagret.',
     },
     independent: {
       name: 'Selvstendig oppdrag',
-      defaults: { F001: 15, F002: 5, F003: 5, A001: 1, A002: 1 },
+      defaults: { F001: 15, F002: 5, F003: 5, F004: 0, A001: 1, A002: 1 },
       target: { F001: 30, F002: 6, F003: 4, A001: 2, A002: 2 },
       text: 'Klargjør transportbåndets øvingsomformer for lokal betjening. Arbeidsordren angir 30 Hz, akselerasjonstid 6 s og deselerasjonstid 4 s. Lagre innstillingene, start, vent til referansen er nådd og stans fra panelet. Kontroller at lagrede verdier overlever en simulert omstart.',
     },
@@ -159,13 +162,15 @@ const mountMx2 = (() => {
       readings.storage.textContent = lastSaved || 'Øvingsoppsett';
       const number = currentCode === 'd001' ? output :
         currentCode === 'F001' && active.A001 === 1 ? virtualFrequency : draft;
-      const text = !data ? currentCode : parameter.unit
-        ? number.toFixed(2)
-        : String(number).padStart(2, '0');
+      let text = currentCode;
+      if (data) {
+        if (currentCode === 'd003') text = output <= 0 ? 'STOP' : active.F004 === 1 ? 'REV' : 'FWD';
+        else text = parameter.unit ? number.toFixed(2) : String(number).padStart(2, '0');
+      }
       if (display.textContent !== text) display.textContent = text;
       description.textContent = currentCode + ' · ' + (parameter?.label ?? 'Gruppe uten øvingsparametere') +
         (data && parameter?.unit ? ' · ' + parameter.unit : '');
-      const states = [true, output > 0, Boolean(parameter && currentCode !== 'd001'), data && parameter?.unit === 'Hz', active.A002 === 2];
+      const states = [true, output > 0, Boolean(parameter && !currentCode.startsWith('d')), data && parameter?.unit === 'Hz', active.A002 === 2];
       lights.forEach((lamp, index) => {
         lamp.dataset.on = String(states[index]);
         lamp.setAttribute('aria-label', lamp.textContent + (states[index] ? ' på' : ' av'));
@@ -246,7 +251,7 @@ const mountMx2 = (() => {
       if (data) {
         const current = code();
         leaveData();
-        if (current.startsWith('F') && active[current] !== saved[current]) {
+        if (liveParameters.has(current) && active[current] !== saved[current]) {
           notify('Verdien er aktiv i modellen, men er ikke lagret. Simulert omstart henter den lagrede verdien.');
         } else {
           notify('Tilbake til funksjonskoden uten lagring.');
@@ -260,13 +265,13 @@ const mountMx2 = (() => {
     }
 
     function mayEdit(currentCode) {
-      if (currentCode === 'd001') return false;
+      if (currentCode.startsWith('d')) return false;
       if (currentCode === 'F001' && active.A001 !== 2) {
         notify('F001 kan endres når A001 er satt til 02. Nå viser F001 ekstern frekvenskommando i modellen.');
         return false;
       }
-      if (currentCode.startsWith('A') && (running || output > 0)) {
-        notify('Stans omformeren før du endrer kommandokilden.');
+      if ((currentCode.startsWith('A') || currentCode === 'F004') && (running || output > 0)) {
+        notify('Stans omformeren før du endrer ' + (currentCode === 'F004' ? 'rotasjonsvalget.' : 'kommandokilden.'));
         return false;
       }
       return true;
@@ -279,15 +284,15 @@ const mountMx2 = (() => {
         const currentCode = code();
         const { min, max } = parameters[currentCode];
         draft = Math.min(max, Math.max(min, draft + direction));
-        if (currentCode.startsWith('F')) {
+        if (liveParameters.has(currentCode)) {
           active[currentCode] = draft;
           ramp();
           notify('Endringen er aktiv. SET lagrer verdien for neste økt.');
         } else {
           notify('Endringen trer i kraft når du lagrer med SET.');
         }
-      } else if (code() === 'd001') {
-        notify('d001 er en avlesning i dette øvingsoppsettet.');
+      } else if (code().startsWith('d')) {
+        notify(code() + ' er en avlesning i dette øvingsoppsettet.');
       }
       render();
     }
@@ -301,7 +306,7 @@ const mountMx2 = (() => {
       if (!data) {
         draft = active[currentCode] ?? 0;
         data = true;
-        notify(currentCode === 'd001' ? 'Viser målt verdi i modellen.' : 'Viser parameterverdien.');
+        notify(currentCode.startsWith('d') ? 'Viser monitorverdien i modellen.' : 'Viser parameterverdien.');
       } else if (mayEdit(currentCode)) {
         active[currentCode] = saved[currentCode] = draft;
         lastSaved = currentCode + ' = ' + (parameters[currentCode].unit

@@ -58,6 +58,8 @@ for (const [index, chapter] of chapters.entries()) {
     await openChapter(page, moduleUnderTest, chapter.title);
     await expect(page.locator('#theoryText')).not.toBeEmpty();
     await expect(page.locator('#example')).not.toBeEmpty();
+    await expect(page.getByRole('heading', { name: 'Kilder', exact: true })).toBeVisible();
+    await expect(page.locator('#measureSources a').first()).toHaveAttribute('href', /^https:\/\//);
     await expectNoOverflow(page);
 
     const slider = page.getByRole('slider');

@@ -58,6 +58,9 @@ for (const level of ['basic', 'advanced']) {
       await openChapter(page, moduleUnderTest, title);
       await expect(page.getByRole('heading', { name: 'Hvorfor gjør vi dette?' })).toBeVisible();
       await expect(page.locator(advanced ? '#example' : '#coreExample')).not.toBeEmpty();
+      const lesson = page.locator(advanced ? '#advancedLearnExtra' : '#basicLearnExtra');
+      await expect(lesson.getByRole('heading', { name: 'Kilder', exact: true })).toBeVisible();
+      await expect(lesson.getByRole('link').last()).toHaveAttribute('href', /^https:\/\//);
       await expectNoOverflow(page);
 
       const target = (advanced && chapter.extra) || chapter;

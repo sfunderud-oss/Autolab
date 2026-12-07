@@ -12,8 +12,10 @@
   <script defer src="./learn-quiz.js"></script>
   <script defer src="./learn-store.js"></script>
   <script defer src="./learn-lesson.js"></script>
+  <script defer src="./drive-extra.js"></script>
   <script defer src="./frekvens-data.js"></script>
   <script defer src="./frekvens-modell.js"></script>
+  <script defer src="./drive-lab.js"></script>
   <script defer src="./mx2-panel.js"></script>
   <script defer src="./frekvens.js"></script>
 </head>
@@ -23,15 +25,14 @@
       <a href="./">← AutoLab</a>
       <p class="drive-eyebrow">VG2 automatisering</p>
       <h1>Frekvensomformere</h1>
-      <p>Utforsk hvordan omformeren styrer motoren, fra roterende magnetfelt til betjening av et virtuelt panel.</p>
+      <p>Utforsk og feilsøk et motordrivsystem fra strømforsyning og PLS til omformer, motor og last.</p>
     </div>
   </header>
   <main class="drive-shell">
-    <nav class="chapter-nav" aria-label="Pilotkapitler">
-      <button type="button" data-chapter="2"><span>Kapittel 2</span>Motorlære</button>
-      <button type="button" data-chapter="3"><span>Kapittel 3</span>Virkemåte</button>
-      <button type="button" data-chapter="7"><span>Kapittel 7</span>Omron MX2</button>
-    </nav>
+    <details class="chapter-picker" open>
+      <summary>Kapitler <span id="currentChapter"></span></summary>
+      <nav class="chapter-nav" aria-label="Kapitler i frekvensomformere"></nav>
+    </details>
     <div class="chapter-work">
       <nav class="drive-tabs" aria-label="Arbeidsmåter">
         <button type="button" data-view="learn">Lær og utforsk</button>

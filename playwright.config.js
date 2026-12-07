@@ -1,6 +1,6 @@
 const { defineConfig, devices } = require('@playwright/test');
 
-const origin = 'http://127.0.0.1:4173';
+const origin = 'http://127.0.0.1:' + (process.env.AUTOLAB_PORT || 4173);
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 
 module.exports = defineConfig({

@@ -27,7 +27,34 @@ $("loginForm").onsubmit=e=>{e.preventDefault();const a=initial($("first").value)
 function discard(){return canLeaveTest(mode,"Avslutte testen uten å lagre testresultat?")}
 $("switch").onclick=()=>{if(!discard())return;mode="learn";who="";try{localStorage.removeItem(key+"active")}catch(e){}show("portal",false);show("login",true);$("first").value="";$("last").value="";$("first").focus()};
 function overview(){mode="overview";showPanels(["overview","work"],"overview");const completed=progress.filter(p=>p.last!==null),mastered=completed.filter(p=>p.last>=85).length;set("overall",completed.length?fmt(completed.reduce((a,p)=>a+p.last,0)/completed.length)+" %":"–");set("mastered",mastered+" av "+chapters.length);set("coverage",completed.length+" av "+chapters.length+" tema testet");const list=$("chapters");list.replaceChildren();chapters.forEach((c,i)=>{const p=progress[i],b=document.createElement("button");b.className="chapter";const h=document.createElement("strong");h.textContent=String(i+1).padStart(2,"0")+" · "+c.name;const t=document.createElement("span");t.textContent=level(p.last)+(p.last===null?"":" · "+p.last+" %");const meter=document.createElement("progress");meter.max=100;meter.value=p.last??0;b.append(h,t,meter);b.onclick=()=>openChapter(i);list.append(b)});const low=completed.length?progress.map((p,i)=>({p,i})).filter(x=>x.p.last!==null&&x.p.last<85).sort((a,b)=>a.p.last-b.p.last)[0]:null;const next=progress.findIndex(p=>p.last===null);set("advice",low?"Øv videre på "+chapters[low.i].name+".":next>=0?"Prøv "+chapters[next].name+" neste gang.":"Alle kapitler har god mestring på siste test. Fortsett med praktiske oppgaver.")}
-function openChapter(i){chapter=i;seen=[];showPanels(["overview","work"],"work");set("chapterTitle",String(i+1).padStart(2,"0")+" · "+chapters[i].name);set("theoryText",chapters[i].theory);set("example",chapters[i].example);$("sim").value=50;sim();tab("learn")}
+const currentLoop = ["NI · Fundamentals of the 4–20 mA Current Loop", "https://www.ni.com/en/shop/data-acquisition/fundamentals--system-design--and-setup-for-the-4-to-20-ma-curren.html"];
+const metrology = ["JCGM 200:2012 · International Vocabulary of Metrology", "https://www.bipm.org/en/committees/jc/jcgm/publications"];
+const chapterSources = [
+  [[...metrology, "§ 3 om måleinstrumenter, målesystem og målekjede"], [...currentLoop, "sensor, transmitter og mottaker"]],
+  [[...currentLoop, "levende nullpunkt og elektrisk strømsløyfe"]],
+  [[...currentLoop, "sammenhengen mellom endepunkter i prosessen og i strømsløyfen"]],
+  [["WIKA · Industrial Resistance Thermometers", "https://blog.wika.com/us/products/temperature-products/need-know-industrial-resistance-thermometers/", "Pt100, platinamotstand og karakteristikk"]],
+  [["OpenStax · College Physics 2e", "https://openstax.org/books/college-physics-2e/pages/11-4-variation-of-pressure-with-depth-in-a-fluid", "§ 11.4 om trykk og dybde i væske"], [...currentLoop, "trykktransmitter og elektrisk signal"]],
+  [[...metrology, "§§ 2.16, 2.21 og 2.39 om målefeil, repeterbarhet og kalibrering"]],
+  [[...currentLoop, "måling av strømsløyfe med analog inngang. Kontroller råverdiområdet i dokumentasjonen for den aktuelle PLS-en."]],
+  [[...currentLoop, "strømsløyfens komponenter og signalvei"], [...metrology, "§ 2 om måling, feil og sammenligning med referanse"]],
+];
+function renderSources(i){
+  const section=document.createElement("section"), heading=document.createElement("h3"), list=document.createElement("ul");
+  section.id="measureSources";
+  heading.textContent="Kilder";
+  for(const [title,url,topic] of chapterSources[i]){
+    const item=document.createElement("li"), link=document.createElement("a");
+    link.href=url;
+    link.textContent=title;
+    item.append(topic+" · ",link);
+    list.append(item);
+  }
+  section.append(heading,list);
+  $("measureSources")?.remove();
+  $("learn").append(section);
+}
+function openChapter(i){chapter=i;seen=[];showPanels(["overview","work"],"work");set("chapterTitle",String(i+1).padStart(2,"0")+" · "+chapters[i].name);set("theoryText",chapters[i].theory);set("example",chapters[i].example);renderSources(i);$("sim").value=50;sim();tab("learn")}
 function stats(){const p=progress[chapter];set("stats","Øving: "+p.solved+" løst / "+p.attempted+" forsøkt · første forsøk uten hint: "+(p.attempted?Math.round(100*p.first/p.attempted)+" %":"–")+" · hint: "+p.hints+" · siste test: "+(p.last===null?"–":p.last+" %")+" · beste: "+(p.best===null?"–":p.best+" %"))}
 const showLesson=lessonNavigation({
  attribute:"data-tab",intro:"testIntro",canLeave:discard,change:tab,

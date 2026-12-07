@@ -259,5 +259,5 @@ const DriveModels = (() => {
     update();
   }
 
-  return { motor, drive };
+  return { motor, drive, controls: { node, range, pick, metric, value } };
 })();

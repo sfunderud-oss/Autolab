@@ -1,5 +1,13 @@
 # Endringslogg
 
+## 2026-12-07 – komplett frekvensomformermodul på develop
+
+- Utvidet modulen fra tre til tolv kapitler. La til bruksområder, U/f og moment, tilkobling og EMC, motordata og idriftsettelse, PLS-styring, last og energi, sikkerhet, feilsøking og et samlet arbeidsoppdrag.
+- La fagstoff og modeller i `drive-extra.js` og `drive-lab.js`. Nye aktiviteter omfatter blant annet U/f-kurve, merkeskilt, digital start og analog skalering, ramper, energibruk og simulert feillogg.
+- Utvidet MX2-øving med dokumenterte F004 (retning) og d003 (rotasjonsstatus). Fri paneløving beholder gamle verdier. Frekvensmodulen henter tidligere resultater for kapittel 2, 3 og 7 før videre lokallagring etter kapittelnummer.
+- La til kapittelkilder i Måleteknikk og tydelig referanseliste i Motor, kabel og vern. Kartla bidrag til AUT02-03 i [kompetansematrisen](KOMPETANSEMATRISE.md).
+- Utvidet Playwright for tolv kapittellenker, simuleringer, smal skjerm, læringsflyt og migrering. Hele suiten passerte 110 lokale kjøringer. [Prosjektstatus](STATUS.md#regresjonstest-på-develop) · [Evaluering](EVALUERING.md)
+
 ## 2026-12-07 – frekvensomformerpilot på develop
 
 - La til «Frekvensomformere» på forsiden med motorlære, frekvensomformerens virkemåte og Omron MX2. `frekvens.html`, `frekvens-data.js` og `frekvens.js` bruker felles lærestoff, øving, mestringstest og lokal lagring.

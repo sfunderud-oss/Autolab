@@ -7,17 +7,43 @@
   const { createQuiz, createMastery, recordMastery } = AutoLabQuiz;
   const { readProgress, writeProgress } = AutoLabStore;
   const { renderLesson } = AutoLabLesson;
-  const write = textRenderer({ n_s: ['n', 's'], U_DC: ['U', 'DC'], U_LL: ['U', 'LL'] });
+  const write = textRenderer({ n_s: ['n', 's'], U_DC: ['U', 'DC'], U_LL: ['U', 'LL'], f_ref: ['f', 'ref'], P_inn: ['P', 'inn'], P_aksel: ['P', 'aksel'] });
   const root = byId('learn');
-  const progressKey = 'autolab.frekvens.v01';
+  const progressKey = 'autolab.frekvens.v02';
   const chapters = DriveLessons;
-  const progress = chapters.map(() => ({ last: null, best: null, tests: 0 }));
+  const emptyScore = () => ({ last: null, best: null, tests: 0 });
+  const progress = Object.fromEntries(chapters.map(({ number }) => [number, emptyScore()]));
   let storageAvailable = true;
   try {
-    progress.splice(0, progress.length, ...readProgress(progressKey, progress));
+    const stored = JSON.parse(localStorage.getItem(progressKey) || 'null');
+    const pilotNumbers = [2, 3, 7];
+    let prior = {};
+    if (!stored) {
+      const pilot = readProgress('autolab.frekvens.v01', pilotNumbers.map(emptyScore));
+      prior = Object.fromEntries(pilotNumbers.map((number, index) => [number, pilot[index]]));
+    }
+    for (const { number } of chapters) {
+      const score = stored?.[number] ?? prior[number];
+      if (score && [score.last, score.best].every(percent => typeof percent === 'number' && percent >= 0 && percent <= 100)
+        && score.best >= score.last && Number.isInteger(score.tests) && score.tests > 0) {
+        progress[number] = { last: score.last, best: score.best, tests: score.tests };
+      }
+    }
   } catch {
     storageAvailable = false;
   }
+
+  const chapterNav = document.querySelector('.chapter-nav');
+  const chapterButtons = chapters.map(chapter => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.chapter = chapter.number;
+    const number = document.createElement('span');
+    number.textContent = 'Kapittel ' + chapter.number;
+    button.append(number, chapter.shortTitle ?? chapter.title.split(' – ').at(-1));
+    chapterNav.append(button);
+    return button;
+  });
 
   const quiz = createQuiz({
     inputId: 'driveAnswer', numberBoxId: 'numberBox', choicesId: 'choices', choiceName: 'driveChoice',
@@ -38,7 +64,7 @@
   });
 
   function showProgress() {
-    const score = progress[chapterIndex];
+    const score = progress[chapters[chapterIndex].number];
     const details = score.last === null ? 'Ingen fullført test' : 'Siste test ' + score.last + ' % · Beste ' + score.best + ' %';
     const storage = storageAvailable ? 'Lokal egenvurdering i denne nettleseren' : 'Lokal lagring utilgjengelig denne økten';
     byId('progress').textContent = details + ' · ' + storage;
@@ -61,9 +87,10 @@
     view = 'learn';
     showView(view);
     renderLesson(root, chapter, {
-      activities: { ...DriveModels, mx2: mountMx2 }, write, startAssessment,
+      activities: { motor: DriveModels.motor, drive: DriveModels.drive, ...DriveLab, mx2: mountMx2 }, write, startAssessment,
     });
-    for (const button of document.querySelectorAll('[data-chapter]')) {
+    byId('currentChapter').textContent = '· ' + chapter.number;
+    for (const button of chapterButtons) {
       button.setAttribute('aria-pressed', String(Number(button.dataset.chapter) === chapter.number));
     }
     byId('testInfo').textContent = chapter.questions.length + ' spørsmål med gjennomgang etter siste svar.';
@@ -94,7 +121,7 @@
   }
 
   function finishAssessment() {
-    recordMastery(progress[chapterIndex], mastery.score);
+    recordMastery(progress[chapters[chapterIndex].number], mastery.score);
     try {
       writeProgress(progressKey, null, null, progress);
     } catch {
@@ -169,9 +196,11 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
     document.querySelector('.drive-hero a').focus({ preventScroll: true });
   };
-  for (const button of document.querySelectorAll('[data-chapter]')) {
+  for (const button of chapterButtons) {
     button.onclick = () => {
-      if (allowLeave()) selectChapter(chapters.findIndex(chapter => chapter.number === Number(button.dataset.chapter)));
+      if (allowLeave()) {
+        selectChapter(chapters.findIndex(chapter => chapter.number === Number(button.dataset.chapter)));
+      }
     };
   }
 

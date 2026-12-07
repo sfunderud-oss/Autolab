@@ -10,7 +10,7 @@ const DriveLessons = (() => {
   const motorSource = source('Turtall og sakking', '§2-5-7, s. 68 og ordlisten, s. 293', 68);
   const driveSource = source('Energiflyt og effektdel', '§§1-3-2 til 1-3-3, s. 14, ordlisten om Carrier Frequency og PWM', 14);
   const panelSource = source('Frontpanel og betjeningssekvens', '§§2-5 til 2-5-5, s. 58–66, og §3-2, s. 70–71', 58);
-  const parameterSource = source('Dokumenterte parametere', '§3-3-2, s. 77, §3-4, s. 89 og §3-5, s. 90–92', 89);
+  const parameterSource = source('Dokumenterte parametere', '§§3-3-2 og 3-3-4, s. 77, §3-4, s. 89 og §3-5, s. 90–92', 89);
   const safetySource = source('Sikkerhetsadvarsler', 'Safety Precautions, s. xiii–xiv, og §6-4, s. 282', 282);
 
   const { defineQuestion } = AutoLabQuestions;
@@ -233,6 +233,9 @@ const DriveLessons = (() => {
         ],
         prompts: { apply: 'Lever en kort driftslogg med innstillinger, forventede rampetider, det du observerte og hvilken sikkerhetskontroll en driftsstopp ikke erstatter.' },
       },
+      prose('Ekstra paneløvelse · velg og kontroller retning',
+        'I fri utforsking velger du lokal kjøreretning med F004. Verdien 00 velger fremover ved lokal RUN, og 01 velger revers. Omformeren må stå før verdien endres. Bruk SET for å lagre.',
+        'Åpne d003 ved å gå fra d001 til neste monitor i den avgrensede øvingsmenyen. Les FWD, REV eller STOP. Sammenlign dette med den lokale kjøreordren. På fysisk utstyr må trygg og forventet bevegelsesretning avklares før prøving. Panelets FWD og REV sier hvilken retning omformeren angir, og et transportbånds faktiske bevegelse må vurderes på anlegget.'),
       prose('Før arbeid med fysisk panel',
         'Finn komplett modellnummer på typeskiltet, og sammenlign betjeningspanel, meny og lokal kommandokilde med produsentens dokumentasjon for apparatet. Regionalt oppsett, versjon og montert utstyr kan påvirke hva du ser. Øvingsmodellen sender ingen signaler ut av nettleseren.'),
     ],
@@ -267,5 +270,7 @@ const DriveLessons = (() => {
       'Utgangsfrekvensen sier noe om drift. Farlig spenning kan fortsatt finnes, og sikker frakobling må verifiseres etter godkjent arbeidsmåte.',
       'Skill mellom å stanse et drivverk og å fjerne elektrisk energi.'),
   ]);
-  return [motor, converter, mx2];
+  return [motor, converter, mx2, ...extendDriveLessons({
+    chapter, prose, check, safety, source, choice, number, safetySource,
+  })].sort((left, right) => left.number - right.number);
 })();
