@@ -1,0 +1,180 @@
+'use strict';
+
+(() => {
+  const { byId, lessonNavigation, canLeaveTest, jumpTo, revealFeedback,
+    feedback, detailedHint, closeKeyboard, masteryLevel, textRenderer, renderPrompt } = AutoLabUI;
+  const { prepareQuestion, shuffle } = AutoLabQuestions;
+  const { createQuiz, createMastery, recordMastery } = AutoLabQuiz;
+  const { readProgress, writeProgress } = AutoLabStore;
+  const { renderLesson } = AutoLabLesson;
+  const write = textRenderer({ n_s: ['n', 's'], U_DC: ['U', 'DC'], U_LL: ['U', 'LL'] });
+  const root = byId('learn');
+  const progressKey = 'autolab.frekvens.v01';
+  const chapters = DriveLessons;
+  const progress = chapters.map(() => ({ last: null, best: null, tests: 0 }));
+  let storageAvailable = true;
+  try {
+    progress.splice(0, progress.length, ...readProgress(progressKey, progress));
+  } catch {
+    storageAvailable = false;
+  }
+
+  const quiz = createQuiz({
+    inputId: 'driveAnswer', numberBoxId: 'numberBox', choicesId: 'choices', choiceName: 'driveChoice',
+    testLabel: 'Svar og fortsett', solutionId: 'solution', roundNoteId: 'roundNote', write,
+    writePrompt: (element, prompt) => renderPrompt(element, prompt, write),
+  });
+
+  let chapterIndex = 0;
+  let view = 'learn';
+  let mastery;
+  let practiceIndex = 0;
+  let question;
+  let practiceComplete = false;
+  const allowLeave = () => canLeaveTest(view, 'Vil du avbryte mestringstesten? Svarene lagres ikke.');
+  const showView = lessonNavigation({
+    attribute: 'data-view', intro: 'intro', canLeave: allowLeave, change: selectView,
+    sections: { learn: ['learn'], intro: ['intro'], quiz: ['practice', 'test'], result: ['result'] },
+  });
+
+  function showProgress() {
+    const score = progress[chapterIndex];
+    const details = score.last === null ? 'Ingen fullført test' : 'Siste test ' + score.last + ' % · Beste ' + score.best + ' %';
+    const storage = storageAvailable ? 'Lokal egenvurdering i denne nettleseren' : 'Lokal lagring utilgjengelig denne økten';
+    byId('progress').textContent = details + ' · ' + storage;
+  }
+
+  function selectView(destination) {
+    view = destination;
+    showView(view);
+    if (view === 'practice') {
+      nextPractice();
+    } else {
+      jumpTo(view === 'test' ? 'quiz' : view);
+    }
+  }
+
+  function selectChapter(index, moveFocus = true) {
+    chapterIndex = index;
+    practiceIndex = 0;
+    const chapter = chapters[index];
+    view = 'learn';
+    showView(view);
+    renderLesson(root, chapter, {
+      activities: { ...DriveModels, mx2: mountMx2 }, write, startAssessment,
+    });
+    for (const button of document.querySelectorAll('[data-chapter]')) {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.chapter) === chapter.number));
+    }
+    byId('testInfo').textContent = chapter.questions.length + ' spørsmål med gjennomgang etter siste svar.';
+    showProgress();
+    if (moveFocus) {
+      history.replaceState(null, '', '#kapittel-' + chapter.number);
+      jumpTo('learn');
+      const heading = root.querySelector('h2');
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }
+
+  function nextPractice() {
+    const practice = chapters[chapterIndex].practice;
+    question = prepareQuestion(practice[practiceIndex % practice.length]);
+    practiceIndex++;
+    practiceComplete = false;
+    quiz.render(question);
+    jumpTo('quiz');
+  }
+
+  function startAssessment(questions) {
+    mastery = createMastery(shuffle(questions), quiz.answerText);
+    question = mastery.current;
+    quiz.render(question, mastery.position);
+    selectView('test');
+  }
+
+  function finishAssessment() {
+    recordMastery(progress[chapterIndex], mastery.score);
+    try {
+      writeProgress(progressKey, null, null, progress);
+    } catch {
+      storageAvailable = false;
+    }
+    showProgress();
+    byId('resultTitle').textContent = mastery.score + ' % – ' + masteryLevel(mastery.score);
+    byId('review').replaceChildren(...mastery.responses.map(response => {
+      const item = document.createElement('li');
+      item.className = response.ok ? 'review-correct' : 'review-wrong';
+      const heading = document.createElement('strong');
+      write(heading, (response.ok ? 'Riktig – ' : 'Feil – ') + response.prompt);
+      const explanation = document.createElement('p');
+      write(explanation, 'Ditt svar: ' + response.text + '. Fasit: ' + response.correct + '. ' + response.explanation);
+      item.append(heading, explanation);
+      return item;
+    }));
+    selectView('result');
+    byId('resultTitle').focus({ preventScroll: true });
+  }
+
+  const feedbackText = (state, title, detail) => feedback('feedback', state, title, detail, write);
+  byId('quizForm').addEventListener('submit', event => {
+    event.preventDefault();
+    if ((view !== 'practice' && view !== 'test') || (view === 'practice' && practiceComplete)) return;
+    const response = quiz.read(question);
+    if (!response) {
+      feedbackText('info', 'Mangler svar', 'Skriv et gyldig tall eller velg et alternativ.');
+      revealFeedback('feedback');
+      return;
+    }
+    if (view === 'test') {
+      closeKeyboard();
+      if (mastery.accept(response)) {
+        finishAssessment();
+      } else {
+        question = mastery.current;
+        quiz.render(question, mastery.position);
+        jumpTo('quiz');
+      }
+      return;
+    }
+
+    if (response.ok) {
+      practiceComplete = true;
+      quiz.lockPractice('correct');
+      feedbackText('correct', '✓ Riktig svar!', question.explanation);
+    } else {
+      quiz.markWrong();
+      feedbackText('wrong', '✗ Ikke helt riktig', 'Se hvilke størrelser eller begreper oppgaven spør etter. Prøv igjen eller åpne hintet.');
+    }
+    revealFeedback('feedback', response.ok ? 'next' : null);
+  });
+
+  byId('hint').onclick = () => {
+    if (view !== 'practice' || practiceComplete) return;
+    detailedHint('feedback', question.hint, write);
+    revealFeedback('feedback');
+  };
+  byId('solution').onclick = () => {
+    if (view !== 'practice' || practiceComplete) return;
+    practiceComplete = true;
+    quiz.lockPractice();
+    feedbackText('info', 'Løsning: ' + quiz.answerText(question), question.explanation);
+    revealFeedback('feedback', 'next');
+  };
+  byId('next').onclick = nextPractice;
+  byId('startTest').onclick = () => startAssessment(chapters[chapterIndex].questions);
+  byId('retry').onclick = () => selectView('intro');
+  byId('toTop').onclick = event => {
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    document.querySelector('.drive-hero a').focus({ preventScroll: true });
+  };
+  for (const button of document.querySelectorAll('[data-chapter]')) {
+    button.onclick = () => {
+      if (allowLeave()) selectChapter(chapters.findIndex(chapter => chapter.number === Number(button.dataset.chapter)));
+    };
+  }
+
+  const initial = chapters.findIndex(chapter => location.hash === '#kapittel-' + chapter.number);
+  selectChapter(Math.max(initial, 0), initial >= 0);
+})();

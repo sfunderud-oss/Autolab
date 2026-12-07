@@ -8,6 +8,8 @@ const routes = new Map([
   ['/Autolab/index.html', 'index.html'],
   ['/Autolab/maaleteknikk.html', 'maaleteknikk.html'],
   ['/Autolab/motorvern.html', 'motorvern.html'],
+  ...['frekvens.html', 'frekvens.css', 'frekvens.js', 'frekvens-data.js', 'frekvens-modell.js', 'mx2-panel.js']
+    .map(file => ['/Autolab/' + file, file]),
   ['/Autolab/learn.css', 'learn.css'],
   ['/Autolab/feedback.css', 'feedback.css'],
   ['/Autolab/learn-ui.js', 'learn-ui.js'],
@@ -38,4 +40,4 @@ createServer(async (request, response) => {
     console.error(error);
     response.writeHead(500).end();
   }
-}).listen(4173, '127.0.0.1');
+}).listen(4173, process.env.AUTOLAB_HOST || '127.0.0.1');

@@ -1,0 +1,124 @@
+.drive-page {
+  --ink: #142c3e;
+  --muted: #40596e;
+  --teal: #006c62;
+  --border: #cbdbe5;
+  background: #eef4f8;
+  color: var(--ink);
+}
+
+.drive-shell { width: min(1040px, 100%); margin: auto; padding: 0 24px; }
+.drive-hero { display: block; background: #112d43; color: #f1f8ff; padding: 25px 0 40px; }
+.drive-hero a { color: #b8e9e2; }
+.drive-hero .drive-eyebrow { color: #a7dcd4; margin: 26px 0 5px; }
+.drive-hero h1 { font-size: clamp(2.1rem, 6vw, 3.7rem); line-height: 1.06; margin: 0 0 14px; letter-spacing: -.034em; }
+.drive-hero p:last-child { margin: 0; max-width: 60ch; color: #deecf6; }
+.drive-eyebrow { color: var(--muted); font-size: .83rem; font-weight: 720; letter-spacing: .075em; text-transform: uppercase; }
+
+.chapter-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 22px 0 12px; }
+.chapter-nav button, .drive-tabs button { background: white; color: var(--ink); border-color: var(--border); text-align: left; }
+.chapter-nav button { display: grid; gap: 3px; font-weight: 700; padding: 13px 15px; line-height: 1.27; }
+.chapter-nav span { color: var(--muted); font-size: .83rem; font-weight: 600; }
+.chapter-nav button[aria-pressed="true"] { background: #dceee9; border-color: #2d8276; box-shadow: inset 0 -3px #167467; }
+.chapter-work { padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.drive-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.drive-tabs button { min-height: 44px; padding: 8px 13px; }
+.drive-tabs button[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: white; }
+.drive-progress { color: var(--muted); margin: 8px 0 0; font-size: .89rem; }
+.drive-page #learn > h2 { font-size: clamp(1.55rem, 4vw, 2.05rem); margin: 0; }
+.drive-page #learn > p { font-size: 1.06rem; max-width: 75ch; }
+.drive-page :is(#learn, #quiz, #intro, #result) { scroll-margin-top: 16px; }
+.drive-page #learn h3, .drive-page .drive-footer { margin: 0; }
+.drive-page #learn section > :last-child { margin-bottom: 0; }
+.drive-page #learn section > details { margin: 0; }
+.drive-page summary { cursor: pointer; font-weight: 700; }
+.drive-page #learn li + li { margin-top: 7px; }
+.drive-page #learn section, .drive-page #quiz, .drive-page #intro, .drive-page #result {
+  border-color: var(--border);
+  padding: clamp(14px, 3vw, 26px);
+}
+.drive-page button, .drive-page select { font: inherit; min-height: 44px; }
+.drive-page button:not([class]), .drive-page button.secondary { padding: 8px 12px; }
+.drive-page :is(textarea, select, input):focus-visible { outline: 3px solid #b76d12; outline-offset: 3px; }
+.drive-page .drive-footer { padding: 14px 0 28px; }
+.drive-page #prompt { font-size: clamp(1.05rem, 3vw, 1.32rem); }
+.drive-page .question-data { display: block; padding: 12px; background: #eef5fa; white-space: pre-line; font-weight: 500; }
+.drive-page .question-task { display: block; margin-top: 9px; }
+.drive-page #numberBox label { display: block; }
+.drive-page #driveAnswer { width: min(100%, 300px); min-height: 44px; padding: 8px; }
+.drive-page #roundNote { display: block; margin: 6px 0; color: var(--muted); }
+.drive-page #submit { margin-top: 10px; }
+.drive-page #choices label { display: flex; align-items: baseline; gap: 9px; margin-block: 7px; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.drive-page #practiceActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.drive-page #review { padding-left: 24px; }
+.drive-page #review li { margin-bottom: 14px; white-space: pre-line; }
+.drive-page #review p { margin: 4px 0; }
+.drive-page .review-correct > strong { color: #155b31; }
+.drive-page .review-wrong > strong { color: #8e261d; }
+
+.pilot-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.model-controls, .model-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+.model-control { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-content: start; align-items: center; font-weight: 700; }
+.model-control select, .mx2-mode select { border: 1px solid #9db1bf; background: white; color: var(--ink); padding: 6px 10px; border-radius: 8px; min-width: 0; }
+.model-control input { grid-column: 1 / -1; width: 100%; min-height: 29px; margin: 0; accent-color: var(--teal); }
+.control-value { color: var(--teal); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.model-metrics { margin: 14px 0 0; }
+.model-metric { background: #edf5f8; border: 1px solid #d1e2ea; padding: 12px; border-radius: 8px; }
+.model-metric dt { font-size: .87rem; color: var(--muted); }
+.model-metric dd { margin: 4px 0 0; font-size: 1.3rem; font-weight: 730; font-variant-numeric: tabular-nums; }
+.model-note { color: var(--muted); font-size: .9rem; margin: 10px 0; }
+.model-explanation { border-left: 4px solid #398d83; padding: 10px 12px; background: #eef7f5; }
+.motor-visual { display: grid; place-items: center; min-height: 210px; background: #142f45; border-radius: 13px; margin-top: 16px; }
+.motor-ring { width: 168px; height: 168px; border: 4px solid #7a9db6; border-radius: 50%; display: grid; place-items: center; position: relative; box-shadow: 0 0 0 8px #34556b, inset 0 0 0 14px #234257; }
+.motor-field { position: absolute; inset: 0; animation: motor-turn 2s linear infinite; }
+.motor-field i { position: absolute; top: calc(50% - 7px); left: calc(50% - 7px); width: 14px; height: 14px; transform: rotate(var(--angle)) translateY(-70px); background: #8cf2d9; border: 2px solid #d4ffed; border-radius: 50%; }
+.motor-field i:nth-child(even) { background: #5e92d3; border-color: #9abfec; border-radius: 3px; }
+.motor-rotor { width: 93px; height: 93px; border-radius: 50%; position: relative; border: 4px solid #65869a; background: #2d546a; display: grid; place-items: center; animation: motor-turn 2.1s linear infinite; }
+.motor-rotor i { position: absolute; width: 13px; height: 31px; background: #ffbf79; border-radius: 4px; top: 4px; }
+.motor-rotor i + i { top: auto; bottom: 4px; background: #b57841; }
+@keyframes motor-turn { to { transform: rotate(360deg); } }
+.motor-visual[data-stopped="true"] :is(.motor-field, .motor-rotor) { animation: none; }
+.drive-chain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
+.drive-chain button[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: white; }
+.wave-grid { display: grid; gap: 10px; }
+.wave-card { background: #f8fbfe; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+.drive-page .wave-card figcaption { margin: 0 0 5px; font-weight: 700; color: var(--ink); }
+.wave-card canvas { display: block; width: 100%; height: 146px; }
+
+.mx2-mode { display: grid; gap: 5px; max-width: 330px; font-weight: 700; }
+.mx2-bench { display: grid; grid-template-columns: minmax(0, 355px) minmax(0, 1fr); gap: 15px; align-items: start; }
+.mx2-panel { background: #142b3e; color: #ecf6ff; padding: 16px; border: 2px solid #3f6278; border-radius: 16px; min-width: 0; }
+.mx2-plate { color: #a8c4d7; letter-spacing: .04em; font-size: .81rem; font-weight: 750; }
+.mx2-lamps { padding: 0; list-style: none; margin: 8px 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.drive-page #learn .mx2-lamps li { font-size: .71rem; padding: 3px 5px; background: #293f51; border: 1px solid #567086; border-radius: 4px; margin: 0; }
+.drive-page #learn .mx2-lamps li[data-on="true"] { background: #b4f2ce; color: #123c2e; border-color: #b4f2ce; font-weight: 750; }
+.mx2-lamps li::before { content: '○'; margin-right: 4px; }
+.mx2-lamps li[data-on="true"]::before { content: '●'; }
+.mx2-display { display: block; text-align: right; overflow-wrap: normal; font: 730 clamp(2rem, 6vw, 3.5rem)/1.1 ui-monospace, monospace; letter-spacing: .08em; color: #aaefbf; background: #061d1d; border: 1px solid #3c6c61; border-radius: 6px; padding: 10px; }
+.mx2-code { color: #d7e8f5; margin: 6px 0 10px; min-height: 2.8em; font-size: .9rem; }
+.mx2-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.drive-page .mx2-keys button { padding: 4px 2px; background: #d9e7f2; color: #172c3e; border-color: #aec1d0; min-height: 47px; font-weight: 760; font-size: .78rem; overflow-wrap: normal; touch-action: manipulation; }
+.drive-page .mx2-keys .mx2-run { background: #b4f2ce; border-color: #b4f2ce; }
+.drive-page .mx2-keys .mx2-stop { background: #fbd6d1; border-color: #fbd6d1; }
+.mx2-side { min-width: 0; }
+.mx2-side > strong { font-size: 1.55rem; font-variant-numeric: tabular-nums; }
+.mx2-settings { display: grid; grid-template-columns: 1fr 1fr; font-size: .88rem; gap: 5px 9px; margin: 10px 0; }
+.mx2-settings dt { color: var(--muted); }
+.mx2-settings dd { font-weight: 700; margin: 0; }
+.mx2-side button { margin: 0 5px 4px 0; }
+.mx2-message { background: #edf5f8; border-left: 4px solid #47879d; padding: 10px 12px; margin: 7px 0 0; font-size: .92rem; }
+
+@media (max-width: 620px) {
+  .drive-shell { padding-inline: 12px; }
+  .drive-hero { padding: 18px 0 25px; }
+  .chapter-nav { gap: 5px; margin-top: 14px; }
+  .chapter-nav button { padding: 9px 5px; font-size: .87rem; }
+  .drive-tabs { gap: 5px; }
+  .drive-tabs button { padding: 7px 8px; font-size: .88rem; }
+  .drive-chain { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mx2-bench { grid-template-columns: minmax(0, 1fr); }
+  .mx2-panel { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motor-field, .motor-rotor { animation: none; }
+}

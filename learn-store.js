@@ -9,7 +9,7 @@ const AutoLabStore = (() => {
 
   function writeProgress(key, activeKey, student, progress) {
     localStorage.setItem(key, JSON.stringify(progress));
-    localStorage.setItem(activeKey, student);
+    if (activeKey) localStorage.setItem(activeKey, student);
   }
 
   return { readProgress, writeProgress };

@@ -84,14 +84,21 @@ const AutoLabLesson = (() => {
     if (chapter.introduction) content.append(text('p', chapter.introduction));
 
     for (const block of chapter.blocks ?? []) {
-      const element = section(block.title ?? (block.type === 'safety' ? 'Sikkerhet' : ''));
+      const title = block.title ?? (block.type === 'safety' ? 'Sikkerhet' : '');
+      const element = section(block.disclosure ? '' : title);
       switch (block.type) {
         case 'text':
-        case 'safety':
+        case 'safety': {
           if (block.type === 'safety') element.className = 'lesson-safety';
-          for (const paragraph of block.paragraphs ?? []) element.append(text('p', paragraph));
-          if (block.bullets?.length) element.append(list(block.bullets));
+          const body = block.disclosure ? document.createElement('details') : element;
+          if (block.disclosure) {
+            body.append(text('summary', title));
+            element.append(body);
+          }
+          for (const paragraph of block.paragraphs ?? []) body.append(text('p', paragraph));
+          if (block.bullets?.length) body.append(list(block.bullets));
           break;
+        }
         case 'figure': {
           const figure = document.createElement('figure');
           const image = document.createElement('img');

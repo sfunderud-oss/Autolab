@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frekvensomformere – AutoLab</title>
+  <link rel="stylesheet" href="./learn.css">
+  <link rel="stylesheet" href="./frekvens.css">
+  <link rel="stylesheet" href="./feedback.css">
+  <script defer src="./learn-ui.js"></script>
+  <script defer src="./learn-questions.js"></script>
+  <script defer src="./learn-quiz.js"></script>
+  <script defer src="./learn-store.js"></script>
+  <script defer src="./learn-lesson.js"></script>
+  <script defer src="./frekvens-data.js"></script>
+  <script defer src="./frekvens-modell.js"></script>
+  <script defer src="./mx2-panel.js"></script>
+  <script defer src="./frekvens.js"></script>
+</head>
+<body class="drive-page" id="top">
+  <header class="drive-hero">
+    <div class="drive-shell">
+      <a href="./">← AutoLab</a>
+      <p class="drive-eyebrow">VG2 automatisering</p>
+      <h1>Frekvensomformere</h1>
+      <p>Utforsk hvordan omformeren styrer motoren, fra roterende magnetfelt til betjening av et virtuelt panel.</p>
+    </div>
+  </header>
+  <main class="drive-shell">
+    <nav class="chapter-nav" aria-label="Pilotkapitler">
+      <button type="button" data-chapter="2"><span>Kapittel 2</span>Motorlære</button>
+      <button type="button" data-chapter="3"><span>Kapittel 3</span>Virkemåte</button>
+      <button type="button" data-chapter="7"><span>Kapittel 7</span>Omron MX2</button>
+    </nav>
+    <div class="chapter-work">
+      <nav class="drive-tabs" aria-label="Arbeidsmåter">
+        <button type="button" data-view="learn">Lær og utforsk</button>
+        <button type="button" data-view="practice">Øv</button>
+        <button type="button" data-view="intro">Mestringstest</button>
+      </nav>
+      <p class="drive-progress" id="progress"></p>
+    </div>
+    <article id="learn" aria-label="Lærestoff"></article>
+    <section id="intro" hidden>
+      <h2>Mestringstest</h2>
+      <p id="testInfo"></p>
+      <button type="button" id="startTest">Start mestringstest</button>
+    </section>
+    <section id="quiz" hidden>
+      <p id="counter" class="drive-eyebrow"></p>
+      <h2 id="prompt"></h2>
+      <form id="quizForm">
+        <div id="numberBox">
+          <label for="driveAnswer">Svar (<span id="unit"></span>)</label>
+          <input id="driveAnswer" inputmode="decimal" autocomplete="off" aria-describedby="roundNote">
+          <small id="roundNote" hidden>Rund av til to desimaler ved behov.</small>
+        </div>
+        <div id="choices"></div>
+        <button id="submit">Sjekk svar</button>
+      </form>
+      <div id="feedback" class="feedback" aria-live="polite" data-state=""></div>
+      <div id="practiceActions">
+        <button type="button" id="hint" class="secondary">Hint</button>
+        <button type="button" id="solution" class="secondary">Vis løsning</button>
+        <button type="button" id="next" class="secondary">Hopp over →</button>
+      </div>
+    </section>
+    <section id="result" hidden>
+      <h2 id="resultTitle" tabindex="-1"></h2>
+      <ol id="review"></ol>
+      <button type="button" id="retry">Ta ny mestringstest</button>
+    </section>
+    <footer class="drive-footer"><a href="#top" id="toTop">Til toppen ↑</a></footer>
+  </main>
+</body>
+</html>

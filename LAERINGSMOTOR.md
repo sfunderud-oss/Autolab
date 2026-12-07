@@ -8,7 +8,7 @@ Sider kan bruke vanlige CSS- og JavaScript-filer med relative stier på GitHub P
 
 Bruk `AutoLabQuiz.createQuiz` med feltene for tall, valg og knapper i fagmodulens quiz. Måleteknikk og motor viser to konfigurasjoner av det samme skjemaet. `AutoLabQuestions.prepareQuestion` klargjør ett øvingsspørsmål. `AutoLabQuiz.createMastery(questions, quiz.answerText)` klargjør valgene for en hel test og gir neste oppgave via `current`, telleren via `position` og gjennomgangen via `responses`. Send `position` til `quiz.render` i en aktiv mestringstest for å skjule øvingshandlingene. Send gyldige svar fra `quiz.read` til `accept`, og bruk returverdien til å åpne gjennomgangen når alle svar er avgitt.
 
-Velg spørsmål og antall i modulen. De eksisterende modulene beholder ti spørsmål og sine egne trekkeregler. Bruk `recordMastery` og `AutoLabStore` ved avsluttet test. Lagringsnøkkel, aktiv profil og standardverdier oppgis av modulen, og eldre verdier flettes inn i de eksisterende kapitlene.
+Velg spørsmål og antall i modulen. De eksisterende modulene beholder ti spørsmål og sine egne trekkeregler. Bruk `recordMastery` og `AutoLabStore` ved avsluttet test. Modulen oppgir lagringsnøkkel og standardverdier, og eldre verdier flettes inn i de eksisterende kapitlene. Moduler med aktiv profil oppgir også profilnøkkel.
 
 ## Lærestoff og aktiviteter
 
@@ -16,7 +16,7 @@ Velg spørsmål og antall i modulen. De eksisterende modulene beholder ti spørs
 
 | Blokk | Felt |
 | --- | --- |
-| `text` eller `safety` | `title`, `paragraphs` og eventuelt `bullets` |
+| `text` eller `safety` | `title`, `paragraphs` og eventuelt `bullets` eller `disclosure: true` |
 | `figure` | `title`, `src`, `alt` og `caption` |
 | `activity` | `title`, `activity`, `mode`, `config`, eventuelt `instructions` og `prompts` |
 | `task` | `title`, `instructions` og eventuelt `prompts` |

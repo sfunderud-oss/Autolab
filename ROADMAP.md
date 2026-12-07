@@ -21,4 +21,9 @@
 ## Fase 4 – lærerportal
 Avvent beslutning om lagring. Prototype med syntetiske data, uavhengig av lagringsleverandør. Ingen skoleintegrasjon eller reelle elevdata uten godkjenning.
 ## Fase 5 – fagmoduler
+- [x] Implementere og regresjonsteste pilotkapitlene 2, 3 og 7 for frekvensomformere på `develop`.
+- [x] Kontrollere MX2-taster, sekvenser og valgte koder mot 3G3MX2-manual I570-E2-02F.
+- [ ] Sammenligne skolens konkrete MX2-variant med treningspanelet og vurdere piloten faglig og pedagogisk.
+- [ ] Utvikle de resterende frekvensomformerkapitlene etter pilotvurderingen. Se [FREKVENS.md](FREKVENS.md).
+
 PLS, regulering og andre VG2-temaer etter avtale. Gjenbruk felles motor.
