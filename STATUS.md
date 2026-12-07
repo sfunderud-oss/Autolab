@@ -36,6 +36,10 @@ Alle fire moduler bruker samme lokale elevprofil med klasse, initialer og profil
 
 Fire mottakstester og tolv nye Playwright-kjøringer passerte lokalt. Playwright dekker både desktop og emulert mobil. [Evalueringsrapport](EVALUERING.md#felles-elevprofil-test-lagring-og-prosessinstrumentering)
 
+## Plan for permanent resultatlagring
+
+Skolen har godkjent registrering av initialer, klasse og læringsresultater og opplyser at Apps Script-forbindelsen til Sheets er verifisert. Anbefalingen på develop er skoleinnlogging i én Cloud Run-tjeneste, en Firestore-journal for mottak og planlagt eksport til de eksisterende arkfanene. Den lokale elevprofilen, progresjonen og hendelsesmodellen er med i planen. Arkitekturvalget og trygg innføring skal avklares før produksjonsendringer. [Beslutningsgrunnlag og innføringsplan](PRODUKSJON.md)
+
 ## Regresjonstest på develop
 
 Den samlede Playwright-regresjonssuiten passerte 110 av 110 kjøringer lokalt med Node.js 24 og Chromium 156, med 55 på desktop og 55 på emulert mobil. Seks målrettede kjøringer passerte etter de siste forbedringene av PLS, arbeidsordren og sikkerhetsmodellen.
@@ -72,4 +76,4 @@ Mobilvisningen er emulert. Fysiske telefoner, andre nettlesermotorer og elevpubl
 
 ## Neste steg
 
-Gjennomgå den samlede modulen faglig og pedagogisk. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk, og vurder praktisk kompetanse i et godkjent oppsett. Prøv TEST-synkroniseringen i et godkjent Google Workspace-oppsett og avklar tilgangsstyring før eventuell skolebruk. [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)
+Avklar produksjonsplanen med skoleeier og verifiser skoleinnlogging og klasseautorisasjon i et separat TEST-miljø. Gjennomgå også den samlede modulen faglig og pedagogisk. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk, og vurder praktisk kompetanse i et godkjent oppsett. [Produksjonsplan](PRODUKSJON.md) · [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)

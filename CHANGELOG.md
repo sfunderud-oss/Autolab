@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 2026-12-07 – produksjonsplan for AutoLab
+
+- Sammenlignet Apps Script, Google Cloud og serverløse alternativer. Dokumenterte anbefalt skoleinnlogging, journalføring, Sheets-eksport, budsjett og innføringskrav. Leveransen gjelder beslutningsgrunnlaget på develop. [Produksjonsplan](PRODUKSJON.md)
+
 ## 2026-12-07 – felles elevprofil, sentral TEST-lagring og prosessmodul
 
 - La til én lokal elevprofil på tvers av fire moduler med UUID, initialer, klasse og migrering av tidligere data.
