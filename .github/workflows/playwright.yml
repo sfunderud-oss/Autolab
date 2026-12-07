@@ -25,6 +25,14 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:data
       - run: npm test
+      - name: Bygg og kontroller produksjonsbildet
+        run: |
+          docker build -t autolab:ci .
+          if output=$(docker run --rm --network none -e AUTOLAB_ENV=PROD autolab:ci 2>&1); then
+            exit 1
+          fi
+          printf '%s\n' "$output"
+          [[ "$output" == *"AutoLab kunne ikke starte."* ]]
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
