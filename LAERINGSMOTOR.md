@@ -26,3 +26,9 @@ Velg spørsmål og antall i modulen. De eksisterende modulene beholder ti spørs
 Bruk `predict`, `observe`, `explain` og `apply` i `prompts`. Forutsigelsen kommer før simulatoren. Svarfeltene for observasjon, forklaring og anvendelse kommer etter. Arbeidsnotatene er midlertidige i den åpne aktiviteten. Når `questions` og `options.startAssessment` er oppgitt, vises en knapp som sender oppgavene til modulens felles quizflyt før kildelisten.
 
 [Playwright-eksemplet](tests/lesson.spec.js) viser montering av en modell, tastaturbetjening, arbeidsoppdrag, oppstart av mestringstest og opprydding ved kapittelbytte. Pilotens faginnhold og modellspesifikke krav er beskrevet i [FREKVENS.md](FREKVENS.md).
+
+## Lokal profil og TEST-hendelser
+
+Last `profile.js`, `data-config.js` og `telemetry.js` i den rekkefølgen. Monter `AutoLabProfile.mount` øverst med `onChange` for å laste riktig progresjon og `allowSwitch` for å håndtere en pågående test. `AutoLabStore.scopedKey` gir en nøkkel per UUID. `readProfileProgress` støtter migrering fra eksisterende initialnøkler ved behov.
+
+Gi `AutoLabData` en kontekst med `module`, `chapter`, `concept` og eventuelt `level`. `attempt` mottar en oppgave med stabil `id`, eventuelt en mer presis `concept`, og et boolsk svarutfall. Bruk `completeTest` én gang etter fullført mestring. Pass en funksjon som registrerer en aktivitet til `renderLesson` som `completeActivity` der eleven skal kunne registrere egen fullføring. Behold identifikatorer ved redaksjonelle endringer. Bruk en eksplisitt `activityId` hvis flere aktiviteter bruker samme modell i ett kapittel. `track` kan kalles med en funksjon som returnerer fagkontekst mens eleven arbeider. Kall `checkpoint` ved kapittelbytte. Testmottaket godtar kun godkjente modul- og kapittel-ID-er, så utvid tabellen `MODULES` i mottaket når nye moduler eller kapitler legges til. Se [dataveiledningen](DATA.md).

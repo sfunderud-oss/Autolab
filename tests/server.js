@@ -8,7 +8,8 @@ const routes = new Map([
   ['/Autolab/index.html', 'index.html'],
   ['/Autolab/maaleteknikk.html', 'maaleteknikk.html'],
   ['/Autolab/motorvern.html', 'motorvern.html'],
-  ...['frekvens.html', 'frekvens.css', 'frekvens.js', 'frekvens-data.js', 'frekvens-modell.js', 'mx2-panel.js', 'drive-extra.js', 'drive-lab.js']
+  ...['frekvens.html', 'frekvens.css', 'frekvens.js', 'frekvens-data.js', 'frekvens-modell.js', 'mx2-panel.js', 'drive-extra.js', 'drive-lab.js',
+    'profile.js', 'profile.css', 'data-config.js', 'telemetry.js', 'prosess.html', 'prosess-data.js', 'prosess-modell.js']
     .map(file => ['/Autolab/' + file, file]),
   ['/Autolab/learn.css', 'learn.css'],
   ['/Autolab/feedback.css', 'feedback.css'],

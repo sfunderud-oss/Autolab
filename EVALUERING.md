@@ -55,3 +55,13 @@ Fagstoff og modellene for de nye kapitlene ligger i `drive-extra.js` og `drive-l
 ## Anbefalte neste steg
 
 Sammenlign treningsmodellen med skolens utstyr og gjennomfør et lite verkstedforsøk med lærerens egne, godkjente oppsett. Be om tilbakemelding på begreper, tempo og selvstendighet før en eventuell elevpublisering. Fagkontroll av normhenvisninger i kabel- og verndelen står som eget arbeid i [utviklingsplanen](ROADMAP.md).
+
+## Felles elevprofil, TEST-lagring og prosessinstrumentering
+
+Den neste leveransen utvider AutoLab med felles lokal elevprofil, lokal TEST-kø og mottakskode for de tre avtalte Sheets-fanene. En eksplisitt syntetisk profil er nødvendig for innsamlingskoden. Motor- og målemodulene viderefører gammel progresjon på den første relevante profilen, mens Frekvensomformere overfører eldre, felles lagring til den første profilen. Det er ingen automatisk ettersending av gammel historikk.
+
+Prosessmodulen går fra signalvei til tankdynamikk, P/PI og diagnose. Kapitlene bruker forutsi, prøv, observer, forklar og anvend. Tidssteg og idealiserte prosessmodeller gjør forløpene etterprøvbare. Læreren bør prøve hva eleven kan forklare om skaleringsfeil, restavvik og metning før en godkjent praktisk funksjonsprøve.
+
+Mottakstester dekker tillatte data, beregnet andel, avvisning, signering, tilgang, skrivelås og duplikater. Nettlesertestene prøver delt profil, lokallagring, gjenoppretting etter nettfeil, forekomst av riktige og feil svar, fravær av passive tidsmålinger og prosessmodellenes beregninger. Det er gjort en avgrenset lesekontroll av det oppgitte regnearket. Installasjon, reell Google-levering og godkjenning før produksjon gjenstår. [Dataveiledning](DATA.md)
+
+De fire lokale mottakstestene og tolv nye Playwright-kjøringer på desktop og emulert mobil passerte. Nettleserprøven av PI avdekket at standardverdien for integralleddet ble avrundet til null før desimalsteget var satt. Rekkefølgen er rettet og kontrollert med et uavhengig forventet pådrag på 72,56 %. Felles mottaksskjema er også prøvd med faktiske øvingshendelser fra alle fire moduler. Den visuelle kontrollen brukte desktop og 320 CSS-piksler på mobil. [GitHub Actions for develop](https://github.com/sfunderud-oss/Autolab/actions/workflows/playwright.yml?query=branch%3Adevelop)

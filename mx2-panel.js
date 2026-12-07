@@ -19,7 +19,7 @@ const mountMx2 = (() => {
   ];
   const referenceLimit = 50;
   const liveParameters = new Set(['F001', 'F002', 'F003']);
-  const freeStorage = 'autolab.frekvens.mx2.v01';
+  const legacyFreeStorage = 'autolab.frekvens.mx2.v01';
   const scenarios = {
     guided: {
       name: 'Veiledet trening',
@@ -42,9 +42,9 @@ const mountMx2 = (() => {
   };
   const fmt = AutoLabUI.formatNumber;
 
-  function readFree(defaults) {
+  function readFree(defaults, profile, freeStorage) {
     try {
-      const stored = JSON.parse(localStorage.getItem(freeStorage));
+      const stored = JSON.parse(localStorage.getItem(freeStorage) ?? (AutoLabProfile.ownsLegacy(profile, true) ? localStorage.getItem(legacyFreeStorage) : null));
       return Object.fromEntries(Object.entries(defaults).map(([code, fallback]) => {
         const { min, max } = parameters[code];
         const value = stored?.[code];
@@ -56,6 +56,8 @@ const mountMx2 = (() => {
   }
 
   return function mount(host, { signal, mode = 'guided' }) {
+    const profile = AutoLabProfile.current();
+    const freeStorage = AutoLabStore.scopedKey(legacyFreeStorage, profile);
     const create = (tag, text, className) => {
       const element = document.createElement(tag);
       if (text) element.textContent = text;
@@ -217,7 +219,7 @@ const mountMx2 = (() => {
     function loadScenario() {
       pauseRamp();
       const scenario = scenarios[mode];
-      saved = mode === 'free' ? readFree(scenario.defaults) : { ...scenario.defaults };
+      saved = mode === 'free' ? readFree(scenario.defaults, profile, freeStorage) : { ...scenario.defaults };
       active = { ...saved };
       running = false;
       output = 0;

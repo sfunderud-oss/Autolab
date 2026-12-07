@@ -109,7 +109,7 @@ const AutoLabQuiz = (() => {
       accept({ ok, text }) {
         const question = questions[responses.length];
         responses.push({
-          ok, text, prompt: question.prompt,
+          ok, text, id: question.id, concept: question.concept, prompt: question.prompt,
           correct: answerText(question), explanation: question.explanation,
         });
         return responses.length === questions.length;

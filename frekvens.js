@@ -9,29 +9,42 @@
   const { renderLesson } = AutoLabLesson;
   const write = textRenderer({ n_s: ['n', 's'], U_DC: ['U', 'DC'], U_LL: ['U', 'LL'], f_ref: ['f', 'ref'], P_inn: ['P', 'inn'], P_aksel: ['P', 'aksel'] });
   const root = byId('learn');
-  const progressKey = 'autolab.frekvens.v02';
-  const chapters = DriveLessons;
+  const isProcess = document.body.dataset.course === 'prosess';
+  const moduleId = isProcess ? 'prosess' : 'frekvens';
+  const progressKey = 'autolab.' + moduleId + '.v02';
+  const chapters = isProcess ? ProcessLessons : DriveLessons;
+  const concepts = isProcess ? ['maalekjede', 'prosessdynamikk', 'pi-regulering', 'sloyfefeil'] :
+    ['bruksomraader', 'motorlaere', 'effektdel', 'uf-moment', 'tilkobling-emc', 'motordata', 'mx2', 'pls-signal', 'energi', 'sikkerhet', 'feilsoking', 'funksjonsprove'];
+  const activities = isProcess ? ProcessModels : {
+    motor: DriveModels.motor, drive: DriveModels.drive, ...DriveLab, mx2: mountMx2,
+  };
   const emptyScore = () => ({ last: null, best: null, tests: 0 });
-  const progress = Object.fromEntries(chapters.map(({ number }) => [number, emptyScore()]));
-  let storageAvailable = true;
-  try {
-    const stored = JSON.parse(localStorage.getItem(progressKey) || 'null');
-    const pilotNumbers = [2, 3, 7];
-    let prior = {};
-    if (!stored) {
-      const pilot = readProgress('autolab.frekvens.v01', pilotNumbers.map(emptyScore));
-      prior = Object.fromEntries(pilotNumbers.map((number, index) => [number, pilot[index]]));
-    }
-    for (const { number } of chapters) {
-      const score = stored?.[number] ?? prior[number];
-      if (score && [score.last, score.best].every(percent => typeof percent === 'number' && percent >= 0 && percent <= 100)
-        && score.best >= score.last && Number.isInteger(score.tests) && score.tests > 0) {
-        progress[number] = { last: score.last, best: score.best, tests: score.tests };
+  const { scopedKey } = AutoLabStore;
+  let profile = AutoLabProfile.current();
+  let progress;
+  let storageAvailable;
+
+  function loadProgress() {
+    progress = Object.fromEntries(chapters.map(({ number }) => [number, emptyScore()]));
+    storageAvailable = true;
+    try {
+      const key = scopedKey(progressKey, profile);
+      const fallback = !isProcess && (!profile || AutoLabProfile.ownsLegacy(profile, true));
+      const stored = JSON.parse(localStorage.getItem(key) || (fallback && localStorage.getItem(progressKey)) || 'null');
+      const pilotNumbers = [2, 3, 7];
+      const pilot = !stored && fallback ? readProgress('autolab.frekvens.v01', pilotNumbers.map(emptyScore)) : [];
+      for (const { number } of chapters) {
+        const score = stored?.[number] ?? pilot[pilotNumbers.indexOf(number)];
+        if (score && [score.last, score.best].every(percent => typeof percent === 'number' && percent >= 0 && percent <= 100)
+          && score.best >= score.last && Number.isInteger(score.tests) && score.tests > 0) {
+          progress[number] = { last: score.last, best: score.best, tests: score.tests };
+        }
       }
+    } catch {
+      storageAvailable = false;
     }
-  } catch {
-    storageAvailable = false;
   }
+  loadProgress();
 
   const chapterNav = document.querySelector('.chapter-nav');
   const chapterButtons = chapters.map(chapter => {
@@ -53,6 +66,8 @@
 
   let chapterIndex = 0;
   let view = 'learn';
+  const context = () => ({ module: moduleId, chapter: 'k' + chapters[chapterIndex].number, concept: concepts[chapters[chapterIndex].number - 1] });
+  const clock = AutoLabData.track(context);
   let mastery;
   let practiceIndex = 0;
   let question;
@@ -81,13 +96,14 @@
   }
 
   function selectChapter(index, moveFocus = true) {
+    clock.checkpoint();
     chapterIndex = index;
     practiceIndex = 0;
     const chapter = chapters[index];
     view = 'learn';
     showView(view);
     renderLesson(root, chapter, {
-      activities: { motor: DriveModels.motor, drive: DriveModels.drive, ...DriveLab, mx2: mountMx2 }, write, startAssessment,
+      activities, write, startAssessment, completeActivity: id => AutoLabData.activity(context(), id),
     });
     byId('currentChapter').textContent = '· ' + chapter.number;
     for (const button of chapterButtons) {
@@ -121,9 +137,10 @@
   }
 
   function finishAssessment() {
+    AutoLabData.completeTest(context(), mastery);
     recordMastery(progress[chapters[chapterIndex].number], mastery.score);
     try {
-      writeProgress(progressKey, null, null, progress);
+      writeProgress(scopedKey(progressKey, profile), null, null, progress);
     } catch {
       storageAvailable = false;
     }
@@ -165,6 +182,7 @@
       return;
     }
 
+    AutoLabData.attempt(context(), question, response.ok);
     if (response.ok) {
       practiceComplete = true;
       quiz.lockPractice('correct');
@@ -213,4 +231,13 @@
   });
   const initial = chapterFromHash();
   selectChapter(Math.max(initial, 0), initial >= 0);
+  AutoLabProfile.mount(byId('profile'), {
+    allowSwitch: allowLeave,
+    onChange(next, changed) {
+      if (!changed) return;
+      profile = next;
+      loadProgress();
+      selectChapter(chapterIndex, false);
+    },
+  });
 })();

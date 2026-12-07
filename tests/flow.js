@@ -57,8 +57,13 @@ async function openModule(page, module, { seed = 42, ordered = false, randomPref
 }
 
 async function login(page, id = initials) {
-  await page.getByLabel(/^Fornavn/).fill(id[0]);
-  await page.getByLabel(/^Etternavn/).fill(id[1]);
+  const existing = page.getByRole('button', { name: new RegExp('^Velg ' + id.toUpperCase() + ' · ') });
+  if (await existing.isVisible()) {
+    await existing.click();
+    return;
+  }
+  await page.getByLabel('Initialer', { exact: true }).fill(id);
+  await page.getByLabel('Klasse', { exact: true }).fill('TEST-A');
   await page.getByRole('button', { name: 'Start / fortsett' }).click();
   await expect(page.locator('#student')).toHaveText(id.toUpperCase());
 }
@@ -175,7 +180,11 @@ async function startMastery(page, module) {
 }
 
 async function progress(page, key, id = initials) {
-  return page.evaluate(key => JSON.parse(localStorage.getItem(key)), key + id);
+  return page.evaluate(({ key, id }) => {
+    const store = JSON.parse(localStorage.getItem('autolab.profile.v1'));
+    const profile = store?.profiles.find(item => item.initials === id);
+    return profile ? JSON.parse(localStorage.getItem(key + 'profil.' + profile.id)) : null;
+  }, { key, id });
 }
 
 async function completeMastery(page, module, targets, { wrong = false } = {}) {

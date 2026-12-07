@@ -4,7 +4,7 @@ const AutoLabQuestions = (() => {
   // Fra null for flervalg. Regneoppgaver bruker selve tallverdien.
   function defineQuestion({
     id, topic, level, prompt, answer, unit = '', choices = null, explanation,
-    hint = null, source = null,
+    hint = null, source = null, concept = null,
   }) {
     if ([id, topic, level, prompt].some(value => typeof value !== 'string' || !value.trim())) {
       throw new TypeError('Oppgaven må ha id, tema, nivå og oppgavetekst.');
@@ -15,17 +15,17 @@ const AutoLabQuestions = (() => {
     if (!validAnswer) {
       throw new TypeError('Oppgaven har en ugyldig fasit: ' + id);
     }
-    return { id, topic, level, prompt, answer, unit, choices, explanation, hint, source };
+    return { id, topic, level, prompt, answer, unit, choices, explanation, hint, source, concept };
   }
 
   // Behold de faglige dataene i modulens eksisterende oppgavebank.
-  function legacyQuestion(row, { bankId, originals, topic, level, hint }) {
+  function legacyQuestion(row, { bankId, originals, topic, level, hint, concept, variantId }) {
     const [prompt, value, key, explanation] = row;
     const originalIndex = originals.indexOf(row);
-    const id = originalIndex < 0 ? bankId + ':variant:' + prompt : bankId + ':' + (originalIndex + 1);
+    const id = originalIndex < 0 ? bankId + ':variant:' + (variantId ?? 1) : bankId + ':' + (originalIndex + 1);
     const choices = Array.isArray(value) ? value : null;
     return defineQuestion({
-      id, topic, level, prompt, explanation, hint, choices,
+      id, topic, level, prompt, explanation, hint, choices, concept,
       answer: choices ? key : value,
       unit: choices ? '' : key,
     });

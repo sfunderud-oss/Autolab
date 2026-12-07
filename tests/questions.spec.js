@@ -26,7 +26,7 @@ test('Felles oppgaveskjema beholder fasit, metadata og rekkefølgen i fagbanken'
   expect([...sample.order].sort()).toEqual([0, 1, 2]);
   expect(sample.original).toEqual(['A', 'B', 'C']);
   expect(sample.number).toMatchObject({
-    id: 'test:1:variant:Finn måleverdien.', answer: -2.5, unit: 'V', choices: null,
+    id: 'test:1:variant:1', answer: -2.5, unit: 'V', choices: null,
   });
   expect(sample.authored.source).toEqual({ title: 'Syntetisk referanse', reference: 'Avsnitt 1' });
 });

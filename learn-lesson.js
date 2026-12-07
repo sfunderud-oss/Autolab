@@ -10,7 +10,7 @@ const AutoLabLesson = (() => {
     apply: 'Anvend',
   };
 
-  function renderLesson(root, chapter, { activities = {}, write = plainText, startAssessment } = {}) {
+  function renderLesson(root, chapter, { activities = {}, write = plainText, startAssessment, completeActivity } = {}) {
     const controller = new AbortController();
     const { signal } = controller;
     const initializers = [];
@@ -112,6 +112,17 @@ const AutoLabLesson = (() => {
         case 'activity':
         case 'task':
           renderActivity(element, block);
+          if (completeActivity && block.type === 'activity') {
+            const button = text('button', 'Marker utforskingen som fullført');
+            button.type = 'button';
+            button.className = 'secondary';
+            button.addEventListener('click', () => {
+              completeActivity(block.activityId ? block.activity + '-' + block.activityId : block.activity);
+              button.textContent = 'Utforsking fullført';
+              button.disabled = true;
+            }, { signal });
+            element.append(button);
+          }
           break;
         default:
           throw new Error('Ukjent læringsblokk: ' + block.type);

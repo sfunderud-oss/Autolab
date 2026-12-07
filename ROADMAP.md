@@ -19,7 +19,11 @@
 - [x] Klargjøre personlig utviklingsforhåndsvisning av `develop` for evaluering.
 - [ ] Godkjenningsrutine: tester, mobilvisning, faglig kontroll, brukerens aksept, pull request til main.
 ## Fase 4 – lærerportal
-Avvent beslutning om lagring. Prototype med syntetiske data, uavhengig av lagringsleverandør. Ingen skoleintegrasjon eller reelle elevdata uten godkjenning.
+- [x] Felles lokal elevprofil og migrering i alle fagmoduler.
+- [x] TEST-kø, feltvalidering, idempotent Apps Script-mottak, tilgangskontroll i TEST-mellomledd og automatiske tester. [Dataveiledning](DATA.md)
+- [ ] Konfigurer separat TEST-distribusjon og kjør en ende-til-ende-prøve med fiktive data i Google Workspace.
+- [ ] Avklar databehandling, identitetsløsning og sikker tilgang før skolebruk.
+- [ ] Vurder læreroversikt på autorisert datagrunnlag.
 ## Fase 5 – fagmoduler
 - [x] Implementere og regresjonsteste pilotkapitlene 2, 3 og 7 for frekvensomformere på `develop`.
 - [x] Kontrollere MX2-taster, sekvenser og valgte koder mot 3G3MX2-manual I570-E2-02F.
@@ -29,4 +33,5 @@ Avvent beslutning om lagring. Prototype med syntetiske data, uavhengig av lagrin
 - [ ] Sammenligne skolens konkrete MX2-variant, fastvare og panel med treningsmodellen før verkstedbruk.
 - [ ] Gjennomgå den samlede modulen med lærer på fysisk mobil og i en godkjent praktisk verkstedøkt.
 
-PLS, regulering og andre VG2-temaer etter avtale. Gjenbruk felles motor.
+- [x] Prosessinstrumentering og regulering med fire kapitler, målekjede, tankdynamikk, P/PI-regulering og sløyfefeilsøking.
+- [ ] Prøv prosessmodulen mot skolens regulator, sensor og prosessutstyr i verkstedet.

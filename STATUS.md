@@ -28,6 +28,14 @@ Frontpanelet, tastene og navigasjonen er kontrollert mot Omron I570-E2-02F, revi
 
 Alle tre moduler har kapittelkilder og er koblet til læreplanen for begge programfag. Kompetansematrisen skiller teori, simulert ferdighet og praktisk kompetanse. [Kompetansematrise](KOMPETANSEMATRISE.md) · [Evaluering](EVALUERING.md)
 
+## Prosessinstrumentering og TEST-lagring på develop
+
+Prosessinstrumentering og regulering har fire kapitler på `prosess.html`. De bruker læringsmotoren til forklaring, veiledet simulering, arbeidsoppdrag, øving og mestring. Simulatorene følger en 4–20 mA-målekjede, beregner nivå i en tank, sammenligner manuell styring med P og PI og viser hvor observasjoner avviker i en reguleringssløyfe.
+
+Alle fire moduler bruker samme lokale elevprofil med klasse, initialer og profil-ID. Eldre data beholdes og kan videreføres. TEST-køen og mottakskoden er klare. Standardbygget har ingen nettadresse for levering, og mottaket godtar bare fiktive TEST-profiler. Lærerens ark er verifisert på overskriftsnivå. Ingen rad er skrevet og ingen produksjonsintegrasjon er aktiv. [Installasjon og datamodell](DATA.md)
+
+Fire mottakstester og tolv nye Playwright-kjøringer passerte lokalt. Playwright dekker både desktop og emulert mobil. [Evalueringsrapport](EVALUERING.md#felles-elevprofil-test-lagring-og-prosessinstrumentering)
+
 ## Regresjonstest på develop
 
 Den samlede Playwright-regresjonssuiten passerte 110 av 110 kjøringer lokalt med Node.js 24 og Chromium 156, med 55 på desktop og 55 på emulert mobil. Seks målrettede kjøringer passerte etter de siste forbedringene av PLS, arbeidsordren og sikkerhetsmodellen.
@@ -64,4 +72,4 @@ Mobilvisningen er emulert. Fysiske telefoner, andre nettlesermotorer og elevpubl
 
 ## Neste steg
 
-Gjennomgå den samlede modulen faglig og pedagogisk. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk, og vurder praktisk kompetanse i et godkjent oppsett. Sentral lagring avventes. [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)
+Gjennomgå den samlede modulen faglig og pedagogisk. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk, og vurder praktisk kompetanse i et godkjent oppsett. Prøv TEST-synkroniseringen i et godkjent Google Workspace-oppsett og avklar tilgangsstyring før eventuell skolebruk. [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)

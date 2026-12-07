@@ -1,5 +1,12 @@
 # Endringslogg
 
+## 2026-12-07 – felles elevprofil, sentral TEST-lagring og prosessmodul
+
+- La til én lokal elevprofil på tvers av fire moduler med UUID, initialer, klasse og migrering av tidligere data.
+- La til TEST-hendelser for mestring, øvingssvar, fullførte aktiviteter og aktiv arbeidstid. Den lokale køen håndterer nettfeil. Produksjon er avslått.
+- La til signert Apps Script-mottak og TEST-mellomledd, med serverberegnet andel, validering, skrivelås, duplikatvern og installasjonsveiledning. [DATA.md](DATA.md)
+- La til fire prosesskapitler med simulering av målekjede, tank, manuell/P/PI-regulering og systematisk feilsøking.
+
 ## 2026-12-07 – komplett frekvensomformermodul på develop
 
 - Utvidet modulen fra tre til tolv kapitler. La til bruksområder, U/f og moment, tilkobling og EMC, motordata og idriftsettelse, PLS-styring, last og energi, sikkerhet, feilsøking og et samlet arbeidsoppdrag.

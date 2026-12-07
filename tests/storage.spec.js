@@ -56,12 +56,11 @@ test('Måleteknikk lagrer siste og beste score, og forkaster en avbrutt test', a
   await page.reload();
   await expect(page.locator('#student')).toHaveText(initials);
   await expect(chapterButton(page, module, title)).toContainText('0 %');
-  await page.getByRole('button', { name: 'Bytt elev' }).click();
-  await expect(page.getByLabel('Fornavn')).toBeFocused();
-  await page.reload();
+  await page.getByRole('button', { name: 'Bytt profil' }).click();
+  await expect(page.getByLabel('Initialer')).toBeFocused();
   await login(page, otherInitials);
   await expect(chapterButton(page, module, title)).toContainText('Ikke testet');
-  await page.getByRole('button', { name: 'Bytt elev' }).click();
+  await page.getByRole('button', { name: 'Bytt profil' }).click();
   await login(page);
   await openChapter(page, module, title);
   await expect(page.locator('#stats')).toContainText('beste: 100 %');
@@ -100,11 +99,9 @@ test('Eksisterende lokal progresjon leses separat per modul, nivå og initialer'
   await page.getByRole('button', { name: 'Vis videregående nivå' }).click();
   await expect(chapterButton(page, modules.motor, 'Anleggsdata og regelverk')).toContainText('90 %');
   await page.reload();
-  await expect(page.getByLabel(/^Fornavn/)).toHaveValue(initials[0]);
-  await expect(page.getByLabel(/^Etternavn/)).toHaveValue(initials[1]);
-  await page.getByRole('button', { name: 'Start / fortsett' }).click();
+  await expect(page.locator('#student')).toHaveText(initials);
   await expect(chapterButton(page, modules.motor, 'Finn anleggsdata')).toContainText('70 %');
-  await page.getByRole('button', { name: 'Bytt elev' }).click();
+  await page.getByRole('button', { name: 'Bytt profil' }).click();
   await login(page, otherInitials);
   await expect(chapterButton(page, modules.motor, 'Finn anleggsdata')).toContainText('Ikke testet');
   await page.getByRole('button', { name: 'Vis videregående nivå' }).click();
@@ -113,6 +110,7 @@ test('Eksisterende lokal progresjon leses separat per modul, nivå og initialer'
   await page.getByRole('link', { name: '← AutoLab' }).click();
   await expect(page).toHaveURL('/Autolab/');
   await page.getByRole('link', { name: modules.measure.link }).click();
+  await page.getByRole('button', { name: 'Bytt profil' }).click();
   await login(page);
   await expect(chapterButton(page, modules.measure, 'Grunnleggende måleteknikk')).toContainText('60 %');
   await openChapter(page, modules.measure, 'Grunnleggende måleteknikk');
@@ -134,10 +132,10 @@ for (const [name, module] of Object.entries(modules)) {
     await openModule(page, module);
     await expectNoOverflow(page);
 
-    await page.getByLabel(/^Fornavn/).fill('1');
-    await page.getByLabel(/^Etternavn/).fill('2');
+    await page.getByLabel('Initialer').fill('12');
+    await page.getByLabel('Klasse').fill('TEST-A');
     await page.getByRole('button', { name: 'Start / fortsett' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Skriv én bokstav i hvert felt.');
+    await expect(page.getByRole('alert')).toContainText('Bruk 2–4 bokstaver');
     await login(page);
     await expect(page.locator('#storage')).toContainText(/lagring utilgjengelig/i);
     await openChapter(page, module, name === 'measure' ? 'Grunnleggende måleteknikk' : 'Finn anleggsdata');

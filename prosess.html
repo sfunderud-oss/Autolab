@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prosessinstrumentering og regulering – AutoLab</title>
+  <link rel="stylesheet" href="./learn.css">
+  <link rel="stylesheet" href="./frekvens.css">
+  <link rel="stylesheet" href="./feedback.css">
+  <script defer src="./learn-ui.js"></script>
+  <script defer src="./learn-questions.js"></script>
+  <script defer src="./learn-quiz.js"></script>
+  <script defer src="./learn-store.js"></script>
+  <script defer src="./learn-lesson.js"></script>
+  <script defer src="./frekvens-modell.js"></script>
+  <script defer src="./prosess-data.js"></script>
+  <script defer src="./prosess-modell.js"></script>
+  <script defer src="./frekvens.js"></script>
+<link rel="stylesheet" href="./profile.css"><script src="./profile.js"></script><script src="./data-config.js"></script><script src="./telemetry.js"></script></head>
+<body data-course="prosess" class="drive-page" id="top">
+  <header class="drive-hero">
+    <div class="drive-shell">
+      <a href="./">← AutoLab</a>
+      <p class="drive-eyebrow">VG2 automatisering</p>
+      <h1>Prosessinstrumentering og regulering</h1>
+      <p>Følg signalet fra en nivåsensor til en reguleringsventil. Prøv manuell styring og PI-regulering før du feilsøker anlegget.</p>
+    </div>
+  </header>
+  <main class="drive-shell">
+    <section class="profile-card" id="profile" aria-label="Lokal elevprofil"></section>
+    <details class="chapter-picker" open>
+      <summary>Kapitler <span id="currentChapter"></span></summary>
+      <nav class="chapter-nav" aria-label="Kapitler i prosessinstrumentering og regulering"></nav>
+    </details>
+    <div class="chapter-work">
+      <nav class="drive-tabs" aria-label="Arbeidsmåter">
+        <button type="button" data-view="learn">Lær og utforsk</button>
+        <button type="button" data-view="practice">Øv</button>
+        <button type="button" data-view="intro">Mestringstest</button>
+      </nav>
+      <p class="drive-progress" id="progress"></p>
+    </div>
+    <article id="learn" aria-label="Lærestoff"></article>
+    <section id="intro" hidden>
+      <h2>Mestringstest</h2>
+      <p id="testInfo"></p>
+      <button type="button" id="startTest">Start mestringstest</button>
+    </section>
+    <section id="quiz" hidden>
+      <p id="counter" class="drive-eyebrow"></p>
+      <h2 id="prompt"></h2>
+      <form id="quizForm">
+        <div id="numberBox">
+          <label for="driveAnswer">Svar (<span id="unit"></span>)</label>
+          <input id="driveAnswer" inputmode="decimal" autocomplete="off" aria-describedby="roundNote">
+          <small id="roundNote" hidden>Rund av til to desimaler ved behov.</small>
+        </div>
+        <div id="choices"></div>
+        <button id="submit">Sjekk svar</button>
+      </form>
+      <div id="feedback" class="feedback" aria-live="polite" data-state=""></div>
+      <div id="practiceActions">
+        <button type="button" id="hint" class="secondary">Hint</button>
+        <button type="button" id="solution" class="secondary">Vis løsning</button>
+        <button type="button" id="next" class="secondary">Hopp over →</button>
+      </div>
+    </section>
+    <section id="result" hidden>
+      <h2 id="resultTitle" tabindex="-1"></h2>
+      <ol id="review"></ol>
+      <button type="button" id="retry">Ta ny mestringstest</button>
+    </section>
+    <footer class="drive-footer"><a href="#top" id="toTop">Til toppen ↑</a></footer>
+  </main>
+</body>
+</html>

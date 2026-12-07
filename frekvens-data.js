@@ -39,7 +39,7 @@ const DriveLessons = (() => {
       id: 'frekvens:' + content.number + ':' + kind + ':' + (index + 1),
       topic: content.title, level: 'grunnnivå', source: content.sources[0], ...row,
     }));
-    return { ...content, practice: withMetadata(practice, 'øving'), questions: withMetadata(questions, 'test') };
+    return { ...content, practice: withMetadata(practice, 'oving'), questions: withMetadata(questions, 'test') };
   }
 
   const motor = chapter({
