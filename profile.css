@@ -1,8 +1,8 @@
 .profile-badge,.profile-fields,.profile-choices{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .profile-badge button{margin-inline-start:auto}
 .profile-fields{align-items:end;margin-block:10px}
-.profile-fields label{display:grid;gap:4px;margin:0}
-.profile-fields input{width:min(12rem,100%);border:1px solid #8297a8;border-radius:6px;min-height:44px;padding:8px;text-transform:uppercase}
+.profile-fields label{display:grid;gap:4px;margin:0;min-width:0;max-width:100%}
+.profile-fields input{box-sizing:border-box;width:min(12rem,100%);min-width:0;border:1px solid #8297a8;border-radius:6px;min-height:44px;padding:8px;text-transform:uppercase}
 .profile-choices:not(:empty){margin-block:10px}
 .profile-card{margin-block:14px;color:#182b3e}
 .profile-card [hidden]{display:none}
