@@ -30,10 +30,12 @@ async function openGroup(page, target) {
   await expect(display(page)).toHaveText(target);
 }
 
-test('Forsiden åpner bare de tre pilotkapitlene, med tastatur og kilder sist', async ({ page }) => {
+test('Forsiden åpner bare de tre pilotkapitlene, med tastatur og kilder sist', async ({ page, isMobile }) => {
   await page.goto('/Autolab/');
   await page.getByRole('link', { name: 'Åpne frekvensomformere →' }).press('Enter');
   await expect(page).toHaveURL(route);
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await expectNoOverflow(page);
   await expect(page.locator('[data-chapter]')).toHaveCount(3);
   await expect(chapter(page, 2)).toHaveAttribute('aria-pressed', 'true');
   for (const number of [3, 7, 2]) {
@@ -45,6 +47,9 @@ test('Forsiden åpner bare de tre pilotkapitlene, med tastatur og kilder sist', 
     await expect(page.getByRole('link', { name: /Omron 3G3MX2 User’s Manual/ }).first()).toHaveAttribute('href', /files\.omron\.eu/);
     await expectNoOverflow(page);
   }
+  await page.evaluate(() => { location.hash = '#kapittel-3'; });
+  await expect(chapter(page, 3)).toHaveAttribute('aria-pressed', 'true');
+  await expectAtStart(page.locator('#learn'));
   await page.getByRole('link', { name: '← AutoLab' }).press('Enter');
   await expect(page).toHaveURL('/Autolab/');
 });

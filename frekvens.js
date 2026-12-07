@@ -175,6 +175,13 @@
     };
   }
 
-  const initial = chapters.findIndex(chapter => location.hash === '#kapittel-' + chapter.number);
+  const chapterFromHash = () => chapters.findIndex(chapter => location.hash === '#kapittel-' + chapter.number);
+  window.addEventListener('hashchange', () => {
+    const index = chapterFromHash();
+    if (index === -1 || index === chapterIndex) return;
+    if (allowLeave()) selectChapter(index);
+    else history.replaceState(null, '', '#kapittel-' + chapters[chapterIndex].number);
+  });
+  const initial = chapterFromHash();
   selectChapter(Math.max(initial, 0), initial >= 0);
 })();

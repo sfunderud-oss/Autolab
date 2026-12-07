@@ -5,7 +5,7 @@
 - La til «Frekvensomformere» på forsiden med motorlære, frekvensomformerens virkemåte og Omron MX2. `frekvens.html`, `frekvens-data.js` og `frekvens.js` bruker felles lærestoff, øving, mestringstest og lokal lagring.
 - La til interaktiv turtallsmodell og normaliserte signaldiagrammer i `frekvens-modell.js`, og et virtuelt 3G3MX2-panel i `mx2-panel.js`.
 - Kontrollerte MX2-tastene, A001, A002, F001–F003 og d001 mot Omron I570-E2-02F. Øvingsgrensene er konstruerte, og samsvar med skolens variant gjenstår.
-- La til Playwright-scenarier for alle tre pilotkapitlene og beholdt de eksisterende regresjonstestene. Rettet tilgjengelig navn for poltallsvelgeren og kontrast på aktive panelindikatorer i pilotens testarbeid.
+- La til Playwright-scenarier for alle tre pilotkapitlene og beholdt de eksisterende regresjonstestene. Rettet tilgjengelig navn for poltallsvelgeren og kontrast på aktive panelindikatorer i pilotens testarbeid. Rettet også mobiloverflyt i overskriften og la til støtte for direkte kapittellenker i samme nettleserfane.
 
 ## 2026-12-06 – felles læringsmotor på develop
 

@@ -31,7 +31,7 @@ Hele Playwright-suiten ble kjørt etter hvert deltrinn i Chromium på desktop og
 
 Pilotens 20 Playwright-kjøringer passerte. Den lokale fullkjøringen ga 95 av 96 bestått. En eksisterende lagringstest i Måleteknikk traff tidsgrensen på desktop med fire arbeidere og passerte ved isolert ny kjøring på desktop og emulert mobil med én arbeider.
 
-Pilotens Playwright-scenarier dekker kapittelvalg, kilder, tastatur og berøring, turtall og simulatorgrenser, omformerens signaler, MX2-sekvensene, aktiv kontra lagret verdi, ramper, simulert omstart, oppdrag, øvingsrespons og adskilt lagret testscore. Den visuelle kontrollen omfattet bølgekurver på desktop og panelet på emulert mobil.
+Pilotens Playwright-scenarier dekker kapittelvalg, kilder, tastatur og berøring, turtall og simulatorgrenser, omformerens signaler, MX2-sekvensene, aktiv kontra lagret verdi, ramper, simulert omstart, oppdrag, øvingsrespons og adskilt lagret testscore. Den visuelle kontrollen omfattet bølgekurver på desktop og panelet på emulert mobil. Første GitHub Actions-kjøring viste mobil overflyt fra en overskrift som ikke brøt på smal skjerm. Tittelstørrelse og linjebryting er justert, og navigasjonstesten sjekker også 320 CSS-piksler og direkte kapittellenker.
 
 Playwright kjører de statiske sidene i Chromium som desktop og som emulert mobil i 360 × 640 CSS-piksler. Testene bruker syntetiske initialer, reproduserbar oppgavetrekking og forventede regneverdier som er kontrollert uavhengig av oppgavegeneratoren.
 
