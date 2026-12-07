@@ -1,10 +1,13 @@
 'use strict';
 
 const AutoLabData = (() => {
-  const prefix = 'autolab.test.queue.';
+  const central = AutoLabDataConfig.mode === 'central';
+  const prefix = central ? 'autolab.central.queue.' : 'autolab.test.queue.';
+  const account = () => AutoLabProfile.current()?.centralId;
+  const canCapture = profile => central ? !!profile?.centralId : AutoLabProfile.isTest(profile);
   const maxPending = 2000;
   const batchSize = 20;
-  const endpoint = AutoLabDataConfig.endpoint;
+  const endpoint = central ? AutoLabDataConfig.api + 'events' : AutoLabDataConfig.endpoint;
   let sending = false;
   let retryAt = 0;
   let retryDelay = 1000;
@@ -18,35 +21,36 @@ const AutoLabData = (() => {
         if (!key.startsWith(prefix)) continue;
         try {
           const saved = JSON.parse(localStorage.getItem(key));
-          if (saved?.data?.hendelse_id === key.slice(prefix.length)) entries.set(key, saved);
+          if (saved?.data?.hendelse_id === key.slice(prefix.length) && typeof saved.data.tid_utc === "string") entries.set(key, saved);
         } catch { /* En skadet køpost skal ikke stoppe andre poster. */ }
       }
     } catch { /* Midlertidig kø i minnet. */ }
-    return [...entries.entries()].sort((a, b) => a[1].data.tid_utc.localeCompare(b[1].data.tid_utc));
+    return [...entries.entries()].filter(([, event]) => !central || (account() && event.owner === account())).sort((a, b) => a[1].data.tid_utc.localeCompare(b[1].data.tid_utc));
   }
 
   function refresh() {
     const status = document.querySelector('[data-sync-status]');
-    if (status) status.textContent = issue || (queue().length + ' hendelser venter i TEST-kø.');
+    if (status) status.textContent = central && !account() ? '' : issue
+      || (queue().length + (central ? ' hendelser venter på synkronisering.' : ' hendelser venter i TEST-kø.'));
   }
 
   function add(table, context, fields, profile = AutoLabProfile.current()) {
-    if (!AutoLabProfile.isTest(profile) || !context) return;
+    if (!canCapture(profile) || !context) return;
     if (queue().length >= maxPending) {
-      issue = 'TEST-køen er full. Nye hendelser legges ikke til før køen er behandlet.';
+      issue = 'Køen er full. Nye hendelser legges ikke til før køen er behandlet.';
       refresh();
       return;
     }
     const id = AutoLabProfile.uuid();
     const data = {
-      hendelse_id: id, tid_utc: new Date().toISOString(), profil_id: profile.id,
-      initialer: profile.initials, klasse: profile.className, modul_id: context.module,
-      kapittel_id: context.chapter, ...fields, appversjon: AutoLabDataConfig.appVersion, datamiljo: 'TEST',
+      hendelse_id: id, tid_utc: new Date().toISOString(), modul_id: context.module,
+      kapittel_id: context.chapter, ...fields, appversjon: AutoLabDataConfig.appVersion,
     };
+    if (!central) Object.assign(data, { profil_id: profile.id, initialer: profile.initials, klasse: profile.className, datamiljo: 'TEST' });
     const key = prefix + id;
-    const event = { table, data };
+    const event = central ? { owner: profile.centralId, table, data } : { table, data };
     try { localStorage.setItem(key, JSON.stringify(event)); }
-    catch { memory.set(key, event); issue = 'Lokal lagring er sperret. TEST-køen kan gå tapt ved omlasting.'; }
+    catch { memory.set(key, event); issue = 'Lokal lagring er sperret. Køen kan gå tapt ved omlasting.'; }
     refresh();
     void flush();
   }
@@ -57,18 +61,26 @@ const AutoLabData = (() => {
   }
 
   async function flush() {
-    if (sending || !endpoint || !token() || navigator.onLine === false || Date.now() < retryAt) return;
+    const authenticatedAccount = account();
+    if (sending || !endpoint || (central ? !authenticatedAccount : !token())
+      || navigator.onLine === false || Date.now() < retryAt) return;
     const batch = queue().slice(0, batchSize);
     if (!batch.length) return;
     sending = true;
     try {
       const response = await fetch(endpoint, {
-        method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-        body: JSON.stringify({ events: batch.map(([, event]) => event) }),
+        method: 'POST', credentials: central ? 'same-origin' : 'omit', cache: 'no-store', redirect: 'error',
+        headers: central ? { 'Content-Type': 'application/json' }
+          : { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+        body: JSON.stringify({ ...(central ? { profile: authenticatedAccount } : {}),
+          events: batch.map(([, { table, data }]) => ({ table, data })) }),
         signal: AbortSignal.timeout(12000),
       });
-      if (!response.ok) throw new Error('TEST-mottaket svarte ' + response.status);
+      if (!response.ok) {
+        const error = new Error('Mottaket svarte med en feil.');
+        error.status = response.status;
+        throw error;
+      }
       const { accepted, duplicates, rejected } = await response.json();
       if (![accepted, duplicates, rejected].every(Array.isArray)) throw new Error('Mangler bekreftelse');
       const submitted = new Set(batch.map(([, event]) => event.data.hendelse_id));
@@ -88,13 +100,14 @@ const AutoLabData = (() => {
         } catch { /* Ingen bekreftet sletting når arkivering feiler. */ }
         memory.delete(key);
       }
-      issue = rejected.length ? 'Noen TEST-hendelser ble avvist og flyttet til lokal feilkø.' : '';
+      issue = rejected.length ? 'Noen hendelser ble avvist og flyttet til lokal feilkø.' : '';
       retryAt = 0;
       retryDelay = 1000;
-    } catch {
-      retryAt = Date.now() + retryDelay;
+    } catch (error) {
+      retryAt = Date.now() + retryDelay + Math.random() * 250;
       retryDelay = Math.min(60000, retryDelay * 2);
-      issue = 'TEST-mottaket er utilgjengelig. Hendelser ligger i lokal kø.';
+      issue = central && [401, 403].includes(error.status) ? 'Økten kan ikke synkronisere. Bruk en gyldig kode for samme elev.'
+        : 'Mottaket er utilgjengelig. Hendelser ligger i lokal kø.';
     } finally {
       sending = false;
       refresh();
@@ -137,7 +150,7 @@ const AutoLabData = (() => {
         || event.target.closest?.('.profile-card')) return;
       const context = getContext();
       const profile = AutoLabProfile.current();
-      if (!context || !AutoLabProfile.isTest(profile)) { checkpoint(); return; }
+      if (!context || !canCapture(profile)) { checkpoint(); return; }
       const identity = context.module + '/' + context.chapter + '/' + profile.id;
       if (group?.identity !== identity) {
         checkpoint();
@@ -158,7 +171,7 @@ const AutoLabData = (() => {
 
   function connectPanel(host) {
     const status = host.querySelector('[data-sync-status]');
-    if (!status) return;
+    if (!status || central) { refresh(); return; }
     if (endpoint) {
       const form = document.createElement('form');
       const label = document.createElement('label');
@@ -185,6 +198,7 @@ const AutoLabData = (() => {
     refresh();
   }
 
+  document.addEventListener('autolab:central-session', () => { retryAt = 0; issue = ''; refresh(); void flush(); });
   window.addEventListener('online', () => { retryAt = 0; void flush(); });
   window.addEventListener('pageshow', flush);
   window.addEventListener('storage', event => { if (event.key?.startsWith(prefix)) refresh(); });

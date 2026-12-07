@@ -50,7 +50,183 @@ const AutoLabProfile = (() => {
     return element;
   }
 
+  function mountCentral(host, onChange, allowSwitch) {
+    const badge = node('div');
+    badge.className = 'profile-badge';
+    const student = node('strong');
+    student.id = 'student';
+    const group = node('span');
+    const renew = node('button', 'Bruk en ny elevkode');
+    const logout = node('button', 'Logg ut elev');
+    renew.className = logout.className = 'secondary';
+    badge.append(node('span', 'Aktiv elev'), student, group, renew, logout);
+    const panel = node('div');
+    const heading = node('h2', 'Start læringen');
+    const form = node('form');
+    const fields = node('div');
+    fields.className = 'profile-fields';
+    const button = node('button', 'Logg inn elev');
+    const notice = node('p');
+    notice.setAttribute('role', 'status');
+    const sync = node('p');
+    sync.dataset.syncStatus = '';
+
+    function field(label, max, kind = 'text') {
+      const wrapper = node('label', label);
+      const input = node('input');
+      input.type = kind;
+      input.required = true;
+      input.maxLength = max;
+      input.autocomplete = kind === 'password' ? 'one-time-code' : 'off';
+      input.spellcheck = false;
+      wrapper.append(input);
+      fields.append(wrapper);
+      return input;
+    }
+    const init = field('Initialer', 4);
+    const className = field('Klasse', 16);
+    const code = field('Personlig tilgangskode', 70, 'password');
+    const adoptLabel = node('label');
+    const adopt = node('input');
+    adopt.type = 'checkbox';
+    adoptLabel.append(adopt, ' Knytt den aktive, lokale profilen til denne elevinnloggingen hvis den er min.');
+    form.append(fields, adoptLabel, button);
+    panel.append(heading, node('p', 'Bruk initialene dine, klassekoden og den personlige engangskoden fra læreren.'), form);
+    host.replaceChildren(badge, panel, notice, sync);
+    let profile = current()?.centralId ? current() : null;
+    let busy = false;
+    let revision = 0;
+
+    function paint(edit = !profile) {
+      badge.hidden = !profile;
+      panel.hidden = !edit;
+      student.textContent = profile?.initials ?? '';
+      group.textContent = profile?.className ?? '';
+      adoptLabel.hidden = !current() || !!current()?.centralId;
+      button.disabled = busy;
+      renew.disabled = logout.disabled = busy;
+    }
+
+    async function call(route, body) {
+      const options = { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(10000) };
+      if (body) Object.assign(options, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const response = await fetch(AutoLabDataConfig.api + 'student/' + route, options);
+      return { status: response.status, data: await response.json() };
+    }
+
+    function clear() {
+      if (available) read();
+      state.active = null;
+      try { localStorage.setItem(key, JSON.stringify(state)); }
+      catch { available = false; }
+      profile = null;
+    }
+
+    function apply(remote, adoptLocal = false) {
+      if (available) read();
+      const active = current();
+      const saved = state.profiles.find(candidate => candidate.centralId === remote.id);
+      const previous = saved ?? (adoptLocal && active && !active.centralId
+        && active.initials === remote.initials && active.className === remote.className ? active : null);
+      profile = { ...remote, id: previous?.id ?? remote.id, centralId: remote.id };
+      const position = state.profiles.findIndex(candidate => candidate.id === profile.id);
+      if (position < 0) state.profiles.push(profile);
+      else state.profiles[position] = profile;
+      state.active = profile.id;
+      try { localStorage.setItem(key, JSON.stringify(state)); }
+      catch { available = false; }
+    }
+
+    function notify(before) {
+      paint();
+      if ((before?.id ?? null) !== (profile?.id ?? null)) onChange(profile, true);
+      document.dispatchEvent(new Event('autolab:central-session'));
+    }
+
+    async function restore() {
+      if (busy) return;
+      const run = ++revision;
+      try {
+        const reply = await call('session');
+        if (run !== revision) return;
+        const before = profile;
+        if (reply.status === 200) apply(reply.data);
+        else if (reply.status === 401 && profile) {
+          document.dispatchEvent(new Event('autolab:profile-leaving'));
+          clear();
+          notice.textContent = 'Økten er utløpt. Bruk en ny kode fra læreren. Lokal progresjon er beholdt.';
+        } else if (reply.status !== 401) throw new Error('Innloggingen kan ikke kontrolleres.');
+        notify(before);
+      } catch {
+        if (run === revision) notice.textContent = 'Inntil forbindelsen er tilbake, kan du fortsette i en læringsside du allerede har åpen.';
+      }
+    }
+
+    renew.onclick = () => {
+      if (!allowSwitch()) return;
+      init.value = profile?.initials ?? '';
+      className.value = profile?.className ?? '';
+      paint(true);
+      code.focus();
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (busy) return;
+      revision++;
+      busy = true;
+      paint(true);
+      notice.textContent = '';
+      try {
+        const result = await call('login', { initialer: init.value.trim().toLocaleUpperCase('nb-NO'),
+          klasse: className.value.trim().toLocaleUpperCase('nb-NO'), code: code.value.trim() });
+        code.value = '';
+        if (result.status !== 200) throw new Error(result.data.error);
+        const before = profile;
+        document.dispatchEvent(new Event('autolab:profile-leaving'));
+        apply(result.data, adopt.checked);
+        busy = false;
+        notify(before);
+        notice.textContent = 'Eleven er logget inn.';
+      } catch (error) {
+        busy = false;
+        paint(true);
+        notice.textContent = error.message === 'Failed to fetch' ? 'Sjekk nettforbindelsen og prøv igjen.' : error.message;
+      }
+    };
+    logout.onclick = async () => {
+      if (!allowSwitch() || busy) return;
+      revision++;
+      busy = true;
+      paint(false);
+      document.dispatchEvent(new Event('autolab:profile-leaving'));
+      try {
+        const { status } = await call('logout', {});
+        if (status !== 200) throw new Error();
+        clear();
+        window.location.assign('./');
+      } catch {
+        notice.textContent = 'Du må være på nett for å avslutte økten. Prøv igjen når forbindelsen er tilbake.';
+        busy = false;
+        paint(false);
+      }
+    };
+    window.addEventListener('pageshow', event => { if (event.persisted) void restore(); });
+    window.addEventListener('storage', event => {
+      if (event.key !== key || busy) return;
+      try {
+        const incoming = JSON.parse(event.newValue);
+        if ((incoming?.active ?? null) !== (profile?.id ?? null)) void restore();
+      } catch { /* En skadet lokal profil skal ikke endre økten. */ }
+    });
+    paint();
+    onChange(profile, false);
+    void restore();
+  }
+
   function mount(host, { onChange = () => {}, allowSwitch = () => true, optional = false } = {}) {
+    if (typeof AutoLabDataConfig !== 'undefined' && AutoLabDataConfig.mode === 'central') {
+      return mountCentral(host, onChange, allowSwitch);
+    }
     const badge = node('div');
     badge.className = 'profile-badge';
     const label = node('span', 'Aktiv profil');

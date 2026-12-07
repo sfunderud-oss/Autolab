@@ -22,10 +22,10 @@
 - [x] Felles lokal elevprofil og migrering i alle fagmoduler.
 - [x] TEST-kø, feltvalidering, idempotent Apps Script-mottak, tilgangskontroll i TEST-mellomledd og automatiske tester. [Dataveiledning](DATA.md)
 - [x] Sammenligne permanente alternativer og dokumentere anbefalt arkitektur, kostnad, drift og innføringsrekkefølge. [Produksjonsplan](PRODUKSJON.md)
-- [ ] Godkjenn design, identitetsleverandør, arktilgang og budsjett med skoleeier.
-- [ ] Verifiser skoleinnlogging, klasseautorisasjon og leveranse til TEST-ark med fiktive data.
-- [ ] Prøv offlinelevering, duplikater, tilgang og gjenoppretting i isolert TEST før godkjenning for main.
-- [ ] Vurder læreroversikt på autorisert datagrunnlag.
+- [x] Implementere personlig elevkode, husket økt og separat lærerinnlogging med klasseadministrasjon.
+- [x] Implementere journalføring, arkeksport, sperring og sletting. Teste app og mottak med fiktive data.
+- [ ] Verifiser lærerens isolerte Cloud Run-, Firestore- og Sheets-oppsett, inkludert tilgang, kostnad og gjenoppretting.
+- [ ] Godkjenn oppsett og publisering til main før pilot i 2AUTB. Vurder videre utrulling etter piloten.
 ## Fase 5 – fagmoduler
 - [x] Implementere og regresjonsteste pilotkapitlene 2, 3 og 7 for frekvensomformere på `develop`.
 - [x] Kontrollere MX2-taster, sekvenser og valgte koder mot 3G3MX2-manual I570-E2-02F.

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Læreradministrasjon – AutoLab</title>
+  <link rel="stylesheet" href="./learn.css">
+  <link rel="stylesheet" href="./laerer.css">
+  <script defer src="./data-config.js"></script>
+  <script defer src="./laerer.js"></script>
+</head>
+<body>
+  <header class="teacher-header">
+    <div class="teacher-shell">
+      <a href="./">← AutoLab</a>
+      <h1>Læreradministrasjon</h1>
+      <p>Opprett klasser og gi hver elev en personlig tilgangskode.</p>
+    </div>
+  </header>
+  <main class="teacher-shell">
+    <p id="teacher-status" role="status"></p>
+    <section id="teacher-login" hidden>
+      <h2>Logg inn som lærer</h2>
+      <form id="teacher-form">
+        <label>Lærerkode <input name="key" type="password" autocomplete="current-password" required maxlength="80"></label>
+        <button>Logg inn lærer</button>
+      </form>
+    </section>
+    <div id="teacher-panel" hidden>
+      <div class="teacher-bar">
+        <a id="sheet-link" target="_blank" rel="noopener noreferrer">Åpne Google Sheets</a>
+        <button class="secondary" id="teacher-logout">Logg ut lærer</button>
+      </div>
+      <p id="export-status"></p>
+      <section>
+        <h2>Klasser</h2>
+        <form id="class-form">
+          <label>Ny klassekode <input name="klasse" required maxlength="16" autocomplete="off" placeholder="2AUTB"></label>
+          <button>Opprett klasse</button>
+        </form>
+        <label for="class-list">Velg klasse</label>
+        <select id="class-list"></select>
+      </section>
+      <section id="members-panel" hidden>
+        <div class="teacher-bar">
+          <h2 id="members-heading">Elever</h2>
+          <button id="issue-code">Lag elevkode</button>
+        </div>
+        <div id="code-panel" hidden>
+          <label for="issued-code">Ny personlig elevkode</label>
+          <div class="teacher-bar">
+            <input id="issued-code" readonly autocomplete="off">
+            <button id="copy-code" class="secondary">Kopier kode</button>
+          </div>
+          <p>Vises her én gang. Del koden direkte med eleven. Koden utløper etter sju dager.</p>
+          <button id="hide-code" class="secondary">Skjul kode</button>
+        </div>
+        <ul id="student-list"></ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

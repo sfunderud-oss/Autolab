@@ -1,0 +1,89 @@
+'use strict';
+
+const { createServer } = require('node:http');
+const { randomUUID } = require('node:crypto');
+const { createService } = require('../server/service');
+const { createApp } = require('../server/app');
+const { createExporter } = require('../server/export');
+const { teacherHash } = require('../server/credentials');
+const { SCHEMA } = require('../server/schema');
+
+const teacherKey = Buffer.from('syntetisk-noekkel-utenfor-produksjon').toString('base64url').slice(0, 43);
+const hash = teacherHash(teacherKey);
+const copy = value => value == null ? value : structuredClone(value);
+
+function memoryStore() {
+  const values = new Map();
+  let tail = Promise.resolve();
+  const get = (group, id) => copy(values.get(group + '/' + id) ?? null);
+  return {
+    get,
+    list(group, { field, value, limit = 50 } = {}) {
+      return [...values].filter(([key, record]) => key.startsWith(group + '/') && (!field || record[field] === value))
+        .slice(0, limit).map(([key, record]) => ({ id: key.slice(group.length + 1), ...copy(record) }));
+    },
+    run(fn) {
+      const next = tail.then(async () => {
+        const changes = new Map();
+        const result = await fn({
+          get,
+          put(group, id, value) { changes.set(group + '/' + id, copy(value)); },
+          delete(group, id) { changes.set(group + '/' + id, null); },
+        });
+        for (const [key, data] of changes) {
+          if (data === null) values.delete(key); else values.set(key, data);
+        }
+        return result;
+      });
+      tail = next.catch(() => {});
+      return next;
+    },
+  };
+}
+
+function fakeReport() {
+  const rows = new Map();
+  let lose = false;
+  return {
+    rows,
+    loseNextReply() { lose = true; },
+    async inspect(scan) {
+      return Object.fromEntries(Object.keys(SCHEMA).map((name, sheetId) => [name, { sheetId, capacity: 1000,
+        next: scan ? Math.max(2, ...[...rows.keys()].filter(key => key.startsWith(name + '/'))
+          .map(key => Number(key.split('/')[1]) + 1)) : 2 }]));
+    },
+    async write(events) {
+      for (const { target, table, row } of events) rows.set(table + '/' + target, copy(row));
+      if (lose) { lose = false; throw new Error('Ambiguous response'); }
+    },
+    async clear(events) {
+      for (const { table, target } of events) rows.delete(table + '/' + target);
+    },
+  };
+}
+
+function fixture() {
+  const store = memoryStore(), report = fakeReport();
+  let time = Date.now();
+  const now = () => time;
+  const service = createService({ store, environment: 'TEST', teacherHash: hash, now });
+  const exporter = createExporter({ store, report, spreadsheetId: 'syntetisk-bok', now });
+  return { store, report, service, exporter, now, advance: ms => { time += ms; } };
+}
+
+function event(now, overrides = {}) {
+  return { table: 'Testresultater', data: { hendelse_id: randomUUID(), tid_utc: new Date(now).toISOString(),
+    modul_id: 'prosess', kapittel_id: 'k1', appversjon: '0.11.0', nivaa: 'grunnniva', riktige: 2, antall: 3, ...overrides } };
+}
+
+async function listening(context = fixture(), configuredOrigin) {
+  let app;
+  const server = createServer((req, res) => app(req, res));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  app = createApp({ service: context.service, exporter: context.exporter,
+    authorizeExport: value => value === 'Bearer syntetisk-eksport', origin: configuredOrigin ?? origin, environment: 'TEST' });
+  return { ...context, origin, close: () => new Promise(resolve => server.close(resolve)) };
+}
+
+module.exports = { fixture, memoryStore, listening, event, teacherKey };

@@ -1,0 +1,9 @@
+.git
+.github
+.env*
+node_modules
+playwright-report
+test-results
+tests
+server-tests
+sheets

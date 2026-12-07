@@ -36,9 +36,11 @@ Alle fire moduler bruker samme lokale elevprofil med klasse, initialer og profil
 
 Fire mottakstester og tolv nye Playwright-kjøringer passerte lokalt. Playwright dekker både desktop og emulert mobil. [Evalueringsrapport](EVALUERING.md#felles-elevprofil-test-lagring-og-prosessinstrumentering)
 
-## Plan for permanent resultatlagring
+## Permanent AutoLab-tjeneste på develop
 
-Skolen har godkjent registrering av initialer, klasse og læringsresultater og opplyser at Apps Script-forbindelsen til Sheets er verifisert. Anbefalingen på develop er skoleinnlogging i én Cloud Run-tjeneste, en Firestore-journal for mottak og planlagt eksport til de eksisterende arkfanene. Den lokale elevprofilen, progresjonen og hendelsesmodellen er med i planen. Arkitekturvalget og trygg innføring skal avklares før produksjonsendringer. [Beslutningsgrunnlag og innføringsplan](PRODUKSJON.md)
+Cloud Run-versjonen samler læringssidene, læreradministrasjonen og resultat-API-et under samme adresse. Læreren kan opprette klasser, utstede personlige koder, se progresjon, sperre profiler og bestille sletting. Elevens nettleser husker en verifisert økt. Tjenesten lagrer hendelser i Firestore og eksporterer med faste radnumre til eksisterende Sheets-faner. Løsningen er bygget for 2AUTB som første klasse, med flere klasser i samme installasjon. Repositoryets lokale utgave og gamle TEST-mottak er beholdt. [Produksjonsarkitektur](PRODUKSJON.md) · [Oppsett og drift](DRIFT.md)
+
+De ti servertestene og 24 målrettede nettleserkjøringer på desktop og emulert mobil passerte lokalt. Testene bruker fiktive profiler og dekker engangskoder, elev- og lærerroller, profilbytte, duplikater, nettbrudd, arkeksport, sletting og husket økt. Den nye Cloud Run-utrullingen og ende-til-ende-eksport til Google må fortsatt verifiseres i lærerens isolerte testmiljø før PROD kan aktiveres.
 
 ## Regresjonstest på develop
 
@@ -76,4 +78,4 @@ Mobilvisningen er emulert. Fysiske telefoner, andre nettlesermotorer og elevpubl
 
 ## Neste steg
 
-Avklar produksjonsplanen med skoleeier og verifiser skoleinnlogging og klasseautorisasjon i et separat TEST-miljø. Gjennomgå også den samlede modulen faglig og pedagogisk. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk, og vurder praktisk kompetanse i et godkjent oppsett. [Produksjonsplan](PRODUKSJON.md) · [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)
+Verifiser den nye tjenesten mot et isolert TEST-ark i lærerens skyoppsett. Gjennomgå deretter tilgang, sletting, sikkerhetskopi og undervisningsflyt før eventuell godkjenning for 2AUTB. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk. [Driftsveiledning](DRIFT.md) · [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)

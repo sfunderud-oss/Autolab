@@ -1,0 +1,19 @@
+body{background:#eef3f6;color:#192933}
+.teacher-shell{width:min(100%,56rem);margin-inline:auto;padding:clamp(14px,4vw,32px)}
+.teacher-header{background:#143345;color:#f7fbff}
+.teacher-header a{color:#bce9da}
+.teacher-header h1{margin-block:18px 5px;overflow-wrap:anywhere}
+.teacher-header p{margin:0}
+.teacher-shell section{padding:clamp(14px,3vw,24px);margin-block:16px;background:white;border:1px solid #d5e1e7;border-radius:12px}
+.teacher-shell h2{margin-block:0 10px}
+.teacher-shell label{display:block;margin-block:10px 4px;font-weight:650}
+.teacher-shell input,.teacher-shell select{width:min(100%,23rem);min-width:0;min-height:44px;padding:8px 10px;margin-block:5px 9px}
+.teacher-shell button{min-height:44px}
+.teacher-shell form button{display:block}
+.teacher-bar,.teacher-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+#teacher-status:empty{margin:0}
+#student-list{list-style:none;padding:0;margin-block:10px 0;display:grid;gap:10px}
+#student-list li,#code-panel{border:1px solid #d6e3e9;background:#f3f8fb;padding:12px;border-radius:9px;overflow-wrap:anywhere}
+#code-panel{background:#e9f5ef;margin-block:8px 14px}
+#issued-code{font-family:ui-monospace,monospace;width:min(100%,27rem)}
+.teacher-actions{justify-content:flex-start}

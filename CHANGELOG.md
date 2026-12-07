@@ -1,5 +1,11 @@
 # Endringslogg
 
+## 2026-12-07 – permanent læreradministrert AutoLab på develop
+
+- La til lærerinnlogging, klasser, personlige elevkoder, gjenopptakbar elevøkt, sperring og sletting.
+- La til en Cloud Run-tjeneste som deler adresse med læringssidene. Tjenesten mottar profilbundet kø i Firestore og eksporterer de tre hendelsestypene til Google Sheets.
+- Videreførte lokal progresjon, statisk lokal modus og tidligere TEST-støtte. Utvidet mottaks- og nettlesertester med fiktive profiler. [Produksjonsarkitektur](PRODUKSJON.md) · [Driftsveiledning](DRIFT.md)
+
 ## 2026-12-07 – produksjonsplan for AutoLab
 
 - Sammenlignet Apps Script, Google Cloud og serverløse alternativer. Dokumenterte anbefalt skoleinnlogging, journalføring, Sheets-eksport, budsjett og innføringskrav. Leveransen gjelder beslutningsgrunnlaget på develop. [Produksjonsplan](PRODUKSJON.md)

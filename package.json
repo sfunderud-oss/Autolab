@@ -3,10 +3,16 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
-    "test:data": "node --test sheets/receiver.test.js",
-    "test:ui": "playwright test --ui"
+    "test:data": "node --test sheets/receiver.test.js server-tests/server.test.js",
+    "test:ui": "playwright test --ui",
+    "start": "node server/start.js",
+    "test:firestore": "node --test server-tests/firestore.test.js"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^9.4.1",
+    "google-auth-library": "^10.9.1"
   }
 }
