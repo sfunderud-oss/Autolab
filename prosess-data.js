@@ -123,8 +123,8 @@ const ProcessLessons = (() => {
     ], 'En temperatur skal holdes selv når produktstrømmen endres. En operatør justerer pådraget manuelt. Regulatoren kan i stedet bruke feilen til å korrigere.', [
       text('Negativ tilbakekobling',
         'Børverdien r er målet, prosessverdien y er målingen, og e = r − y er avviket. Regulatoren sammenligner målet og målingen og beregner pådraget u. Sensoren måler ny respons. I denne modellen er alle fire verdiene prosent av hvert sitt område. e oppgis i prosentpoeng.'),
-      activity('control', 'Sammenlign P, PI og PID',
-        ['Prøv manuell drift ved 40 % pådrag. Velg P og gå fem sekunder frem.', 'Nullstill og prøv PI med samme børverdi og forstyrrelse. Bruk trendlisten til å sammenligne.', 'Prøv PID med D-forsterkning på 1 s. Slå på målestøy etter noen steg og sammenlign D-bidrag og pådrag.'],
+      activity('control', 'PID-simulator i sanntid',
+        ['Velg P og start sanntid. Følg børverdi, måling og pådrag i trendkurven. Du kan pause og gå ett sekund om gangen.', 'Velg PID. Prøv å justere Kp, Ki og K_d mens prosessen går. Slå på målestøy og observer hva som skjer med pådraget.', 'Bruk arbeidsoppdraget under til å sammenligne innstillinger under like forhold.'],
         'Hva tror du skjer med avviket når integralleddet får virke over tid?',
         'Noter avvik og pådrag ved samme børverdi før og etter at PI er valgt.',
         'Hvorfor må det fysiske pådraget begrenses til et mulig område?'),
@@ -134,8 +134,8 @@ const ProcessLessons = (() => {
       text('D reagerer på farten', 'D-leddet i modellen virker på endringen i målt prosessverdi. Når målingen stiger 4 prosentpoeng på 1 s og K_d er 2 s, gir D et bidrag på −8 prosentpoeng til pådraget. Ved konstant måling blir D-bidraget null. D på målingen hindrer et direkte D-sprang ved endring av børverdien.', 'Modellen lar faktisk prosessverdi ta en femtedel av veien mot likevekt (pådrag minus forstyrrelse) per sekund. Støytesten legger vekselvis −2 og +2 prosentpoeng på målingen før beregningen. D er ufiltrert i øvingen. Industrielle regulatorer filtrerer ofte D-leddet for å begrense utslaget av målestøy.'),
       deeper('Fordypning · sammenlign stabil respons', 'Ved P = 2, børverdi 60 % og forstyrrelse 10 % er likevekten y = 40 % + 2 × (60 % − y) − 10 %, altså y = 50 %. PI kan drive det vedvarende avviket til null når nødvendig pådrag er mulig. Ved 60 % prosessverdi krever denne modellen 70 % pådrag.'),
       task('Arbeidsoppdrag · sammenlign to innstillinger',
-        ['Start hvert forsøk fra standardverdi. Bruk den samme børverdien og forstyrrelsen.', 'Sammenlign avvik, tid og eventuelle oversving.'],
-        'Begrunn hvilken innstilling du vil undersøke videre og hva du vil måle i fysisk lab.'),
+        ['Velg PID. Hold børverdi, last og støy faste. Kjør i 30 sekunder med faste innstillinger. Pause, kontroller antall sekunder og velg Lagre som referanse.', 'Velg Start nytt forsøk for å få samme starttilstand. Endre bare én forsterkning og kjør like lenge. Bruk enkeltsteg hvis du trenger å treffe riktig tid.', 'Sammenlign snittet av absolutt avvik, største overskridelse av børverdien og sekunder med pådrag på 0 eller 100 %. Se også etter urolig pådrag i trendkurven.'],
+        'Begrunn hvilken innstilling som passer hvis produktet tåler liten overskridelse. Hvilket annet mål ville du prioritert hvis ventilen slites av raske endringer?'),
     ], [sources.controls, sources.curriculum], [
       [
         number('Børverdi = 60 %\nProsessverdi = 45 %\n\nBeregn avvik i prosentpoeng.', 15, 'prosentpoeng', '60 − 45 = 15 prosentpoeng.', 'Trekk prosessverdien fra børverdien.'),

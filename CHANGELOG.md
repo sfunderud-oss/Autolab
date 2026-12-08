@@ -1,5 +1,10 @@
 # Endringslogg
 
+## 2026-12-08 – PID i sanntid
+
+- La til start, pause og trendkurve i PID-kapitlet. Justering av P-, I- og D-ledd, last og målestøy virker under kjøring.
+- La til referanseforsøk og måltall for sammenligning under like forhold. Playwright dekker tidssteg, pausa, parameterendring og navigasjon på desktop og emulert mobil.
+
 ## 2026-12-08 – komplett prosessinstrumentering og regulering for lærergjennomgang
 
 - Utvidet `prosess-data.js` og `prosess-modell.js` fra fire pilotkapitler til tretten kapitler med simulatorer, arbeidsoppdrag, mestring og kilder. Avsluttet med en funksjonsprøve av en buffertank ved to laster.
