@@ -1,4 +1,4 @@
-# Status – 2026-12-07
+# Status – 2026-12-08
 
 Stabil elevversjon på `main` er commit `6ab832b91216772938edcd2c44f546be5cff884e`.
 
@@ -40,7 +40,7 @@ Fire mottakstester og tolv nye Playwright-kjøringer passerte lokalt. Playwright
 
 Cloud Run-versjonen samler læringssidene, læreradministrasjonen og resultat-API-et under samme adresse. Læreren kan opprette klasser, utstede personlige koder, se progresjon, sperre profiler og bestille sletting. Elevens nettleser husker en verifisert økt. Tjenesten lagrer hendelser i Firestore og eksporterer med faste radnumre til eksisterende Sheets-faner. Løsningen er bygget for 2AUTB som første klasse, med flere klasser i samme installasjon. Repositoryets lokale utgave og gamle TEST-mottak er beholdt. [Produksjonsarkitektur](PRODUKSJON.md) · [Oppsett og drift](DRIFT.md)
 
-De ti servertestene og 24 målrettede nettleserkjøringer på desktop og emulert mobil passerte lokalt. Testene bruker fiktive profiler og dekker engangskoder, elev- og lærerroller, profilbytte, duplikater, nettbrudd, arkeksport, sletting og husket økt. Den nye Cloud Run-utrullingen og ende-til-ende-eksport til Google må fortsatt verifiseres i lærerens isolerte testmiljø før PROD kan aktiveres.
+Tolv servertester passerte lokalt med fiktive profiler. Firestore Emulator bestod testen av engangskode, omlevering etter tapt ark-kvittering og sletting i den lokale journalen. Den siste verifiserte produksjonskoden passerte også 126 nettleserkjøringer og containerkontroll i GitHub Actions. Den faktiske Google-prøven krever lærerens isolerte TEST-oppsett med Cloud Run, Firestore og arktilgang. [Kontrollkommando og godkjenningssjekk](DRIFT.md#sjekk-i-faktisk-test-før-2autb)
 
 ## Regresjonstest på develop
 

@@ -54,6 +54,16 @@ Konfigurer TTL på feltet expiresAt for Firestore-gruppene sessions, codes og li
 
 ## Sjekk i faktisk TEST før 2AUTB
 
+Etter utrulling kan læreren kjøre kontrollen fra repoet i Cloud Shell. Bruk den verifiserte HTTPS-adressen fra eget Cloud Run-prosjekt og ID-en til det separate TEST-arket. Les bare inn koden for TEST.
+
+```sh
+IFS= read -rs autolab_test_key
+printf '%s' "$autolab_test_key" | npm run test:cloud -- "$AUTOLAB_URL" "$AUTOLAB_SHEET"
+unset autolab_test_key
+```
+
+Kommandoen kontrollerer TEST-merket før innlogging og avbryter hvis lærerøkten peker til et annet ark. Den oppretter en fiktiv klasse med én elev, prøver engangskoden og elevrollen, sender ett testresultat, én aktivitet og ett svarutfall, og prøver omlevering og sperring. De tre hendelses-ID-ene vises når mottaket er bekreftet. Kommandoen venter inntil sju minutter på en vellykket eksport og tom kø. Bruk eventuelt «Kjør nå» på eksportjobben i Cloud Scheduler. Finn hver vist ID nøyaktig én gang i riktig TEST-fane, kontroller testandelen 2/3, og bestill sletting av den fiktive eleven fra lærerbildet etterpå.
+
 1. Åpne AutoLab og velg Læreradministrasjon. Bruk lærerens TEST-kode og lag den fiktive klassen TEST-2AUTB. Registrer en fiktiv elev med QX og en med ZX. Opprett en fiktiv klasse til og forsøk å bruke en elevkode der. Bare riktig klasse og første innløsning skal godtas.
 2. Fra to separate nettleserprofiler, utfør en mestringstest, en utforsking og et øvingssvar. Sjekk at lærerbildet oppdateres og at elevøkten overlever en omlasting. Sett eksportjobben på pause og gjenta. Slå på jobben, og sjekk at alle tre fanene kan motta faktiske TEST-rader med riktige felter og serverberegnet andel.
 3. Prøv offline i en åpen fagmodul, gjenoppnå nett og kontroller at egen kø tømmes. Sperr eleven i lærerbildet, og kontroller at en ny læringsside og innsending avvises. Lag en ny kode til samme profil, og prøv igjen.

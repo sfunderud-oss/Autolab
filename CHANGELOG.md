@@ -1,5 +1,10 @@
 # Endringslogg
 
+## 2026-12-08 – verifisering av permanent TEST-oppsett
+
+- La til en kontrollkommando for lærerens egne TEST-tjeneste. Den sjekker riktig ark, tre hendelsestyper, engangskode, elevrolle, duplikater og sperring før verifisering av arkeksport.
+- Utvidet Firestore-emulatortesten til å omfatte ny eksport etter tapt kvittering og sletting av den fiktive elevens journal og rapportrad. [TEST-kontroll](DRIFT.md#sjekk-i-faktisk-test-før-2autb)
+
 ## 2026-12-07 – permanent læreradministrert AutoLab på develop
 
 - La til lærerinnlogging, klasser, personlige elevkoder, gjenopptakbar elevøkt, sperring og sletting.

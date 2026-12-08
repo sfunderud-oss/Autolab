@@ -6,6 +6,7 @@ const { randomUUID } = require('node:crypto');
 const { fixture, listening, event, teacherKey } = require('./fixture');
 const { sheetsReport } = require('../server/report');
 const { SCHEMA, day } = require('../server/schema');
+const { verifyCloud } = require('./cloud');
 
 async function accounts(service) {
   const { token } = await service.teacherLogin({ key: teacherKey });
@@ -160,5 +161,37 @@ test('HTTPS-bruk setter separate Secure- og HttpOnly-kapsler uten Domain', async
     assert.match(cookie, /Path=\/; Max-Age=28800; HttpOnly; SameSite=Strict; Secure$/);
     assert.doesNotMatch(cookie, /Domain=/i);
     assert.equal(response.headers.get('Strict-Transport-Security'), 'max-age=31536000');
+  } finally { await backend.close(); }
+});
+
+test('Kontrollkommandoen avviser PROD før den sender lærerkoden', async () => {
+  let calls = 0;
+  const fetchImpl = async (url, options) => {
+    calls++;
+    assert.equal(url, 'https://syntetisk.example/Autolab/data-config.js');
+    assert.equal(options.body, undefined);
+    return new Response('const AutoLabDataConfig = Object.freeze({"mode":"central","api":"/Autolab/api/","appVersion":"0.11.0","environment":"PROD"});');
+  };
+  await assert.rejects(verifyCloud({ origin: 'https://syntetisk.example', sheetId: 'A'.repeat(30), key: teacherKey, fetchImpl }),
+    /før innlogging/);
+  assert.equal(calls, 1);
+});
+
+test('Kontrollkommandoen krever riktig TEST-ark og leverer alle tre hendelsestypene én gang', async () => {
+  const origin = 'https://syntetisk.example', sheetId = 'A'.repeat(30);
+  const backend = await listening(fixture(), origin, 'https://docs.google.com/spreadsheets/d/' + sheetId + '/edit');
+  const fetchImpl = (address, options) => fetch(backend.origin + new URL(address).pathname, options);
+  const args = { origin, key: teacherKey, fetchImpl, pollMs: 10, waitMs: 3000 };
+  try {
+    await assert.rejects(verifyCloud({ ...args, sheetId: 'B'.repeat(30) }), /annet ark/);
+    assert.equal(backend.store.list('classes').length, 0);
+    const result = await verifyCloud({ ...args, sheetId, sent: () => backend.exporter.run() });
+    assert.equal(backend.report.rows.size, 3);
+    const rows = [...backend.report.rows.values()];
+    for (const event of result.events) {
+      assert.equal(rows.filter(row => row[0] === event.id).length, 1);
+      assert.equal(rows.find(row => row[0] === event.id).at(-1), 'TEST');
+    }
+    assert.equal(backend.store.list('students')[0].state, 'blocked');
   } finally { await backend.close(); }
 });

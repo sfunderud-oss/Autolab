@@ -6,7 +6,8 @@
     "test:data": "node --test sheets/receiver.test.js server-tests/server.test.js",
     "test:ui": "playwright test --ui",
     "start": "node server/start.js",
-    "test:firestore": "node --test server-tests/firestore.test.js"
+    "test:firestore": "node --test server-tests/firestore.test.js",
+    "test:cloud": "node server-tests/cloud.js"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"

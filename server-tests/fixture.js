@@ -76,14 +76,14 @@ function event(now, overrides = {}) {
     modul_id: 'prosess', kapittel_id: 'k1', appversjon: '0.11.0', nivaa: 'grunnniva', riktige: 2, antall: 3, ...overrides } };
 }
 
-async function listening(context = fixture(), configuredOrigin) {
+async function listening(context = fixture(), configuredOrigin, sheetUrl) {
   let app;
   const server = createServer((req, res) => app(req, res));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
   app = createApp({ service: context.service, exporter: context.exporter,
-    authorizeExport: value => value === 'Bearer syntetisk-eksport', origin: configuredOrigin ?? origin, environment: 'TEST' });
+    authorizeExport: value => value === 'Bearer syntetisk-eksport', origin: configuredOrigin ?? origin, environment: 'TEST', sheetUrl });
   return { ...context, origin, close: () => new Promise(resolve => server.close(resolve)) };
 }
 
-module.exports = { fixture, memoryStore, listening, event, teacherKey };
+module.exports = { fixture, fakeReport, memoryStore, listening, event, teacherKey };
