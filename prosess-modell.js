@@ -131,7 +131,7 @@ const ProcessModels = (() => {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     const left = 37, right = width - 20, top = 18, bottom = height - 29;
-    const end = duration || Math.max(30, points.at(-1).seconds, reference?.at(-1).seconds ?? 0);
+    const end = duration || Math.max(30, Math.ceil(points.at(-1).seconds), reference?.at(-1).seconds ?? 0);
     const start = Math.max(0, end - 60);
     const x = time => left + (time - start) / (end - start) * (right - left);
     const y = percent => bottom - percent / 100 * (bottom - top);
@@ -216,7 +216,7 @@ const ProcessModels = (() => {
     const history = node('details');
     history.append(node('summary', 'Trend · fire siste steg'), trend);
     let y = 40, output = 40, integral = 0, seconds = 0, d = 0, previousPV = null;
-    const pv = () => clamp(y + (noise.input.value === 'on' ? (seconds % 2 ? 2 : -2) : 0), 0, 100);
+    const pv = (level = y) => clamp(level + (noise.input.value === 'on' ? (seconds % 2 ? 2 : -2) : 0), 0, 100);
     const deviation = () => Number(setpoint.input.value) - pv();
     const currentLoad = () => clamp(Number(demand.input.value) + (tuning && experiment.input.value === 'step' && seconds >= 10 ? 10 : 0), 0, 40);
     const populate = () => {
@@ -258,7 +258,18 @@ const ProcessModels = (() => {
     const status = node('span', 'Pauset', 'model-note');
     status.setAttribute('role', 'status');
     let runButton, saveButton;
-    const draw = () => drawControlTrend(canvas, points, reference?.points, Number(duration.input.value));
+    const framesPerStep = 10;
+    let frame = 0;
+    function draw() {
+      let visiblePoints = points;
+      if (frame) {
+        const progress = frame / framesPerStep;
+        const upcoming = nextControlStep();
+        const level = y + progress * (upcoming.level - y);
+        visiblePoints = [...points, { ...sample(), seconds: seconds + progress, pv: pv(level), output: upcoming.output }];
+      }
+      drawControlTrend(canvas, visiblePoints, reference?.points, Number(duration.input.value));
+    }
     const comparisonHelp = node('p', '', 'pid-comparison-help');
     const referenceKey = node('span', 'Referansekurve', 'pid-reference-key');
     const describe = run => 'Snittavvik ' + value(run.sumError / run.seconds, 'prosentpoeng') +
@@ -282,20 +293,24 @@ const ProcessModels = (() => {
       stepButton.disabled = atEnd || timer !== null;
     }
 
-    function advance() {
-      if (tuning && !seconds) points[0] = sample();
+    function nextControlStep() {
       const selected = mode.input.value;
       const measurement = pv();
       const e = deviation();
-      d = selected === 'pid' && previousPV !== null
+      const derivative = selected === 'pid' && previousPV !== null
         ? -Number(derivativeGain.input.value) * (measurement - previousPV) : 0;
-      previousPV = measurement;
-      const basis = 40 + Number(gain.input.value) * e + d;
-      if (selected === 'pi' || selected === 'pid') {
-        integral = integrate(integral, Number(rate.input.value) * e, basis, e);
-      }
-      output = selected === 'manual' ? Number(manual.input.value) : clamp(basis + integral, 0, 100);
-      y = clamp(y + (output - currentLoad() - y) / 5, 0, 100);
+      const basis = 40 + Number(gain.input.value) * e + derivative;
+      const accumulated = selected === 'pi' || selected === 'pid'
+        ? integrate(integral, Number(rate.input.value) * e, basis, e) : integral;
+      const effort = selected === 'manual' ? Number(manual.input.value) : clamp(basis + accumulated, 0, 100);
+      const level = clamp(y + (effort - currentLoad() - y) / 5, 0, 100);
+      return { selected, measurement, derivative, integral: accumulated, output: effort, level };
+    }
+
+    function advance() {
+      if (tuning && !seconds) points[0] = sample();
+      const step = nextControlStep();
+      ({ derivative: d, measurement: previousPV, integral, output, level: y } = step);
       seconds++;
       const point = sample();
       trend.append(node('li', value(seconds, 's') + ' · SP ' + value(point.setpoint, '%') + ' · PV ' + value(point.pv, '%') +
@@ -303,8 +318,8 @@ const ProcessModels = (() => {
       if (trend.children.length > 4) trend.firstElementChild.remove();
       if (!tuning) return;
       const conditions = [point.setpoint, demand.input.value, noise.input.value, experiment.input.value].join('/');
-      const parameters = { manual: [manual], p: [gain], pi: [gain, rate], pid: [gain, rate, derivativeGain] }[selected];
-      const settings = [selected, ...parameters.map(parameter => parameter.input.value)].join('/');
+      const parameters = { manual: [manual], p: [gain], pi: [gain, rate], pid: [gain, rate, derivativeGain] }[step.selected];
+      const settings = [step.selected, ...parameters.map(parameter => parameter.input.value)].join('/');
       trial.conditions ??= conditions;
       trial.settings ??= settings;
       trial.changed ||= trial.conditions !== conditions || trial.settings !== settings;
@@ -317,7 +332,7 @@ const ProcessModels = (() => {
 
     function resetTrial() {
       y = output = 40;
-      integral = seconds = d = 0;
+      integral = seconds = d = frame = 0;
       previousPV = null;
       trend.replaceChildren();
       trial = emptyTrial();
@@ -326,7 +341,7 @@ const ProcessModels = (() => {
 
     const ui = mount(host, signal, [mode, setpoint, manual, gain, rate, derivativeGain, demand, noise],
       [measured, error, effort, elapsed, derivative, physical, ...(tuning ? [load] : [])], populate, [
-      ['Gå 1 s frem', () => { advance(); if (tuning) updateTrial(); }],
+      ['Gå 1 s frem', () => { frame = 0; advance(); if (tuning) updateTrial(); }],
       ['Nullstill reguleringen', () => {
         if (tuning) pause();
         mode.input.value = 'manual'; setpoint.input.value = 60; manual.input.value = 40;
@@ -362,11 +377,14 @@ const ProcessModels = (() => {
     function schedule() {
       clearInterval(timer);
       timer = setInterval(() => {
+        frame += Number(speed.input.value);
+        if (frame < framesPerStep) { draw(); return; }
+        frame -= framesPerStep;
         advance();
         ui.render();
-        if (seconds === Number(duration.input.value)) pause();
+        if (seconds === Number(duration.input.value)) { frame = 0; pause(); }
         else updateTrial();
-      }, 1000 / Number(speed.input.value));
+      }, 1000 / framesPerStep);
       status.textContent = speed.input.value === '1' ? 'Kjører · sanntid' : 'Kjører · ' + speed.input.value + '× fart';
     }
     runButton = action('Start sanntid', () => {

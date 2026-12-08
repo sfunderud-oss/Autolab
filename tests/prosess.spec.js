@@ -382,3 +382,28 @@ test('PID-laben gjentar et lastsprang og stopper ved valgt tid', async ({ page }
   await expect(page.getByText(/Forsøkene har samme startverdi/)).toBeVisible();
   await expectNoOverflow(page);
 });
+
+test('PID-grafen oppdateres mellom målepunkt og står stille ved pause', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T11:59:59Z') });
+  await page.clock.pauseAt(new Date('2026-12-08T12:00:00Z'));
+  await page.goto(processPage + '#kapittel-3');
+  const button = name => page.getByRole('button', { name, exact: true });
+  const chart = page.locator('.pid-plot canvas');
+  const frame = () => chart.evaluate(canvas => canvas.toDataURL());
+  const time = page.locator('#controlTime');
+  await button('Start sanntid').click();
+  await page.clock.runFor(200);
+  const early = await frame();
+  await page.clock.runFor(500);
+  const middle = await frame();
+  expect(middle).not.toBe(early);
+  await expect(time).toHaveText('0 s');
+  await expect(page.locator('#controlMeasured')).toHaveText('40 %');
+  await button('Pause sanntid').click();
+  await page.clock.runFor(1500);
+  expect(await frame()).toBe(middle);
+  await button('Start sanntid').click();
+  await page.clock.runFor(300);
+  await expect(time).toHaveText('1 s');
+  await expect(page.locator('#controlMeasured')).toHaveText('38 %');
+});
