@@ -25,6 +25,39 @@
     .process-path [data-tag="LIC-101"] { border: 3px double currentColor; }
     .process-path [data-tag="LV-101"] .valve-symbol { font-size: 1.18rem; line-height: 1; }
     .process-path .selected { color: #004e46; background: #c1ece4; outline: 2px solid currentColor; outline-offset: 2px; }
+    .pid-lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(194px, 29%); gap: 16px; align-items: start; }
+    .pid-scope, .pid-panel { min-width: 0; border-radius: 14px; }
+    .pid-scope { padding: 14px; background: #132c3c; color: #edf6fb; }
+    .pid-scope .model-metrics { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 7px; margin: 0; }
+    .pid-scope .model-metric { min-width: 0; padding: 9px; margin: 0; background: #203d4f; border-color: #3b5667; }
+    .pid-scope .model-metric dt { color: #c2d5df; font-size: .75rem; }
+    .pid-scope .model-metric dd { color: #fff; font-size: 1rem; font-weight: 750; margin-top: 2px; }
+    .pid-plot { margin-top: 14px; }
+    .pid-scope .lab-chart { height: clamp(210px, 31vw, 330px); background: #102635; border-color: #3b5667; }
+    .pid-legend { display: flex; gap: 5px 15px; flex-wrap: wrap; font-size: .81rem; }
+    .pid-legend span::before { content: ''; display: inline-block; width: 17px; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
+    .pid-legend .pid-sp-key::before { color: #81c5ff; border-top-style: dashed; }
+    .pid-legend .pid-pv-key::before { color: #6de3ba; }
+    .pid-legend .pid-output-key::before { color: #ffc27b; border-top-style: dotted; }
+    .pid-legend .pid-reference-key::before { color: #bdb1f2; border-top-style: dotted; }
+    .pid-scope .lab-row { gap: 8px; margin-bottom: 8px; }
+    .pid-scope button { font-size: .86rem; }
+    .pid-scope .pid-run { background: #92e8cb; color: #112b2a; border-color: #92e8cb; padding-inline: 12px; font-weight: 750; }
+    .pid-scope button:disabled { opacity: .72; }
+    .pid-scope .model-note, .pid-comparison-help { color: #c2d5df; font-size: .82rem; margin: 8px 0; }
+    .pid-comparison-help:empty { display: none; }
+    .pid-scope details { margin-top: 12px; font-size: .84rem; }
+    .pid-panel { padding: 12px; border: 1px solid var(--border); background: #f3f8fa; }
+    .pid-panel h4 { margin: 0 0 8px; }
+    .pid-panel h4:not(:first-child) { margin-top: 17px; }
+    .pid-panel .model-controls { grid-template-columns: minmax(0, 1fr); gap: 11px; }
+    .pid-panel .model-control { min-width: 0; font-size: .85rem; }
+    .pid-panel .model-control select { max-width: 100%; }
+    .pid-panel .model-explanation { font-size: .84rem; margin: 14px 0 0; }
+    @media (max-width: 760px) {
+      .pid-lab { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .pid-panel .model-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr)); }
+    }
     @media (max-width: 520px) {
       .process-path { flex-direction: column; align-items: start; padding-inline-start: 14px; }
       .drive-page #learn .process-path li + li { margin: 20px 0 0; }

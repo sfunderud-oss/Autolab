@@ -1,0 +1,18 @@
+# PID-lab i prosessinstrumentering
+
+Åpne kapittel 10 via `prosess.html#kapittel-3`. Trendpanelet viser børverdi, prosessverdi, pådrag og en eventuell lagret prosesskurve. På mobil ligger regulatorinnstillingene under trendpanelet.
+
+## Gjennomfør et forsøk
+
+1. Velg børverdiprøve eller lastsprang. Lastspranget gir opptil 10 prosentpoeng større last ved 10 s, med øvre grense på 40 %. Sjekk aktuell last over grafen.
+2. Velg et regulatoroppsett eller still P, I og D selv. Velg fri kjøring, 30 s eller 60 s. Ved fast lengde pauser simulatoren automatisk.
+3. Start sanntid, velg eventuelt 2× eller 5× avspillingsfart. Ett beregningstrinn er fortsatt ett sekund i modellen. Bruk pause og enkeltsteg for å lese av responsen.
+4. Lagre et forsøk med faste innstillinger som referanse. Start nytt forsøk, endre én forsterkning og gjenta med lik start, børverdi, last, støy og varighet. Sammenlign prosesskurvene, snittet av absolutt avvik, største overskridelse og sekunder i metning.
+
+Modellen er en forenklet prosessøving. Grafen viser et vindu på inntil 60 sekunder og referansen forblir i det åpne kapitlet. Sanntid går i pause når nettleserfanen skjules eller eleven går til øving eller test.
+
+[Funksjonsreferanse fra Luis Llamas](https://www.luisllamas.es/en/pid-controller-simulator/) ble oppgitt som inspirasjon. Nettverket i arbeidsmiljøet avviste oppslaget. Utforming og beregninger bygger på den eksisterende AutoLab-modellen.
+
+## Kvalitetskontroll
+
+Playwright-prosessprøvene kjøres med desktop og emulert mobil. Prøvene dekker referansekurve, lik forsøksvarighet, lastsprang ved 10 s, automatisk pause ved 30 s og akselerert avspilling. Trend og sidepanel er visuelt kontrollert ved 1280 og 360 CSS-piksler. Fysisk prosessutstyr inngår i en egen verkstedprøve.
