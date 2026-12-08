@@ -5,7 +5,7 @@ const { runInNewContext } = require('node:vm');
 const validateRow = runInNewContext(readFileSync(require.resolve('../sheets/Code.gs'), 'utf8') + '\n;eventRow;');
 
 const home = '/Autolab/';
-const process = home + 'prosess.html';
+const process = home + 'prosess.html#kapittel-1';
 const config = home + 'data-config.js';
 const queueKeys = page => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('autolab.test.queue.')));
 const profiles = page => page.evaluate(() => JSON.parse(localStorage.getItem('autolab.profile.v1')));

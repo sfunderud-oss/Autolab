@@ -30,7 +30,11 @@ Alle tre moduler har kapittelkilder og er koblet til læreplanen for begge progr
 
 ## Prosessinstrumentering og TEST-lagring på develop
 
-Prosessinstrumentering og regulering har fire kapitler på `prosess.html`. De bruker læringsmotoren til forklaring, veiledet simulering, arbeidsoppdrag, øving og mestring. Simulatorene følger en 4–20 mA-målekjede, beregner nivå i en tank, sammenligner manuell styring med P og PI og viser hvor observasjoner avviker i en reguleringssløyfe.
+Prosessinstrumentering og regulering er utvidet fra fire til tretten kapitler for lærergjennomgang. Kapitlene dekker prosessforståelse, fire måleprinsipper, 4–20 mA, kalibrering, P&ID, åpen og lukket sløyfe, P/PI/PID, pådragsorganer og diagnose. Den avsluttende arbeidsordren krever måling før og etter tiltak, tre godkjente I/O-punkter og funksjonsprøver ved to laster.
+
+Læringsmotoren brukes til utforsking, øving og mestring. Pilotens ID-er k1–k4, direkte lenker og lokale resultater er videreført. K5–k13 lagrer lokal progresjon med samme adapter. Sentral rapportering for de nye kapitlene krever at resultatmottakene støtter de nye ID-ene. [Kapittelkart, beregningsgrunnlag og lærergjennomgang](PROSESS.md)
+
+Alle 14 målrettede prosesskjøringene og seks oppfølgingskjøringer for diagram, mestring og sentral modus passerte i Chromium på desktop og emulert mobil. Alle 36 regnefasitene er kontrollert mot uavhengige verdier. De tolv mottaks- og servertestene passerte med syntetiske data. Skolens fysiske utstyr og referansenes tilgjengelighet utenfor testmiljøet gjenstår til lærergjennomgang.
 
 Alle fire moduler bruker samme lokale elevprofil med klasse, initialer og profil-ID. Eldre data beholdes og kan videreføres. TEST-køen og mottakskoden er klare. Standardbygget har ingen nettadresse for levering, og mottaket godtar bare fiktive TEST-profiler. Lærerens ark er verifisert på overskriftsnivå. Ingen rad er skrevet og ingen produksjonsintegrasjon er aktiv. [Installasjon og datamodell](DATA.md)
 

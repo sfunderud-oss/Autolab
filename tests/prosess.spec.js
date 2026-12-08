@@ -5,6 +5,7 @@ test('Prosessmodellene gir etterprøvbare verdier for signal, tank, P og PI', as
   await page.getByRole('link', { name: 'Åpne prosessinstrumentering →' }).click();
   const chapter = i => page.locator('[data-chapter="' + i + '"]').click();
   const step = () => page.getByRole('button', { name: 'Gå 1 s frem' }).click();
+  await chapter(1);
   await expect(page.locator('#processCurrent')).toHaveText('12 mA');
   await expect(page.locator('#processDisplay')).toHaveText('2 m');
   await page.getByRole('combobox', { name: 'PLS-område', exact: true }).selectOption('8');
@@ -40,4 +41,260 @@ test('Prosessmodellene gir etterprøvbare verdier for signal, tank, P og PI', as
   await expect(page.getByRole('status').last()).toContainText('Hypotesen passer');
   await expect(page.getByRole('heading', { name: 'Kilder og avgrensninger' })).toBeVisible();
   await expectNoOverflow(page);
+});
+
+const processPage = '/Autolab/prosess.html';
+
+test('Tretten kapitler har sammenhengende læringsrekkefølge, kilder og stabile lenker', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  if (page.viewportSize().width < 500) await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(processPage);
+  const ids = [2, 5, 6, 7, 8, 1, 9, 10, 11, 3, 12, 4, 13];
+  const navigation = page.locator('[data-chapter]');
+  await expect(navigation).toHaveCount(ids.length);
+  expect(await navigation.evaluateAll(buttons => buttons.map(button => Number(button.dataset.chapter)))).toEqual(ids);
+  for (const [index, id] of ids.entries()) {
+    if (index) await page.getByRole('link', { name: /^Neste kapittel/ }).click();
+    await expect(page.locator('#learn > h2')).toContainText('Kapittel ' + (index + 1) + ' –');
+    await expect(page.locator('[data-chapter="' + id + '"]')).toHaveAttribute('aria-pressed', 'true');
+    const activity = page.locator('.lesson-activity');
+    await expect(activity).toHaveCount(1);
+    const order = await activity.evaluate(element => [
+      element.previousElementSibling.querySelector('textarea').name,
+      element.nextElementSibling.querySelector('textarea').name,
+      element.nextElementSibling.nextElementSibling.querySelector('textarea').name,
+    ]);
+    expect(order).toEqual(['predict', 'observe', 'explain']);
+    await expect(page.locator('#learn textarea[name="apply"]')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kilder og avgrensninger' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Udir · VG2 automatisering' })).toBeVisible();
+    await expectNoOverflow(page);
+  }
+  await expect(page.getByRole('link', { name: /^Neste kapittel/ })).toHaveCount(0);
+  await page.goto(processPage + '#kapittel-1');
+  await expect(page.locator('#learn > h2')).toHaveText('Kapittel 6 – Transmittere og 4–20 mA');
+  await expect(page.locator('#processCurrent')).toHaveText('12 mA');
+  expect(errors).toEqual([]);
+});
+
+test('Temperatur, trykk og nivå gir beregnede verdier ved endret montering, referanse og tetthet', async ({ page }) => {
+  await page.goto(processPage + '#kapittel-5');
+  const select = (name, option) => page.getByRole('combobox', { name, exact: true }).selectOption(option);
+  const press = name => page.getByRole('button', { name, exact: true }).press('Enter');
+  const show = (id, expected) => expect(page.locator('#' + id)).toHaveText(expected);
+  await page.getByText('Åpne oppslagstabellen', { exact: true }).press('Enter');
+  await expect(page.getByRole('table', { name: 'Pt100 · lineær øvingsmodell' })).toContainText('119,25');
+  await show('sensorResistance', '107,7 Ω');
+  await press('Gå 5 s frem');
+  await show('sensorTemperature', '57,93 °C'); // 20 + 60 × (1 − 1/e)
+  await show('sensorResistance', '122,3 Ω');
+  await select('Montering', 'wall');
+  await press('Nullstill føleren');
+  await press('Gå 5 s frem');
+  await show('sensorTemperature', '33,61 °C'); // 20 + 48 × (1 − exp(−1/3))
+  await page.locator('[data-chapter="6"]').click();
+  await show('pressureReading', '148,7 kPa(g)');
+  await select('Trykkreferanse', 'abs');
+  await show('pressureReading', '250 kPa abs');
+  await select('Trykkreferanse', 'dp');
+  await show('pressureReading', '50 kPa Δp');
+  await page.getByRole('slider', { name: 'Trykk ved prosessuttak B' }).fill('270');
+  await show('pressureReading', '−20 kPa Δp');
+  await select('Trykkreferanse', 'gauge');
+  await page.getByRole('slider', { name: 'Trykk ved prosessuttak A' }).fill('80');
+  await show('pressureReading', '−21,3 kPa(g)');
+  await page.locator('[data-chapter="7"]').click();
+  await show('levelBottom', '19,62 kPa(g)');
+  await select('Tank', 'closed');
+  await show('levelBottom', '49,62 kPa(g)');
+  await show('levelDP', '19,62 kPa Δp');
+  await select('Væske', '800');
+  await show('levelDP', '15,7 kPa Δp');
+  await show('levelDecoded', '1,6 m');
+  await page.getByRole('slider', { name: 'Væskenivå' }).fill('0');
+  await show('levelBottom', '30 kPa(g)');
+  await show('levelDP', '0 kPa Δp');
+});
+
+test('Volumstrøm, sløyfekalibrering og reguleringsventil kan kontrolleres i flere driftspunkter', async ({ page }) => {
+  await page.goto(processPage + '#kapittel-8');
+  const slide = (name, value) => page.getByRole('slider', { name, exact: true }).fill(value);
+  const select = (name, option) => page.getByRole('combobox', { name, exact: true }).selectOption(option);
+  const show = (id, expected) => expect(page.locator('#' + id)).toHaveText(expected);
+  await show('flowReading', '20 m³/h');
+  await select('Skalering i beregningen', 'linear');
+  await show('flowReading', '10 m³/h');
+  await slide('Differansetrykk over måleblende', '100');
+  await show('flowReading', '40 m³/h');
+  await select('Skalering i beregningen', 'root');
+  await slide('Differansetrykk over måleblende', '56.25');
+  await show('flowReading', '30 m³/h');
+  await slide('Differansetrykk over måleblende', '0');
+  await show('flowReading', '0 m³/h');
+  await page.locator('[data-chapter="9"]').click();
+  await show('calExpected', '12 mA');
+  await show('calActual', '12,48 mA');
+  await show('calTolerance', 'Utenfor');
+  await slide('Nulljustering', '-0.32');
+  await slide('Temperaturreferanse', '80');
+  await show('calActual', '20,32 mA');
+  await slide('Spennjustering', '-0.16');
+  await show('calTolerance', 'Innenfor'); // inklusive toleransegrensen
+  await slide('Spennjustering', '-0.32');
+  for (const [reference, current] of [['-20', 4], ['5', 8], ['30', 12], ['55', 16], ['80', 20]]) {
+    await slide('Temperaturreferanse', reference);
+    await show('calActual', current + ' mA');
+    await show('calError', '0 mA');
+  }
+  await page.getByRole('button', { name: 'Tilbakestill benken' }).click();
+  await show('calError', '0,48 mA');
+  await page.locator('[data-chapter="12"]').click();
+  await show('valveFlow', '30 m³/h');
+  await slide('Trykkfall over ventilen', '25');
+  await show('valveFlow', '15 m³/h');
+  await select('Ventilkarakteristikk', 'equal');
+  await show('valveFlow', '5 m³/h');
+  await select('Instrumentluft', 'lost');
+  await show('valvePosition', '0 %');
+  await show('valveFlow', '0 m³/h');
+  await select('Feilstilling ved luftbortfall', '100');
+  await show('valvePosition', '100 %');
+  await show('valveFlow', '30 m³/h');
+  await slide('Trykkfall over ventilen', '0');
+  await show('valveFlow', '0 m³/h');
+});
+
+test('P&ID skiller vann og signal. Lukket sløyfe korrigerer og D-leddet bruker endring i målingen', async ({ page }) => {
+  await page.goto(processPage + '#kapittel-10');
+  const select = (name, option) => page.getByRole('combobox', { name, exact: true }).selectOption(option);
+  const step = () => page.getByRole('button', { name: 'Gå 1 s frem' }).click();
+  const show = (id, expected) => expect(page.locator('#' + id)).toHaveText(expected);
+  await expect(page.getByRole('list', { name: 'Prosessrør · heltrukken linje' })).toContainText('Forbrukere');
+  if (page.viewportSize().width <= 520) {
+    const nodes = await page.locator('.process-path.pipe li').evaluateAll(items =>
+      items.map(item => item.getBoundingClientRect().toJSON()));
+    expect(nodes[1].top - nodes[0].bottom).toBeGreaterThanOrEqual(20);
+  }
+  await select('Utforsk instrument eller utstyr', 'LV-101');
+  await expect(page.locator('[data-tag="LV-101"].selected')).toHaveCount(2);
+  await expect(page.locator('.lesson-activity [role="status"]')).toContainText('endrer vanntilførselen');
+  await page.locator('[data-chapter="11"]').click();
+  await step();
+  await show('controlMeasured', '38 %');
+  await show('controlEffort', '40 %');
+  await select('Reguleringsmodus', 'p');
+  await step();
+  await show('controlEffort', '84 %');
+  await show('controlMeasured', '45,2 %');
+  await page.locator('[data-chapter="3"]').click();
+  await select('Reguleringsmodus', 'pid');
+  await step();
+  await show('controlDerivative', '0 prosentpoeng');
+  await show('controlMeasured', '46,8 %');
+  await page.getByRole('slider', { name: 'Børverdi' }).fill('62');
+  await step();
+  await show('controlDerivative', '−6,8 prosentpoeng'); // D ser måleendringen 46,8 − 40
+  await show('controlEffort', '70,64 %');
+  await select('Målestøy', 'on');
+  await step();
+  await step();
+  const derivative = await page.locator('#controlDerivative').textContent();
+  expect(derivative).not.toBe('0 prosentpoeng');
+  await page.getByRole('button', { name: 'Nullstill reguleringen' }).click();
+  await show('controlMeasured', '40 %');
+  await expect(page.locator('#controlDerivative')).toBeHidden();
+});
+
+test('Arbeidsordren krever tre verifiserte I/O-punkter og drift ved to laster', async ({ page }) => {
+  await page.goto(processPage + '#kapittel-13');
+  const select = (name, option) => page.getByRole('combobox', { name, exact: true }).selectOption(option);
+  const io = () => page.getByRole('button', { name: 'Loggfør I/O-punkt' }).click();
+  const step = () => page.getByRole('button', { name: 'Kjør 5 s drift' }).click();
+  const status = page.locator('.lesson-activity [role="status"]');
+  const count = page.locator('.lesson-activity .model-note');
+  await expect(page.locator('#industryCurrent')).toHaveText('12 mA');
+  await expect(page.locator('#industryHmi')).toHaveText('4 m');
+  await io();
+  await expect(page.locator('.lesson-activity .lab-log')).toContainText('Avvik');
+  await expect(count).toContainText('0 av 3');
+  await select('PLS-område for LT-101', '4');
+  for (const ref of ['0', '2', '4']) {
+    await select('Referansenivå ved I/O-prøve', ref);
+    await io();
+  }
+  await expect(count).toContainText('3 av 3');
+  await select('Utløp til forbrukere', '6');
+  await step(); // ved fast 40 %, netto −2 L/s i fem sekunder, 100 L per meter
+  await expect(page.locator('#industryLevel')).toHaveText('1,9 m');
+  await step();
+  await expect(page.locator('#industryLevel')).toHaveText('1,8 m');
+  await step();
+  await expect(page.locator('#industryLevel')).toHaveText('1,7 m');
+  await expect(count).toContainText('0 av 2');
+  await select('Nivåregulering', 'pi');
+  await select('Utløp til forbrukere', '4');
+  for (let i = 0; i < 8; i++) await step();
+  await expect(count).toContainText('1 av 2');
+  await expect(status).not.toContainText('Akseptkriteriene er oppfylt');
+  await select('Utløp til forbrukere', '6');
+  for (let i = 0; i < 10; i++) await step();
+  await expect(status).toContainText('Akseptkriteriene er oppfylt');
+  await page.getByRole('button', { name: 'Nullstill arbeidsordren' }).click();
+  await expect(count).toContainText('0 av 3');
+  await expect(count).toContainText('0 av 2');
+  await expect(page.locator('#industryHmi')).toHaveText('4 m');
+  await expect(page.locator('.lesson-activity .lab-log li')).toHaveCount(0);
+});
+
+test('Nye mestringsresultater lagres lokalt uten å flytte pilotens resultater', async ({ page }) => {
+  await page.addInitScript(() => {
+    const key = 'autolab.prosess.v02';
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(key, JSON.stringify({
+        1: { last: 33, best: 67, tests: 4 },
+        2: { last: 100, best: 100, tests: 2 },
+        3: { last: 67, best: 100, tests: 1 },
+        4: { last: 67, best: 67, tests: 2 },
+      }));
+    }
+  });
+  await page.goto(processPage);
+  await expect(page.locator('#progress')).toContainText('Siste test 100 %');
+  await page.locator('[data-chapter="1"]').click();
+  await expect(page.locator('#progress')).toContainText('Siste test 33 %');
+  await page.locator('[data-chapter="5"]').click();
+  await expect(page.locator('#progress')).toContainText('Ingen fullført test');
+  await page.getByRole('button', { name: 'Øv', exact: true }).click();
+  await page.getByRole('button', { name: 'Hint', exact: true }).click();
+  await expect(page.locator('#feedback')).toContainText('Hva betyr symbolene?');
+  await expect(page.locator('#feedback sub')).toHaveCount(2);
+  await page.locator('#driveAnswer').fill('70');
+  await page.locator('#submit').click();
+  await expect(page.locator('#feedback')).toContainText('Ikke helt riktig');
+  await page.locator('#driveAnswer').fill('80,0');
+  await page.locator('#submit').click();
+  await expect(page.locator('#feedback')).toContainText('Riktig svar');
+  await page.getByRole('button', { name: 'Neste oppgave' }).click();
+  await page.getByRole('button', { name: 'Vis løsning' }).click();
+  await expect(page.locator('#feedback')).toContainText('Løsning');
+  await page.getByRole('button', { name: 'Mestringstest', exact: true }).click();
+  await expect(page.locator('#testInfo')).toContainText('10 spørsmål');
+  await page.locator('#startTest').click();
+  for (let i = 0; i < 10; i++) {
+    await expect(page.locator('#practiceActions')).toBeHidden();
+    await expect(page.locator('#feedback')).toHaveText('');
+    if (await page.locator('#driveAnswer').isVisible()) await page.locator('#driveAnswer').fill('0');
+    else await page.locator('#choices label').first().click();
+    await page.locator('#submit').click();
+  }
+  await expect(page.locator('#review li')).toHaveCount(10);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('autolab.prosess.v02')));
+  expect(saved['1']).toEqual({ last: 33, best: 67, tests: 4 });
+  expect(saved['5'].tests).toBe(1);
+  await page.getByRole('button', { name: 'Ta ny mestringstest' }).click();
+  await expect(page.locator('#startTest')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#learn > h2')).toContainText('Temperaturmåling');
+  await expect(page.locator('#progress')).toContainText('Siste test ' + saved['5'].last + ' %');
 });

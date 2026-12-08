@@ -7,14 +7,19 @@
   const { createQuiz, createMastery, recordMastery } = AutoLabQuiz;
   const { readProgress, writeProgress } = AutoLabStore;
   const { renderLesson } = AutoLabLesson;
-  const write = textRenderer({ n_s: ['n', 's'], U_DC: ['U', 'DC'], U_LL: ['U', 'LL'], f_ref: ['f', 'ref'], P_inn: ['P', 'inn'], P_aksel: ['P', 'aksel'] });
   const root = byId('learn');
   const isProcess = document.body.dataset.course === 'prosess';
+  const notation = isProcess ? {
+    q_inn: ['q', 'inn'], q_ut: ['q', 'ut'], Kp: ['K', 'p'], Ki: ['K', 'i'], K_d: ['K', 'd'],
+    p_abs: ['p', 'abs'], p_atm: ['p', 'atm'], p_g: ['p', 'g'], p_A: ['p', 'A'], p_B: ['p', 'B'],
+    p_bunn: ['p', 'bunn'], p_topp: ['p', 'topp'], R_0: ['R', '0'], Q_max: ['Q', 'maks'],
+    'Δp_max': ['Δp', 'maks'], I_ref: ['I', 'ref'], I_m: ['I', 'm'], T_min: ['T', 'min'], T_max: ['T', 'maks'],
+  } : { n_s: ['n', 's'], U_DC: ['U', 'DC'], U_LL: ['U', 'LL'], f_ref: ['f', 'ref'], P_inn: ['P', 'inn'], P_aksel: ['P', 'aksel'] };
+  const write = textRenderer(notation);
   const moduleId = isProcess ? 'prosess' : 'frekvens';
   const progressKey = 'autolab.' + moduleId + '.v02';
   const chapters = isProcess ? ProcessLessons : DriveLessons;
-  const concepts = isProcess ? ['maalekjede', 'prosessdynamikk', 'pi-regulering', 'sloyfefeil'] :
-    ['bruksomraader', 'motorlaere', 'effektdel', 'uf-moment', 'tilkobling-emc', 'motordata', 'mx2', 'pls-signal', 'energi', 'sikkerhet', 'feilsoking', 'funksjonsprove'];
+  const concepts = ['bruksomraader', 'motorlaere', 'effektdel', 'uf-moment', 'tilkobling-emc', 'motordata', 'mx2', 'pls-signal', 'energi', 'sikkerhet', 'feilsoking', 'funksjonsprove'];
   const activities = isProcess ? ProcessModels : {
     motor: DriveModels.motor, drive: DriveModels.drive, ...DriveLab, mx2: mountMx2,
   };
@@ -52,7 +57,7 @@
     button.type = 'button';
     button.dataset.chapter = chapter.number;
     const number = document.createElement('span');
-    number.textContent = 'Kapittel ' + chapter.number;
+    number.textContent = 'Kapittel ' + (chapter.position ?? chapter.number);
     button.append(number, chapter.shortTitle ?? chapter.title.split(' – ').at(-1));
     chapterNav.append(button);
     return button;
@@ -66,7 +71,11 @@
 
   let chapterIndex = 0;
   let view = 'learn';
-  const context = () => ({ module: moduleId, chapter: 'k' + chapters[chapterIndex].number, concept: concepts[chapters[chapterIndex].number - 1] });
+  const context = () => {
+    const chapter = chapters[chapterIndex];
+    if (chapter.syncResults === false) return null;
+    return { module: moduleId, chapter: 'k' + chapter.number, concept: chapter.concept ?? concepts[chapter.number - 1] };
+  };
   const clock = AutoLabData.track(context);
   let mastery;
   let practiceIndex = 0;
@@ -79,9 +88,11 @@
   });
 
   function showProgress() {
-    const score = progress[chapters[chapterIndex].number];
+    const chapter = chapters[chapterIndex];
+    const score = progress[chapter.number];
     const details = score.last === null ? 'Ingen fullført test' : 'Siste test ' + score.last + ' % · Beste ' + score.best + ' %';
-    const storage = storageAvailable ? 'Lokal egenvurdering i denne nettleseren' : 'Lokal lagring utilgjengelig denne økten';
+    const localLabel = chapter.syncResults === false ? 'Kun lokal egenvurdering' : 'Lokal egenvurdering i denne nettleseren';
+    const storage = storageAvailable ? localLabel : 'Lokal lagring utilgjengelig denne økten';
     byId('progress').textContent = details + ' · ' + storage;
   }
 
@@ -100,12 +111,25 @@
     chapterIndex = index;
     practiceIndex = 0;
     const chapter = chapters[index];
+    const eventContext = context();
     view = 'learn';
     showView(view);
     renderLesson(root, chapter, {
-      activities, write, startAssessment, completeActivity: id => AutoLabData.activity(context(), id),
+      activities, write, startAssessment,
+      completeActivity: eventContext ? id => AutoLabData.activity(eventContext, id) : undefined,
     });
-    byId('currentChapter').textContent = '· ' + chapter.number;
+    if (isProcess) {
+      const next = chapters[index + 1];
+      if (next) {
+        const link = document.createElement('a');
+        link.href = '#kapittel-' + next.number;
+        link.textContent = 'Neste kapittel – ' + next.shortTitle + ' →';
+        const paragraph = document.createElement('p');
+        paragraph.append(link);
+        root.append(paragraph);
+      }
+    }
+    byId('currentChapter').textContent = '· ' + (chapter.position ?? chapter.number);
     for (const button of chapterButtons) {
       button.setAttribute('aria-pressed', String(Number(button.dataset.chapter) === chapter.number));
     }
@@ -137,7 +161,8 @@
   }
 
   function finishAssessment() {
-    AutoLabData.completeTest(context(), mastery);
+    const eventContext = context();
+    if (eventContext) AutoLabData.completeTest(eventContext, mastery);
     recordMastery(progress[chapters[chapterIndex].number], mastery.score);
     try {
       writeProgress(scopedKey(progressKey, profile), null, null, progress);
@@ -182,7 +207,8 @@
       return;
     }
 
-    AutoLabData.attempt(context(), question, response.ok);
+    const eventContext = context();
+    if (eventContext) AutoLabData.attempt(eventContext, question, response.ok);
     if (response.ok) {
       practiceComplete = true;
       quiz.lockPractice('correct');

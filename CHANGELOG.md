@@ -1,5 +1,11 @@
 # Endringslogg
 
+## 2026-12-08 – komplett prosessinstrumentering og regulering for lærergjennomgang
+
+- Utvidet `prosess-data.js` og `prosess-modell.js` fra fire pilotkapitler til tretten kapitler med simulatorer, arbeidsoppdrag, mestring og kilder. Avsluttet med en funksjonsprøve av en buffertank ved to laster.
+- Oppdatert kapittelnavigasjon og forside. Beholdt k1–k4 og lokal resultatnøkkel. Nye kapittel-ID-er bruker lokal mestringslagring fram til resultatmottakene kan utvides.
+- Utvidet Playwright for beregninger, elevflyt, tidligere resultater og sluttoppgaven på desktop og emulert mobil. [Prosessmodulens gjennomgang](PROSESS.md) · [Prosjektstatus](STATUS.md#prosessinstrumentering-og-test-lagring-på-develop)
+
 ## 2026-12-08 – verifisering av permanent TEST-oppsett
 
 - La til en kontrollkommando for lærerens egne TEST-tjeneste. Den sjekker riktig ark, tre hendelsestyper, engangskode, elevrolle, duplikater og sperring før verifisering av arkeksport.
