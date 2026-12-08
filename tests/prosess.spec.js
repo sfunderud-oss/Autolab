@@ -407,3 +407,34 @@ test('PID-grafen oppdateres mellom målepunkt og står stille ved pause', async 
   await expect(time).toHaveText('1 s');
   await expect(page.locator('#controlMeasured')).toHaveText('38 %');
 });
+
+test('PID-grafen ruller med samme fart på hver side av hele sekunder', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T11:59:59Z') });
+  await page.clock.pauseAt(new Date('2026-12-08T12:00:00Z'));
+  await page.goto(processPage + '#kapittel-3');
+  const chart = page.locator('.pid-plot canvas');
+  await chart.evaluate(canvas => {
+    const ctx = canvas.getContext('2d');
+    const fillText = ctx.fillText;
+    ctx.fillText = function (label, x, ...rest) {
+      if (label === '20 s') canvas.dataset.tickX = x;
+      return fillText.call(this, label, x, ...rest);
+    };
+  });
+  const tickX = async () => Number(await chart.getAttribute('data-tick-x'));
+  await page.getByRole('button', { name: 'Start sanntid', exact: true }).click();
+  await page.clock.runFor(30000);
+  const atEdge = await tickX();
+  await page.clock.runFor(100);
+  const pastEdge = await tickX();
+  await page.clock.runFor(800);
+  const beforeSecond = await tickX();
+  await page.clock.runFor(100);
+  const atSecond = await tickX();
+  await page.clock.runFor(100);
+  const afterSecond = await tickX();
+  const distance = atEdge - pastEdge;
+  expect(distance).toBeGreaterThan(0);
+  expect(beforeSecond - atSecond).toBeCloseTo(distance, 6);
+  expect(atSecond - afterSecond).toBeCloseTo(distance, 6);
+});

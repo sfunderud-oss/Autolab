@@ -131,8 +131,9 @@ const ProcessModels = (() => {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     const left = 37, right = width - 20, top = 18, bottom = height - 29;
-    const end = duration || Math.max(30, Math.ceil(points.at(-1).seconds), reference?.at(-1).seconds ?? 0);
-    const start = Math.max(0, end - 60);
+    const windowSeconds = duration || 30;
+    const end = duration || Math.max(windowSeconds, points.at(-1).seconds);
+    const start = end - windowSeconds;
     const x = time => left + (time - start) / (end - start) * (right - left);
     const y = percent => bottom - percent / 100 * (bottom - top);
     ctx.clearRect(0, 0, width, height);
@@ -148,8 +149,8 @@ const ProcessModels = (() => {
       ctx.stroke();
     }
     ctx.textAlign = 'center';
-    for (let index = 0; index <= 3; index++) {
-      const tick = start + index * (end - start) / 3;
+    const tickInterval = windowSeconds / 3;
+    for (let tick = Math.ceil(start / tickInterval) * tickInterval; tick <= end; tick += tickInterval) {
       ctx.fillText(AutoLabUI.formatNumber(tick) + ' s', x(tick), height - 8);
       ctx.beginPath();
       ctx.moveTo(x(tick), top);
@@ -258,7 +259,7 @@ const ProcessModels = (() => {
     const status = node('span', 'Pauset', 'model-note');
     status.setAttribute('role', 'status');
     let runButton, saveButton;
-    const framesPerStep = 10;
+    const framesPerStep = 40;
     let frame = 0;
     function draw() {
       let visiblePoints = points;
