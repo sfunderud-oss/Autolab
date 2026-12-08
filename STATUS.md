@@ -7,6 +7,19 @@ Stabil elevversjon på `main` er commit `6ab832b91216772938edcd2c44f546be5cff884
 - Lokal progresjon bruker de eksisterende, separate lagringsnøklene for måleteknikk og begge motornivåer.
 - Elevversjonen ligger på [GitHub Pages](https://sfunderud-oss.github.io/Autolab/).
 
+## Publisering og utviklingsarbeid per 8. desember 2026
+
+| Kanal eller gren | Bekreftet status |
+| --- | --- |
+| GitHub Pages og `main` | Siste Pages-bygg er `6ab832b` fra roten av `main`, med Måleteknikk V0.3.1 og Motor, kabel og vern V0.9.1. [Pages](https://sfunderud-oss.github.io/Autolab/) |
+| Sites | AutoLab VG2 versjon 2 er publisert med offentlig tilgang. Den statiske utgaven har fire fagmoduler, tretten prosesskapitler og sanntids-PID. Klassekode og initialer brukes til en lokal nettleserprofil. Sites-versjonen bruker en separat kildecommit (`4ea1449`). [AutoLab VG2](https://autolab.s-funderud.chatgpt.site/) |
+| `develop` · `4211366` | Felles læringsmotor og profil, tolv frekvenskapitler, fire prosesskapitler og Cloud Run-kode med lærerportal, elevkoder, Firestore-journal og Sheets-eksport. Gjeldende GitHub Actions-kjøring er grønn. [CI på develop](https://github.com/sfunderud-oss/Autolab/actions/runs/47992391708) |
+| `codex/vg2-prosessinstrumentering` · `f2c9c7f` | Åpen PR mot `develop`, med tretten prosesskapitler, sanntids-PID og avsluttende arbeidsoppdrag. Siste CI bestod 140 nettleserkjøringer, mottakstestene og containerkontrollen. Lærergjennomgang gjenstår. [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) · [CI på PR #1](https://github.com/sfunderud-oss/Autolab/actions/runs/48156857794) |
+
+Dette var de tre GitHub-grenene og den eneste åpne PR-en ved kartleggingen. GitHub rapporterer `main` som ubeskyttet. Publiseringsgodkjenning følger prosjektinstruksen. Cloud Run-utrulling og ende-til-ende-test i skolens isolerte Google-oppsett gjenstår å bekrefte. GitHub og Sites bekreftet publiseringsstatus, mens arbeidsmiljøets nettverk blokkerte direkte prøving av de offentlige adressene.
+
+For k5–k13 i PR #1 lagres mestring lokalt. Både Cloud Run-skjemaet og Apps Script TEST-mottaket støtter foreløpig k1–k4, og prosessmodulen sender derfor ingen hendelser for de nye kapitlene. Den [samlede prosjektplanen](ROADMAP.md) angir ansvar og rekkefølge for faglig kontroll, integrasjon og publisering.
+
 ## Felles læringsmotor på develop
 
 Begge fagmodulene deler nå grunnstiler og kapittelnavigasjon, svarrespons, rulling og formatering, oppgaveskjema, quiz, mestringstest og lokal lagringsadapter. Fagbankene med 176 faste oppgaver, oppgavegeneratorene, simulatorene og industrisakene er bevart. Oppgaver og resultater bruker de eksisterende modulnivåene, testlengdene og lagringsnøklene.
