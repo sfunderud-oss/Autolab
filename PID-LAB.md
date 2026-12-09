@@ -2,6 +2,8 @@
 
 Åpne kapittel 10 via `prosess.html#kapittel-3`. Trendpanelet viser børverdi, prosessverdi, pådrag og en eventuell lagret prosesskurve. På mobil ligger regulatorinnstillingene under trendpanelet.
 
+Les innføringen om P, I og D, regulatorvalg og målestøy før øvingen. Simulatoren har hjelpetekst ved hvert felt. I P-, PI- og PID-modus vises bare innstillinger for ledd som er i bruk. Slå på målestøy for å se både målt og faktisk prosessverdi.
+
 ## Gjennomfør et forsøk
 
 1. Velg børverdiprøve eller lastsprang. Lastspranget gir opptil 10 prosentpoeng større last ved 10 s, med øvre grense på 40 %. Sjekk aktuell last over grafen.

@@ -438,3 +438,41 @@ test('PID-grafen ruller med samme fart på hver side av hele sekunder', async ({
   expect(beforeSecond - atSecond).toBeCloseTo(distance, 6);
   expect(atSecond - afterSecond).toBeCloseTo(distance, 6);
 });
+
+test('PID-kapitlet forklarer regulatorvalget før forsøket og gir hjelp ved innstillingene', async ({ page }) => {
+  await page.goto(processPage + '#kapittel-3');
+  const intro = page.getByRole('heading', { name: 'Slik virker P, I og D' });
+  await expect(intro).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Når velger vi P, PI eller PID?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Målestøy og lastendring' })).toBeVisible();
+  expect(await intro.evaluate(heading => Boolean(
+    heading.compareDocumentPosition(document.querySelector('.pid-lab')) & Node.DOCUMENT_POSITION_FOLLOWING
+  ))).toBe(true);
+
+  const settings = page.locator('.pid-panel').locator('input, select');
+  await expect(settings).toHaveCount(12);
+  expect(await settings.evaluateAll(fields => fields.every(field => {
+    const help = document.getElementById(field.getAttribute('aria-describedby'));
+    return help?.classList.contains('pid-parameter-help') && help.textContent.length > 10;
+  }))).toBe(true);
+
+  const mode = page.getByRole('combobox', { name: 'Reguleringsmodus', exact: true });
+  const p = page.getByRole('slider', { name: 'Proporsjonalforsterkning' });
+  const i = page.getByRole('slider', { name: 'Integralleddets forsterkning' });
+  const d = page.getByRole('slider', { name: 'Derivatforsterkning' });
+  await expect(page.getByRole('slider', { name: 'Manuelt pådrag' })).toHaveAccessibleDescription(/Bestemmer pådraget direkte/);
+  await mode.selectOption('p');
+  await expect(p).toHaveAccessibleDescription(/Kp avgjør/);
+  await expect(i).toBeHidden();
+  await mode.selectOption('pi');
+  await expect(i).toHaveAccessibleDescription(/Ki avgjør/);
+  await expect(d).toBeHidden();
+  await mode.selectOption('pid');
+  await expect(d).toHaveAccessibleDescription(/Kd avgjør/);
+  const noise = page.getByRole('combobox', { name: 'Målestøy', exact: true });
+  await expect(noise).toHaveAccessibleDescription(/±2 prosentpoeng på målingen/);
+  await noise.selectOption('on');
+  await expect(page.locator('#controlMeasured')).toHaveText('38 %');
+  await expect(page.locator('#controlPhysical')).toHaveText('40 %');
+  await expectNoOverflow(page);
+});

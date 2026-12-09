@@ -436,6 +436,25 @@ const ProcessModels = (() => {
     scope.append(ui.results, plot, liveControls, comparison, referenceSummary, comparisonHelp, history);
     const panel = node('div', '', 'pid-panel');
     const trialControls = node('div', '', 'model-controls');
+    for (const [key, control, description] of [
+      ['experiment', experiment, 'Børverdiprøven starter på 40 % prosessverdi. Lastspranget øker lasten med opptil 10 prosentpoeng etter 10 s. Et nytt valg starter forsøket på nytt.'],
+      ['duration', duration, 'Velg fri kjøring eller automatisk stopp ved 30 eller 60 simulerte sekunder. Et nytt valg starter forsøket på nytt.'],
+      ['speed', speed, 'Velg hvor fort forsøket spilles av. Modellen beregner fortsatt ett regulatorsteg per simulert sekund.'],
+      ['preset', preset, 'Fyller inn startverdier for P, PI eller PID og starter et nytt forsøk. Juster videre under Egne innstillinger.'],
+      ['mode', mode, 'Velg fast manuelt pådrag eller hvilke ledd som styrer automatisk. P bruker avviket nå, PI legger til I, og PID legger til D.'],
+      ['setpoint', setpoint, 'Målet regulatoren forsøker å nå. Avviket er børverdi minus målt prosessverdi.'],
+      ['manual', manual, 'Bestemmer pådraget direkte i manuell modus. Pådraget følger den verdien du velger.'],
+      ['gain', gain, 'Kp avgjør hvor kraftig regulatoren reagerer på avviket akkurat nå. En høy verdi kan gi oversving.'],
+      ['rate', rate, 'Ki avgjør hvor fort korreksjonen bygges opp mens avviket varer. 0 per sekund kobler ut I-leddet i et nytt forsøk.'],
+      ['derivative', derivativeGain, 'Kd avgjør hvor sterkt raske måleendringer påvirker pådraget. Høy verdi kan gi mer urolig pådrag ved støy.'],
+      ['disturbance', demand, 'Belastning på selve prosessen. Øk den for å etterligne at varmeveksleren må varme opp mer kaldt produkt.'],
+      ['noise', noise, 'Legger vekselvis ±2 prosentpoeng på målingen. Sammenlign målt og faktisk prosessverdi over grafen.'],
+    ]) {
+      const help = node('small', description, 'pid-parameter-help');
+      help.id = 'pid-help-' + key;
+      control.input.setAttribute('aria-describedby', help.id);
+      control.field.append(help);
+    }
     trialControls.append(experiment.field, duration.field, speed.field);
     ui.controls.prepend(preset.field);
     panel.append(node('h4', 'Forsøk'), trialControls, node('h4', 'Regulator og prosess'), ui.controls, ui.explanation);
