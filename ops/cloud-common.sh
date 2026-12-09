@@ -15,6 +15,18 @@ fail() { printf 'Stoppet: %s\n' "$*" >&2; exit 1; }
 cloud() { gcloud --quiet --project="$cloud_project" "$@"; }
 run() { cloud run "$@" --region="$cloud_region"; }
 
+# Fravær må komme fra en vellykket liste, aldri fra tekst på stderr.
+resource_present() {
+  local field=$1 expected=$2 inventory
+  shift 2
+  inventory=$("$@" --format=json) || return
+  jq -ers --arg name "$expected" "
+    if length == 1 and (.[0] | type == \"array\" and all(.[]; ($field | type) == \"string\"))
+    then (.[0] | any(.[]; ($field) == \$name) | tostring)
+    else error(\"Ugyldig ressursliste fra gcloud\") end
+  " <<< "$inventory"
+}
+
 cloud_version() {
   jq -er '.version | select(type == "string" and test("^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}$"))' package.json
 }

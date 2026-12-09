@@ -6,6 +6,8 @@ Cloud Run er valgt som eneste offisielle publiseringsplattform. Kandidaten har e
 
 Prosjekteier har bekreftet tilgang fra Cloud Shell til `autolab-517021`, aktiv fakturering, budsjettvarsling på 50 NOK og aktivt Cloud Run API. Ifølge kontrollen fantes ingen tjenester i `europe-west3` og ingen Firestore-database. Cloud Shell-installasjonen er klargjort som ett skript i PR #3. En privat revisjon og føderert utrulling må bekreftes i den faktiske skyen. De to eksisterende elevadressene brukes fram til prosjekteier godkjenner den verifiserte overgangen. [Cloud Shell-oppsett](DRIFT.md#installer-privat-fra-cloud-shell)
 
+Første forsøk med `--plan` stoppet i Cloud Shell fordi `gcloud run services describe` svarte `Cannot find service [autolab]`. Skriptet bruker nå vellykkede lister for å avgjøre om ressursene finnes. Regresjonstestene dekker tomt prosjekt og at manglende rettigheter, nettverksfeil og feil på en ressurs som var listet, gir stopp. Neste kontroll er å kjøre `--plan` fra den oppdaterte arbeidskopien i Cloud Shell.
+
 Faginnhold utvikler også kapittel 18, «Systemer, standarder og protokoller», i eget fagspor. Utgivelsesgrenen mottar godkjente moduler etter integrasjon i `develop`. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse)
 
 PR #2 med interaktiv PID-lab bygger på PR #1. Gjennomgå dem i den rekkefølgen. Arbeidet med pedagogisk pilotkapittel kan fortsette parallelt, med ny kontroll av `learn-quiz.js` før integrasjon dersom begge leveranser endrer oppgavevisningen. [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) · [PR #2](https://github.com/sfunderud-oss/Autolab/pull/2)

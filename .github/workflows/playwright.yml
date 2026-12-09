@@ -26,6 +26,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: for script in ops/*.sh; do bash -n "$script" || exit; done
+      - run: python3 ops/test-lookups.py
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:data

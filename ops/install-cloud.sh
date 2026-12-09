@@ -51,18 +51,6 @@ owner_id=$(jq -er '.owner.id | tostring' <<< "$repo")
 [[ $repo_id =~ ^[0-9]+$ && $owner_id =~ ^[0-9]+$ ]] || fail 'Ugyldig GitHub-repoidentitet.'
 gh api "repos/$github_repository/actions/permissions" --jq '.enabled' | grep -qx true || fail 'GitHub Actions må være aktivert.'
 
-# Lesefeil som 403 eller foreldet innlogging må ikke tolkes som manglende ressurs.
-optional_read() {
-  local output result=0
-  output=$("$@" 2>"$scratch/read.err") || result=$?
-  if (( result == 0 )); then
-    printf '%s' "$output"
-  elif ! grep -Eiq 'NOT_FOUND|HTTP 404|status code[ :]+404' "$scratch/read.err"; then
-    cat "$scratch/read.err" >&2
-    return "$result"
-  fi
-}
-
 scope="projects/$project_number/locations/global/workloadIdentityPools/autolab-github"
 provider_path="$scope/providers/github"
 principal="principalSet://iam.googleapis.com/$scope/attribute.repository_id/$repo_id"
@@ -75,15 +63,16 @@ missing=()
 for api in run.googleapis.com firestore.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com; do
   if ! grep -Fxq "$api" <<< "$enabled"; then missing+=("$api"); fi
 done
-service=$(optional_read run services describe "$cloud_service" --format=json)
-if [[ -n $service ]]; then
+service_present=$(resource_present '.metadata.name' "$cloud_service" run services list)
+if [[ $service_present == true ]]; then
+  service=$(run services describe "$cloud_service" --format=json)
   private_service "$service"
   [[ $(jq -r '.metadata.labels["managed-by"]' <<< "$service") == autolab ]] || fail 'Tjenesten finnes fra før og er ikke merket for AutoLab.'
   local_config "$(jq '.spec.template' <<< "$service")" "$origin"
 fi
 
 release_sha=$(git ls-remote --heads origin "refs/heads/$release_branch" | cut -f1)
-if [[ -z $service || -z $release_sha ]]; then
+if [[ $service_present == false || -z $release_sha ]]; then
   checks=$(gh api "repos/$github_repository/actions/workflows/playwright.yml/runs?head_sha=$sha&per_page=20")
   jq -e --arg sha "$sha" 'any(.workflow_runs[]; .head_sha == $sha and .conclusion == "success")' <<< "$checks" >/dev/null ||
     fail "GitHub Actions må være grønn for commit $sha før førstegangsoppsett."
@@ -91,10 +80,17 @@ fi
 
 declare -A desired_vars=( [AUTOLAB_WIF_PROVIDER]="$provider_path" [AUTOLAB_DEPLOY_ACCOUNT]="$deploy_account" [AUTOLAB_CLOUD_READY]=true )
 declare -A missing_vars
+repo_vars=$(gh api --paginate "repos/$github_repository/actions/variables?per_page=100" |
+  jq -ces 'if length > 0 and all(.[]; (.variables | type) == "array") then .
+    else error("GitHub returnerte en ugyldig variabelliste") end')
 for name in AUTOLAB_WIF_PROVIDER AUTOLAB_DEPLOY_ACCOUNT AUTOLAB_CLOUD_READY; do
-  current=$(optional_read gh api "repos/$github_repository/actions/variables/$name" --jq .value)
-  [[ -z $current || $current == "${desired_vars[$name]}" ]] || fail "GitHub-variabelen $name peker på et annet oppsett."
-  if [[ -z $current ]]; then missing_vars[$name]=1; fi
+  current=$(jq -c --arg name "$name" '[.[].variables[] | select(.name == $name)] | first // null' <<< "$repo_vars")
+  if [[ $current == null ]]; then
+    missing_vars[$name]=1
+  else
+    jq -e --arg value "${desired_vars[$name]}" '.value == $value' <<< "$current" >/dev/null ||
+      fail "GitHub-variabelen $name peker på et annet oppsett."
+  fi
 done
 
 printf '\nProsjekt %s, region %s. Privat adresse: %s/Autolab/\n' "$cloud_project" "$cloud_region" "$origin"
@@ -109,38 +105,42 @@ IFS= read -r -p 'Skriv INSTALLER for å godkjenne dette oppsettet: ' answer </de
 [[ $answer == INSTALLER ]] || fail 'Ingen skyressurser er endret i denne kjøringen.'
 if (( ${#missing[@]} )); then cloud services enable "${missing[@]}"; fi
 
-db=$(optional_read cloud firestore databases describe --database="$cloud_database" --format=json)
-if [[ -z $db ]]; then
+db_present=$(resource_present '.name | split("/") | last' "$cloud_database" cloud firestore databases list)
+if [[ $db_present == false ]]; then
   cloud firestore databases create --database="$cloud_database" --location="$cloud_region" --type=firestore-native --delete-protection
 else
+  db=$(cloud firestore databases describe --database="$cloud_database" --format=json)
   jq -e --arg region "$cloud_region" '.locationId == $region and .type == "FIRESTORE_NATIVE" and .deleteProtectionState == "DELETE_PROTECTION_ENABLED"' <<< "$db" >/dev/null ||
     fail 'Firestore-databasen har uventet region, type eller slettingsvern.'
 fi
 
-registry=$(optional_read cloud artifacts repositories describe "$cloud_repository" --location="$cloud_region" --format=json)
-if [[ -z $registry ]]; then
+registry_present=$(resource_present '.name | split("/") | last' "$cloud_repository" cloud artifacts repositories list --location="$cloud_region")
+if [[ $registry_present == false ]]; then
   cloud artifacts repositories create "$cloud_repository" --location="$cloud_region" --repository-format=docker \
     --immutable-tags --labels=managed-by=autolab
 else
+  registry=$(cloud artifacts repositories describe "$cloud_repository" --location="$cloud_region" --format=json)
   jq -e '.format == "DOCKER" and .dockerConfig.immutableTags == true and .labels["managed-by"] == "autolab"' <<< "$registry" >/dev/null ||
     fail 'Containerregisteret finnes fra før med et annet oppsett.'
 fi
 
 for account in "$runtime_account" "$deploy_account"; do
   id=${account%%@*}
-  existing=$(optional_read cloud iam service-accounts describe "$account" --format=json)
-  if [[ -z $existing ]]; then
+  account_present=$(resource_present '.email' "$account" cloud iam service-accounts list)
+  if [[ $account_present == false ]]; then
     cloud iam service-accounts create "$id" --display-name="AutoLab $id"
   else
+    existing=$(cloud iam service-accounts describe "$account" --format=json)
     jq -e --arg name "AutoLab $id" '.displayName == $name and .disabled != true' <<< "$existing" >/dev/null ||
       fail "Tjenestekontoen $id er deaktivert eller finnes fra et annet oppsett."
   fi
 done
 
-secret=$(optional_read cloud secrets describe "$cloud_secret" --format=json)
-if [[ -z $secret ]]; then
+secret_present=$(resource_present '.name | split("/") | last' "$cloud_secret" cloud secrets list)
+if [[ $secret_present == false ]]; then
   cloud secrets create "$cloud_secret" --replication-policy=user-managed --locations="$cloud_region" --labels=managed-by=autolab
 else
+  secret=$(cloud secrets describe "$cloud_secret" --format=json)
   jq -e --arg region "$cloud_region" '.labels["managed-by"] == "autolab" and [.replication.userManaged.replicas[].location] == [$region]' <<< "$secret" >/dev/null ||
     fail 'Lærerhemmeligheten har et annet oppsett.'
 fi
@@ -148,7 +148,7 @@ secret_version=$(cloud secrets versions list "$cloud_secret" --filter='state=ENA
 teacher_code=''
 if [[ -z $secret_version ]]; then
   versions=$(cloud secrets versions list "$cloud_secret" --format='value(name)')
-  [[ -z $versions && -z $service ]] || fail 'Lærerhemmeligheten har tidligere versjoner, men ingen aktiv. Avklar dette før omkjøring.'
+  [[ -z $versions && $service_present == false ]] || fail 'Lærerhemmeligheten har tidligere versjoner, men ingen aktiv. Avklar dette før omkjøring.'
   teacher_code=$(node -e 'process.stdout.write(require("./server/credentials").freshToken())')
   printf '\nLærerkode for privat utprøving. Lagre den i passordbehandleren nå:\n%s\n\n' "$teacher_code" >/dev/tty
   IFS= read -r -p 'Trykk Enter når koden er lagret: ' answer </dev/tty
@@ -168,23 +168,25 @@ cloud artifacts repositories add-iam-policy-binding "$cloud_repository" --locati
 cloud iam service-accounts add-iam-policy-binding "$runtime_account" --member="serviceAccount:$deploy_account" \
   --role=roles/iam.serviceAccountUser >/dev/null
 
-pool=$(optional_read cloud iam workload-identity-pools describe autolab-github --location=global --format=json)
-if [[ -z $pool ]]; then
+pool_present=$(resource_present '.name' "$scope" cloud iam workload-identity-pools list --location=global)
+if [[ $pool_present == false ]]; then
   cloud iam workload-identity-pools create autolab-github --location=global --display-name='AutoLab GitHub'
 else
+  pool=$(cloud iam workload-identity-pools describe autolab-github --location=global --format=json)
   jq -e '.displayName == "AutoLab GitHub" and .state == "ACTIVE" and .disabled != true' <<< "$pool" >/dev/null ||
     fail 'Identitetspuljen er deaktivert eller finnes fra et annet oppsett.'
 fi
 providers=$(cloud iam workload-identity-pools providers list --location=global --workload-identity-pool=autolab-github --format=json)
-jq -e --arg name "$provider_path" 'all(.[]; .name == $name)' <<< "$providers" >/dev/null ||
+jq -e --arg name "$provider_path" 'type == "array" and all(.[]; .name == $name)' <<< "$providers" >/dev/null ||
   fail 'AutoLabs identitetspulje inneholder flere tilbydere.'
-provider=$(optional_read cloud iam workload-identity-pools providers describe github --location=global --workload-identity-pool=autolab-github --format=json)
 mapping='google.subject=assertion.sub,attribute.repository_id=assertion.repository_id'
-if [[ -z $provider ]]; then
+provider_count=$(jq 'length' <<< "$providers")
+if [[ $provider_count == 0 ]]; then
   cloud iam workload-identity-pools providers create-oidc github --location=global --workload-identity-pool=autolab-github \
     --display-name='AutoLab utgivelser' --issuer-uri=https://token.actions.githubusercontent.com \
     --attribute-mapping="$mapping" --attribute-condition="$condition"
 else
+  provider=$(cloud iam workload-identity-pools providers describe github --location=global --workload-identity-pool=autolab-github --format=json)
   jq -e --arg condition "$condition" '.state == "ACTIVE" and .disabled != true and .attributeCondition == $condition
     and .oidc.issuerUri == "https://token.actions.githubusercontent.com" and (.oidc.allowedAudiences // [] | length == 0)
     and .attributeMapping == {"google.subject":"assertion.sub","attribute.repository_id":"assertion.repository_id"}' <<< "$provider" >/dev/null ||
@@ -192,7 +194,7 @@ else
 fi
 cloud iam service-accounts add-iam-policy-binding "$deploy_account" --member="$principal" --role=roles/iam.workloadIdentityUser >/dev/null
 
-if [[ -z $service ]]; then
+if [[ $service_present == false ]]; then
   build_tag="install-$sha-$(date -u +%Y%m%d%H%M%S)-$$"
   docker build --platform=linux/amd64 --tag autolab:install .
   bash ops/check-image.sh autolab:install
@@ -251,8 +253,9 @@ unset teacher_code
 if [[ -z $release_sha ]]; then
   gh api --method POST "repos/$github_repository/git/refs" -f ref="refs/heads/$release_branch" -f sha="$sha" >/dev/null
 fi
-protection=$(optional_read gh api "repos/$github_repository/branches/$release_branch/protection")
-if [[ -z $protection ]]; then
+protected=$(gh api "repos/$github_repository/branches/$release_branch" --jq '.protected')
+[[ $protected == true || $protected == false ]] || fail 'GitHub returnerte ukjent status for grenvern.'
+if [[ $protected == false ]]; then
   gh api --method PUT "repos/$github_repository/branches/$release_branch/protection" --input - >/dev/null <<'JSON'
 {
   "required_status_checks": {"strict": true, "contexts": ["browser-tests"]},

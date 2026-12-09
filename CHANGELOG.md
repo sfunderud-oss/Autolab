@@ -17,6 +17,7 @@
 - Den kombinerte kandidaten med PID-lab `3d702da` bestod 146 nettleserkjøringer og 12 mottaks- og servertester. Sammen med den reviderte PID-labben `ccfdbb6` bestod 26 målrettede nettleserkjøringer. Containerkontrollen verifiserte oppstart i lærermodus og stengte elev- og eksportruter.
 - Bevarte kapittellenken gjennom lærerinnlogging og kontrollerte den på desktop og emulert mobil. Prøvde lokal overføring med fiktive profiler fra Pages og Sites versjon 4. [Prosjektstatus](STATUS.md#permanent-publiseringsspor)
 - La til ett Cloud Shell-skript for privat installasjon med Firestore, tjenestekontoer, hemmelighet og containerregister. GitHub Actions kan rulle ut den testede containeren fra den beskyttede `autolab-release`-grenen med Workload Identity Federation. Planen samordner også fagmodulen om systemer, standarder og protokoller. [Driftsveiledning](DRIFT.md#installer-privat-fra-cloud-shell)
+- Rettet førstegangsoppslag i Cloud Shell. Planen godtar at en strukturert ressursliste er tom, og skriptet stopper ved feil i gcloud- eller GitHub-oppslag. CI kjører regresjonsprøver for tomt prosjekt, feilmeldingen `Cannot find service [autolab]`, tilgangsfeil og nettverksfeil.
 
 ## 2026-12-07 – permanent læreradministrert AutoLab på develop
 
