@@ -4,7 +4,9 @@
 
 Cloud Run er valgt som eneste offisielle publiseringsplattform. Kandidaten har en lokal modus for lærerutprøving, versjonsnummer og oppdateringsdato, faglig tilbakemelding og filbasert flytting av lokal progresjon. Tilbakemeldinger kobles til programversjon, modul, kapittel og oppgave-ID når oppgaven vises. Lærerutprøving bruker en egen tilgangskode, og elevinnsamling, klasser og Sheets-eksport er avstengt i denne modusen.
 
-Cloud Run-installasjonen og den endelige adressen gjenstår. Arbeidsmiljøet mangler en Google Cloud-identitet for prosjektet. De to eksisterende adressene er i drift fram til den permanente nettsiden og progresjonsoverføringen er verifisert, og prosjekteier har godkjent overgangen. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse) · [Driftsveiledning](DRIFT.md#publiser-den-offisielle-nettsiden)
+Prosjekteier har bekreftet tilgang fra Cloud Shell til `autolab-517021`, aktiv fakturering, budsjettvarsling på 50 NOK og aktivt Cloud Run API. Ifølge kontrollen fantes ingen tjenester i `europe-west3` og ingen Firestore-database. Cloud Shell-installasjonen er klargjort som ett skript i PR #3. En privat revisjon og føderert utrulling må bekreftes i den faktiske skyen. De to eksisterende elevadressene brukes fram til prosjekteier godkjenner den verifiserte overgangen. [Cloud Shell-oppsett](DRIFT.md#installer-privat-fra-cloud-shell)
+
+Faginnhold utvikler også kapittel 18, «Systemer, standarder og protokoller», i eget fagspor. Utgivelsesgrenen mottar godkjente moduler etter integrasjon i `develop`. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse)
 
 PR #2 med interaktiv PID-lab bygger på PR #1. Gjennomgå dem i den rekkefølgen. Arbeidet med pedagogisk pilotkapittel kan fortsette parallelt, med ny kontroll av `learn-quiz.js` før integrasjon dersom begge leveranser endrer oppgavevisningen. [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) · [PR #2](https://github.com/sfunderud-oss/Autolab/pull/2)
 

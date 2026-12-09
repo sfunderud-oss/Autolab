@@ -4,10 +4,25 @@ Denne veiledningen bruker én skolegodkjent Google Cloud-konto som læreren elle
 
 ## Publiser den offisielle nettsiden
 
-1. Velg én permanent HTTPS-adresse og registrer den som `AUTOLAB_ORIGIN` uten sti eller avsluttende skråstrek. Opprett én Cloud Run-tjeneste med en egen kjøretidskonto som kan bruke Firestore og lese lærerutprøvingens hemmelighet. Bruk en egen kode for lærerutprøving, som gir tilgang til fagmodulene og tilbakemelding. Eieren deler koden direkte med lærerkollegaer. Løsningen viser mottatte faglige kommentarer i Firestore-samlingen `feedback` for den autoriserte driftsansvarlige. Bruk denne samlingen til å følge opp innspill med kapittel, oppgave og versjon. Kopier kun faglige opplysninger til offentlige GitHub-oppgaver.
-2. Bygg et bilde fra den valgte GitHub-commiten etter grønn GitHub Actions-kjøring. Lagre det i Artifact Registry, og deploy med bildenavn og digest. Sett `AUTOLAB_ENV=LOCAL`, `AUTOLAB_AUDIENCE=teachers`, `AUTOLAB_VERSION` som for eksempel `0.12.0`, og `AUTOLAB_UPDATED` med publiseringsdatoen i `ÅÅÅÅ-MM-DD`. Sett `AUTOLAB_PROJECT_ID` og referansen til lærerhashen. Cloud Run bruker `PORT`. Oppstart i `LOCAL` avviser Sheets-innstillinger. Bruk lokal modus uten planlagt eksportjobb eller sentrale elevkoder i lærerrevisjonen.
-3. Ved første installasjon, krev Google Cloud IAM-tilgang til tjenesten for den innledende kontrollen. Ved oppdateringer, deploy den nye revisjonen med `--no-traffic`. Verifiser revisjonen med autentisert tilgang og syntetiske profiler før den får trafikk. Prøv versjonsvisning, innlogging med lærerkode, lokal progresjon, publisert kapittellenke og en faglig kommentar. Kontroller at elev- og eksportendepunktene gir 404. Prøv samme innhold på fysisk mobil. Prosjekteier godkjenner hvilken revisjon som kan åpnes for de inviterte lærerne.
-4. Registrer commit, bilde-digest, versjonsnummer, dato og forrige revisjon i [endringsloggen](CHANGELOG.md). Flytt trafikken på samme Cloud Run-tjeneste. Ved feil flyttes trafikken tilbake til den forrige revisjonen. Behold Firestore, nettadresse og lagringsformat. Etter lærerutprøvingen kan `AUTOLAB_AUDIENCE=all` åpne moduler for elever med samme nettadresse og elevinnsamlingen fortsatt avslått.
+### Installer privat fra Cloud Shell
+
+Bruk [Cloud Shell for autolab-517021](https://console.cloud.google.com/cloudshell/editor?project=autolab-517021) med en konto som kan administrere ressursene i prosjektet. Bruk en GitHub-konto med administratortilgang til AutoLab-repoet. Skriptet åpner GitHubs innlogging hvis den trengs. Kjør denne ene kommandoen fra en katalog der `AutoLab-install` kan opprettes.
+
+```sh
+git clone --single-branch --branch codex/permanent-cloud-run https://github.com/sfunderud-oss/Autolab.git AutoLab-install && bash AutoLab-install/ops/install-cloud.sh
+```
+
+Skriptet viser prosjekt, region, nettadresse, nødvendige API-er, kostnader og rettigheter før du skriver `INSTALLER`. Bruk `bash AutoLab-install/ops/install-cloud.sh --plan` for en skrivebeskyttet kontroll av forutsetningene. Kjør `bash AutoLab-install/ops/install-cloud.sh` igjen etter en korrigerbar feil. Eksisterende ressurser med forventet oppsett gjenbrukes, og avvik gir stopp før de erstattes. Eksisterende bilder, Firestore-data og aktiv revisjon bevares ved omkjøring.
+
+- Oppsettet bruker `europe-west3`, den navngitte Firestore-databasen `autolab` med slettingsvern, en privat Cloud Run-tjeneste `autolab` og ett register med uforanderlige bildetagger. Cloud Run skalerer til null og har maksimalt én instans per revisjon. Eksisterende budsjettvarsling på 50 NOK er et varsel. Bilder og data kan gi løpende kostnader.
+- Skriptet krever grønn CI for første kildecommit, bygger og kontrollerer containeren, og installerer med bildedigest. Bruk den utskrevne Cloud Run-adressen som fast adresse. Skriptet verifiserer IAM-kravet, lærersiden og stengte elev- og eksportruter mot denne adressen. Ved første installasjon genereres en lærerkode i Cloud Shell som lagres i passordbehandleren. Bare hashen lagres i Secret Manager. Innlogging og utlogging prøves mot den private tjenesten.
+- Kjøretidskontoen får Firestore-tilgang avgrenset til AutoLab-databasen og lesetilgang til lærerhemmeligheten. GitHub får nøkkelfri autentisering til en egen tjenestekonto med tilgang til bare containerregisteret, kjøretidskontoen og AutoLab-tjenesten. Workload Identity Federation godtar bare riktig GitHub-eier, repo, utgivelsesgren og arbeidsflyt. Ingen tjenestekontonøkler lagres.
+
+### Fortløpende utgivelser og tilbakeføring
+
+Integrer godkjente arbeidsgrener i `develop`. For utgivelse åpnes en PR mot den beskyttede grenen `autolab-release`. GitHub krever grønn kontroll og en PR også for administrator. Ved sammenslåing tester GitHub Actions den nye commiten, bygger og prøver containeren, og sender det testede bildet videre til utrullingsjobben. Jobben autentiserer med Workload Identity Federation, oppretter en revisjon uten trafikk og flytter trafikken når Cloud Run bekrefter at revisjonen er klar. Versjonsnummeret bruker hoved- og minorversjonen fra `package.json` og arbeidsflytens kjøringsnummer. Tidligere GitHub Pages og Sites berøres ikke av denne grenen.
+
+Ved første oppsett konfigureres automatisk utrulling for fremtidige utgivelsescommits. Første kjøring på en ny utgivelsescommit bekrefter den fødererte tilgangen ende til ende. GitHub Actions viser utgivelsesdato, adresse, ny og forrige revisjon og containerdigest. Tjenesten forblir privat med lokal progresjon. Prosjekteier godkjenner eventuell åpning for lærere og elever separat. Før en slik overgang oppdateres utrullingsreglene til den godkjente tilgangsmodellen.
 
 Eksempel på trafikkbytte etter godkjenning. Bruk forrige fungerende revisjon i samme kommando for å rulle tilbake. Oppgi verifisert prosjekt, region, tjeneste og revisjonsnavn.
 
