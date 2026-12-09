@@ -25,6 +25,8 @@ Ved overgang fra `LOCAL` til sentral modus må driftsansvarlig først bekrefte e
 
 Brukeren laster ned sin lokale kopi på gammel adresse og importerer den på Cloud Run via «Flytt lokal progresjon». Kopien inneholder bare støttede profiler, progresjon og MX2-innstillinger. Importen sender ingen filer eller data over nett. Den gjentar en identisk import uten duplikater og stanser før overskriving hvis en progresjonsnøkkel har motstridende verdier. Ved konflikt beholdes kopiene og saken avklares før den gamle adressen avvikles. Vis progresjonen i fagmodulen og bekreft at den fortsatt vises etter revisjonsbytte på samme origin. Kopier fra delt utstyr kan inneholde flere lokale profiler og må oppbevares privat.
 
+For en eldre Pages-kopi oppretter brukeren etter import en lokal profil med samme initialer som i Pages. Da kan måleteknikk og begge motornivåene hente de gamle resultatene. Ved import av en Sites-kopi kan brukeren velge den overførte profilen via «Bytt profil». En eksisterende aktiv profil forblir aktiv til brukeren velger en annen.
+
 ## Isolert Google TEST og eventuell sentral produksjon
 
 ## Opprett isolerte miljøer

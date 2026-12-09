@@ -103,7 +103,8 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
           try { await service.teacherSession(teacher); }
           catch (error) {
             if (error instanceof HttpError && error.status === 401) {
-              return response.writeHead(302, { Location: base + 'tilbakemelding.html' }).end();
+              const signIn = base + 'tilbakemelding.html';
+              return response.writeHead(302, { Location: courses.has(name) ? signIn + '?fortsett=' + name : signIn }).end();
             }
             throw error;
           }

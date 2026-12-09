@@ -15,6 +15,7 @@
 - Klargjorde Cloud Run-modus for lærerutprøving med versjonsnummer, oppdateringsdato og kapittel- og oppgavespesifikk faglig tilbakemelding. Elevprofil og progresjon blir i nettleseren. [Driftsveiledning](DRIFT.md#publiser-den-offisielle-nettsiden)
 - La til filbasert eksport og import av eksisterende lokal progresjon uten overføring til server. Testet med fiktive profiler og eldre lagringsnøkler. Avvikling av tidligere nettsider forutsetter verifisert overgang og godkjenning.
 - Den kombinerte kandidaten med PID-lab `3d702da` bestod 146 nettleserkjøringer og 12 mottaks- og servertester. Sammen med den reviderte PID-labben `ccfdbb6` bestod 26 målrettede nettleserkjøringer. Containerkontrollen verifiserte oppstart i lærermodus og stengte elev- og eksportruter.
+- Bevarte kapittellenken gjennom lærerinnlogging og kontrollerte den på desktop og emulert mobil. Prøvde lokal overføring med fiktive profiler fra Pages og Sites versjon 4. [Prosjektstatus](STATUS.md#permanent-publiseringsspor)
 
 ## 2026-12-07 – permanent læreradministrert AutoLab på develop
 

@@ -29,6 +29,10 @@
   const status = document.getElementById('fagmelding-status');
   const field = name => form.elements.namedItem(name);
   const params = new URLSearchParams(location.search);
+  const resume = params.get('fortsett');
+  const courseLink = /^(maaleteknikk|motorvern|frekvens|prosess)\.html$/.test(resume ?? '')
+    ? new URL(resume, location.href) : null;
+  if (courseLink) courseLink.hash = location.hash;
   field('module').value = params.get('modul') ?? '';
   field('chapter').value = (params.get('kapittel') ?? '').slice(0, 8);
   field('task').value = (params.get('oppgave') ?? '').slice(0, 96);
@@ -75,7 +79,8 @@
     void submit(login, async () => {
       try { await call('login', { key: key.value.trim() }); }
       finally { key.value = ''; }
-      showSession(true);
+      if (courseLink) location.replace(courseLink.href);
+      else showSession(true);
     });
   });
   form.addEventListener('submit', event => {

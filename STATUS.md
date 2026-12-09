@@ -8,6 +8,8 @@ Cloud Run-installasjonen og den endelige adressen gjenstår. Arbeidsmiljøet man
 
 PR #2 med interaktiv PID-lab bygger på PR #1. Gjennomgå dem i den rekkefølgen. Arbeidet med pedagogisk pilotkapittel kan fortsette parallelt, med ny kontroll av `learn-quiz.js` før integrasjon dersom begge leveranser endrer oppgavevisningen. [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) · [PR #2](https://github.com/sfunderud-oss/Autolab/pull/2)
 
+Overføringen er øvd lokalt med de publiserte kilderevisjonene og fiktive profiler. Fra Pages `6ab832b` ble testresultatene i måleteknikk og begge motornivåer gjenfunnet i kandidaten. Fra Sites versjon 4 (`2acfb6b`) ble profilen, testresultater fra prosess k5 og frekvens k2 og en lagret MX2-innstilling gjenfunnet. Sites-prøven brukte Cloud Run-kandidaten kombinert med PID-lab `8240e4d`, slik at k5 var tilgjengelig. Eksport på de gamle offentlige adressene og import på den permanente adressen gjenstår til den godkjente overgangen. [Flytting av lokal progresjon](DRIFT.md#flytt-lokal-progresjon)
+
 Stabil elevversjon på `main` er commit `6ab832b91216772938edcd2c44f546be5cff884e`.
 
 - Motor, kabel og vern V0.9.1 har åtte kapitler på to nivåer og gjennomgående industrioppgaver.

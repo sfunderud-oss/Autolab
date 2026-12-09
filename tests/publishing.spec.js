@@ -7,15 +7,14 @@ const publication = { version: '0.12.0', date: '2026-12-08', teachersOnly: true 
 test('Lærerutprøving viser versjon og sender tilbakemelding med kapittel og oppgave', async ({ page }) => {
   const app = await listening(undefined, undefined, undefined, publication);
   try {
-    await page.goto(app.origin + '/Autolab/prosess.html');
-    await expect(page).toHaveURL(/tilbakemelding\.html$/);
+    const base = app.origin + '/Autolab/';
+    const chapterUrl = base + 'prosess.html#kapittel-1';
+    await page.goto(chapterUrl);
+    await expect(page).toHaveURL(base + 'tilbakemelding.html?fortsett=prosess.html#kapittel-1');
     await expect(page.locator('#autolab-release')).toContainText('AutoLab 0.12.0 · Oppdatert 08.12.2026');
     await page.getByLabel('Tilgangskode for lærere').fill(teacherKey);
     await page.getByRole('button', { name: 'Logg inn', exact: true }).click();
-    await expect(page.getByRole('link', { name: 'Åpne fagmodulene' })).toBeVisible();
-
-    const base = app.origin + '/Autolab/';
-    await page.goto(base + 'prosess.html#kapittel-1');
+    await expect(page).toHaveURL(chapterUrl);
     await page.getByRole('button', { name: 'Øv', exact: true }).click();
     const questionId = await page.locator('#prompt').getAttribute('data-question-id');
     expect(questionId).toBeTruthy();
