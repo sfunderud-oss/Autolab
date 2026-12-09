@@ -1,5 +1,11 @@
 # Endringslogg
 
+## 2026-12-09 – Systemer, standarder og protokoller på faggren
+
+- La til ni VG2-kapitler fra lærebokas kapittel 18, med selvstendige forklaringer, henvisning til trykte sider og en virtuell tappelinje som gjennomgående industrioppdrag.
+- La til 54 øvingsoppgaver, 135 mestringsspørsmål og ni interaktive kapitler. Prøver dekker kabling, IPv4, Modbus TCP og RTU, registertolking, protokollvalg, dataflyt, alarm og idriftsettelse.
+- Knyttet modulen til AutoLabs navigasjon, elevprofil og lokale progresjon. Verifiserte at progresjon kan flyttes, og at lærerkommentarer kan kobles til oppgave og programversjon. [Faglig kartlegging og overlevering](SYSTEMER.md)
+
 ## 2026-12-08 – verifisering av permanent TEST-oppsett
 
 - La til en kontrollkommando for lærerens egne TEST-tjeneste. Den sjekker riktig ark, tre hendelsestyper, engangskode, elevrolle, duplikater og sperring før verifisering av arkeksport.

@@ -58,6 +58,7 @@ test('Flytting mellom nettadresser bevarer pilotdata, profil og eldre progresjon
       'autolab.measure.v02.QX': JSON.stringify(Array.from({ length: 8 }, () => ({ last: 70, best: 70, tests: 1 }))),
       'autolab.motor.basic.v03.profil.a0023945-f71a-4c85-8b0c-277dfd9247ea': JSON.stringify(Array.from({ length: 8 }, () => ({ last: 85, best: 85, tests: 1 }))),
       'autolab.prosess.v02.profil.a0023945-f71a-4c85-8b0c-277dfd9247ea': '{"4":{"last":80,"best":80,"tests":1}}',
+      'autolab.systemer.v01.profil.a0023945-f71a-4c85-8b0c-277dfd9247ea': '{"5":{"last":90,"best":90,"tests":1}}',
     };
     await page.goto(pageAt(first, 'progresjon.html'));
     await page.evaluate(data => {

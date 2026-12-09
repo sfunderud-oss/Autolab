@@ -8,7 +8,7 @@ const { exact } = require('./schema');
 
 const base = '/Autolab/';
 const api = base + 'api/';
-const courses = new Set(['maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html']);
+const courses = new Set(['maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html', 'systemer.html']);
 const publicationFiles = new Set(['tilbakemelding.html', 'publisering.js', 'progresjon.html', 'progresjon.js']);
 const reviewRoutes = new Set(['teacher/session', 'teacher/login', 'teacher/logout', 'teacher/feedback']);
 const files = new Set([
@@ -16,6 +16,7 @@ const files = new Set([
   'learn.css', 'feedback.css', 'learn-ui.js', 'learn-questions.js', 'learn-quiz.js', 'learn-store.js', 'learn-lesson.js',
   'profile.js', 'profile.css', 'telemetry.js', 'frekvens.css', 'frekvens.js', 'frekvens-data.js', 'frekvens-modell.js',
   'mx2-panel.js', 'drive-extra.js', 'drive-lab.js', 'prosess-data.js', 'prosess-modell.js', 'laerer.html', 'laerer.js', 'laerer.css',
+  'systemer.html', 'systemer.css', 'systemer.js', 'systemer-data.js', 'systemer-bank.js', 'systemer-modell.js',
 ]);
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 

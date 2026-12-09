@@ -6,7 +6,7 @@ Cloud Run er valgt som eneste offisielle publiseringsplattform. Kandidaten har e
 
 Prosjekteier har bekreftet tilgang fra Cloud Shell til `autolab-517021`, aktiv fakturering, budsjettvarsling på 50 NOK og aktivt Cloud Run API. Ifølge kontrollen fantes ingen tjenester i `europe-west3` og ingen Firestore-database. Cloud Shell-installasjonen er klargjort som ett skript i PR #3. En privat revisjon og føderert utrulling må bekreftes i den faktiske skyen. De to eksisterende elevadressene brukes fram til prosjekteier godkjenner den verifiserte overgangen. [Cloud Shell-oppsett](DRIFT.md#installer-privat-fra-cloud-shell)
 
-Faginnhold utvikler også kapittel 18, «Systemer, standarder og protokoller», i eget fagspor. Utgivelsesgrenen mottar godkjente moduler etter integrasjon i `develop`. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse)
+Fagmodulen «Systemer, standarder og protokoller» er klar til pedagogisk gjennomgang på egen gren. Utgivelsesgrenen mottar godkjente moduler etter integrasjon i `develop`. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse)
 
 PR #2 med interaktiv PID-lab bygger på PR #1. Gjennomgå dem i den rekkefølgen. Arbeidet med pedagogisk pilotkapittel kan fortsette parallelt, med ny kontroll av `learn-quiz.js` før integrasjon dersom begge leveranser endrer oppgavevisningen. [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) · [PR #2](https://github.com/sfunderud-oss/Autolab/pull/2)
 
@@ -18,6 +18,15 @@ Stabil elevversjon på `main` er commit `6ab832b91216772938edcd2c44f546be5cff884
 - Måleteknikk V0.3.1 har åtte kapitler med én simulator per kapittel.
 - Lokal progresjon bruker de eksisterende, separate lagringsnøklene for måleteknikk og begge motornivåer.
 - Elevversjonen ligger på [GitHub Pages](https://sfunderud-oss.github.io/Autolab/).
+
+## Systemer, standarder og protokoller til gjennomgang
+
+- Ni kapitler følger en virtuell tappelinje fra signal, nett og register til dataflyt, alarm og idriftsettelse. Hvert kapittel har bokhenvisninger, læringsmål, utforsking, arbeidsoppdrag og de tre visningene Lær, Øv og Mestringstest.
+- Oppgavebanken har 54 øvingsoppgaver og 135 mestringsspørsmål. Hver test trekker ti fra fem faggrupper. Alle testresultater lagres lokalt per profil. Eksport og import inkluderer modulens progresjon, og lærerkommentarer bærer versjon, modul, kapittel og oppgave-ID.
+- Nettlesersuiten bestod med 144 tester. De 12 server- og mottakstestene bestod. Modbus-tabeller og øvingsvisning er kontrollert visuelt på desktop og i mobilvisning ned til 320 CSS-piksler.
+- Gjenværende fagkontroll gjelder direkte kontroll av Udirs ordlyd og produkt- og installasjonsdata for skolebenken. Dagens sjekk inkluderer WAGOs produsentdokumentasjon og en åpen tredjepartsdriver for MX2. Før verkstedbruk må korrekt produktmanual og installert konfigurasjon kontrolleres.
+
+[Faglig kartlegging, verifisering og overlevering](SYSTEMER.md) · [Kompetansematrise](KOMPETANSEMATRISE.md)
 
 ## Publisering og utviklingsarbeid per 8. desember 2026
 
