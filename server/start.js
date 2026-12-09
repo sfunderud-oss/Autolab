@@ -18,19 +18,37 @@ async function start(env) {
   const teacherHash = env.AUTOLAB_TEACHER_HASH;
   const scheduler = env.AUTOLAB_SCHEDULER_EMAIL;
   const reporter = env.AUTOLAB_SHEETS_EMAIL;
+  const local = environment === 'LOCAL';
   const serviceAccount = /^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/;
   if (!/^https:\/\/[A-Za-z0-9.-]+$/.test(origin ?? '')
-    || !['TEST', 'PROD'].includes(environment)
+    || !['TEST', 'PROD', 'LOCAL'].includes(environment)
     || (environment === 'PROD' && env.AUTOLAB_RELEASE !== 'approved')
-    || !/^[A-Za-z0-9_-]{25,100}$/.test(spreadsheetId ?? '')
     || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId ?? '')
     || !validTeacherHash(teacherHash)
-    || !serviceAccount.test(scheduler ?? '') || !serviceAccount.test(reporter ?? '') || scheduler === reporter
     || (env.AUTOLAB_DATABASE_ID && !/^[a-z0-9-]{4,63}$/.test(env.AUTOLAB_DATABASE_ID))
     || env.FIRESTORE_EMULATOR_HOST || env.GOOGLE_APPLICATION_CREDENTIALS) {
     throw new Error('Sjekk driftskonfigurasjonen i DRIFT.md.');
   }
+  const version = env.AUTOLAB_VERSION;
+  const date = env.AUTOLAB_UPDATED;
+  const audience = env.AUTOLAB_AUDIENCE;
+  if (local ? (!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')
+      || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date
+      || !['teachers', 'all'].includes(audience) || spreadsheetId || scheduler || reporter)
+    : (!/^[A-Za-z0-9_-]{25,100}$/.test(spreadsheetId ?? '')
+      || !serviceAccount.test(scheduler ?? '') || !serviceAccount.test(reporter ?? '') || scheduler === reporter)) {
+    throw new Error('Sjekk konfigurasjonen for valgt driftsmodus i DRIFT.md.');
+  }
   const store = documentStore(new Firestore({ projectId, ...(env.AUTOLAB_DATABASE_ID && { databaseId: env.AUTOLAB_DATABASE_ID }) }));
+  const service = createService({ store, environment, teacherHash });
+  function listen(app) {
+    createServer({ requestTimeout: 30000, headersTimeout: 15000 }, app)
+      .listen(Number(env.PORT ?? 8080), '0.0.0.0');
+  }
+  if (local) {
+    listen(createApp({ service, origin, environment, publication: { version, date, teachersOnly: audience === 'teachers' } }));
+    return;
+  }
   await store.run(async tx => {
     const marker = await tx.get('exporter', 'deployment');
     if (marker && (marker.environment !== environment || marker.spreadsheetId !== spreadsheetId)) {
@@ -55,12 +73,9 @@ async function start(env) {
       return account.email_verified === true && account.email === scheduler;
     } catch { return false; }
   };
-  const service = createService({ store, environment, teacherHash });
   const exporter = createExporter({ store, report: sheetsReport({ client, spreadsheetId }), spreadsheetId });
-  const app = createApp({ service, exporter, authorizeExport, origin, environment,
-    sheetUrl: 'https://docs.google.com/spreadsheets/d/' + spreadsheetId + '/edit' });
-  createServer({ requestTimeout: 30000, headersTimeout: 15000 }, app)
-    .listen(Number(env.PORT ?? 8080), '0.0.0.0');
+  listen(createApp({ service, exporter, authorizeExport, origin, environment,
+    sheetUrl: 'https://docs.google.com/spreadsheets/d/' + spreadsheetId + '/edit' }));
 }
 
 start(process.env).catch(() => {

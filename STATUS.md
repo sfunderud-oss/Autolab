@@ -1,4 +1,12 @@
-# Status – 2026-12-08
+# Status – 2026-12-09
+
+## Permanent publiseringsspor
+
+Cloud Run er valgt som eneste offisielle publiseringsplattform. Kandidaten har en lokal modus for lærerutprøving, versjonsnummer og oppdateringsdato, faglig tilbakemelding og filbasert flytting av lokal progresjon. Tilbakemeldinger kobles til programversjon, modul, kapittel og oppgave-ID når oppgaven vises. Lærerutprøving bruker en egen tilgangskode, og elevinnsamling, klasser og Sheets-eksport er avstengt i denne modusen.
+
+Cloud Run-installasjonen og den endelige adressen gjenstår. Arbeidsmiljøet mangler en Google Cloud-identitet for prosjektet. De to eksisterende adressene er i drift fram til den permanente nettsiden og progresjonsoverføringen er verifisert, og prosjekteier har godkjent overgangen. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse) · [Driftsveiledning](DRIFT.md#publiser-den-offisielle-nettsiden)
+
+PR #2 med interaktiv PID-lab bygger på PR #1. Gjennomgå dem i den rekkefølgen. Arbeidet med pedagogisk pilotkapittel kan fortsette parallelt, med ny kontroll av `learn-quiz.js` før integrasjon dersom begge leveranser endrer oppgavevisningen. [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) · [PR #2](https://github.com/sfunderud-oss/Autolab/pull/2)
 
 Stabil elevversjon på `main` er commit `6ab832b91216772938edcd2c44f546be5cff884e`.
 

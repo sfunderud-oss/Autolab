@@ -10,6 +10,12 @@
 - Oppdaterte [prosjektplanen](ROADMAP.md) med ansvarsområder, avhengigheter og godkjenningsløp. Kartla de to offentlige elevversjonene, den åpne prosess-PR-en og gjenstående Cloud TEST i [prosjektstatusen](STATUS.md).
 - Kontrollerte at dokumentasjonen kunne kombineres med PR #1 uten Git-konflikt. Den kombinerte revisjonen bestod 140 nettleserkjøringer på desktop og emulert mobil, samt 12 mottaks- og servertester med fiktive data.
 
+### Oppfølging 2026-12-09 – kandidat for permanent publisering
+
+- Klargjorde Cloud Run-modus for lærerutprøving med versjonsnummer, oppdateringsdato og kapittel- og oppgavespesifikk faglig tilbakemelding. Elevprofil og progresjon blir i nettleseren. [Driftsveiledning](DRIFT.md#publiser-den-offisielle-nettsiden)
+- La til filbasert eksport og import av eksisterende lokal progresjon uten overføring til server. Testet med fiktive profiler og eldre lagringsnøkler. Avvikling av tidligere nettsider forutsetter verifisert overgang og godkjenning.
+- Den kombinerte kandidaten med PID-lab `3d702da` bestod 146 nettleserkjøringer og 12 mottaks- og servertester. Sammen med den reviderte PID-labben `ccfdbb6` bestod 26 målrettede nettleserkjøringer. Containerkontrollen verifiserte oppstart i lærermodus og stengte elev- og eksportruter.
+
 ## 2026-12-07 – permanent læreradministrert AutoLab på develop
 
 - La til lærerinnlogging, klasser, personlige elevkoder, gjenopptakbar elevøkt, sperring og sletting.

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Flytt lokal progresjon – AutoLab</title>
+  <style>
+    body { margin: 0; background: #edf2f7; color: #182b3e; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 42rem; margin: 1rem auto; padding: 1.25rem; background: #fff; border-radius: .75rem; }
+    button, input { font: inherit; max-width: 100%; }
+    label { display: block; margin-block: .75rem .25rem; }
+  </style>
+  <script src="./progresjon.js" defer></script>
+</head>
+<body>
+  <main>
+    <p><a href="./">Til AutoLab</a></p>
+    <h1>Flytt lokal progresjon</h1>
+    <p>Last ned en kopi på nettadressen og i nettleseren der du har øvd. Åpne kopien på den nye nettadressen før du oppretter profil eller fortsetter å øve der.</p>
+    <p>Filen kan inneholde lokale profiler og resultater fra denne nettleseren. Oppbevar den privat. Importen foregår i nettleseren.</p>
+    <button id="last-ned">Last ned lokal kopi</button>
+    <form id="import">
+      <label for="kopi">Lokal AutoLab-kopi</label>
+      <input id="kopi" type="file" accept=".json,application/json" required>
+      <button>Importer progresjon</button>
+    </form>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>

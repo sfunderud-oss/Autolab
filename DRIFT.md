@@ -2,6 +2,31 @@
 
 Denne veiledningen bruker én skolegodkjent Google Cloud-konto som læreren eller den utpekte driftsansvarlige administrerer. Læreren kan gjøre engangsoppsettet i Google Cloud Console eller Cloud Shell. Den løpende driften krever bare nettleser og skytjenesten.
 
+## Publiser den offisielle nettsiden
+
+1. Velg én permanent HTTPS-adresse og registrer den som `AUTOLAB_ORIGIN` uten sti eller avsluttende skråstrek. Opprett én Cloud Run-tjeneste med en egen kjøretidskonto som kan bruke Firestore og lese lærerutprøvingens hemmelighet. Bruk en egen kode for lærerutprøving, som gir tilgang til fagmodulene og tilbakemelding. Eieren deler koden direkte med lærerkollegaer. Løsningen viser mottatte faglige kommentarer i Firestore-samlingen `feedback` for den autoriserte driftsansvarlige. Bruk denne samlingen til å følge opp innspill med kapittel, oppgave og versjon. Kopier kun faglige opplysninger til offentlige GitHub-oppgaver.
+2. Bygg et bilde fra den valgte GitHub-commiten etter grønn GitHub Actions-kjøring. Lagre det i Artifact Registry, og deploy med bildenavn og digest. Sett `AUTOLAB_ENV=LOCAL`, `AUTOLAB_AUDIENCE=teachers`, `AUTOLAB_VERSION` som for eksempel `0.12.0`, og `AUTOLAB_UPDATED` med publiseringsdatoen i `ÅÅÅÅ-MM-DD`. Sett `AUTOLAB_PROJECT_ID` og referansen til lærerhashen. Cloud Run bruker `PORT`. Oppstart i `LOCAL` avviser Sheets-innstillinger. Bruk lokal modus uten planlagt eksportjobb eller sentrale elevkoder i lærerrevisjonen.
+3. Ved første installasjon, krev Google Cloud IAM-tilgang til tjenesten for den innledende kontrollen. Ved oppdateringer, deploy den nye revisjonen med `--no-traffic`. Verifiser revisjonen med autentisert tilgang og syntetiske profiler før den får trafikk. Prøv versjonsvisning, innlogging med lærerkode, lokal progresjon, publisert kapittellenke og en faglig kommentar. Kontroller at elev- og eksportendepunktene gir 404. Prøv samme innhold på fysisk mobil. Prosjekteier godkjenner hvilken revisjon som kan åpnes for de inviterte lærerne.
+4. Registrer commit, bilde-digest, versjonsnummer, dato og forrige revisjon i [endringsloggen](CHANGELOG.md). Flytt trafikken på samme Cloud Run-tjeneste. Ved feil flyttes trafikken tilbake til den forrige revisjonen. Behold Firestore, nettadresse og lagringsformat. Etter lærerutprøvingen kan `AUTOLAB_AUDIENCE=all` åpne moduler for elever med samme nettadresse og elevinnsamlingen fortsatt avslått.
+
+Eksempel på trafikkbytte etter godkjenning. Bruk forrige fungerende revisjon i samme kommando for å rulle tilbake. Oppgi verifisert prosjekt, region, tjeneste og revisjonsnavn.
+
+```sh
+gcloud run services update-traffic "$AUTOLAB_SERVICE" \
+  --project "$AUTOLAB_PROJECT" --region "$AUTOLAB_REGION" \
+  --to-revisions "$AUTOLAB_REVISION=100"
+```
+
+Ved overgang fra `LOCAL` til sentral modus må driftsansvarlig først bekrefte elevdataflyten i isolert TEST, godkjenningene, videreføring av tilbakemeldingsfunksjonen og lese-/skrivekompatibiliteten ved tilbakeføring. Unngå å gjenbruke lærerutprøvingens delte tilgangskode som administratorkode for elevdata.
+
+## Flytt lokal progresjon
+
+`progresjon.html` og `progresjon.js` fungerer sammen på en statisk versjon og kan leveres som et lite tillegg på den nøyaktige origin der dataene ligger. Klargjør dette på GitHub Pages og Sites som del av den godkjente overgangen. Kontroller først med fiktive data fra begge kildene at eldre måle- og motorresultater, profiler, nyere kapittelresultater og fri MX2-øving blir med. En annen nettadresse kan ikke lese disse dataene direkte.
+
+Brukeren laster ned sin lokale kopi på gammel adresse og importerer den på Cloud Run via «Flytt lokal progresjon». Kopien inneholder bare støttede profiler, progresjon og MX2-innstillinger. Importen sender ingen filer eller data over nett. Den gjentar en identisk import uten duplikater og stanser før overskriving hvis en progresjonsnøkkel har motstridende verdier. Ved konflikt beholdes kopiene og saken avklares før den gamle adressen avvikles. Vis progresjonen i fagmodulen og bekreft at den fortsatt vises etter revisjonsbytte på samme origin. Kopier fra delt utstyr kan inneholde flere lokale profiler og må oppbevares privat.
+
+## Isolert Google TEST og eventuell sentral produksjon
+
 ## Opprett isolerte miljøer
 
 1. Opprett et separat prosjekt med aktiv fakturering for TEST og et annet for eventuell PROD. Velg en europeisk region som skolen har godkjent. Opprett en Firestore Native-database i hvert prosjekt. Opprett først TEST.
