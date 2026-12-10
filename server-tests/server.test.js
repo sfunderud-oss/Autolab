@@ -3,7 +3,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { fixture, listening, event, teacherKey } = require('./fixture');
+const { fixture, listening, memoryStore, event, teacherKey, feedbackKey } = require('./fixture');
+const { createService } = require('../server/service');
+const { teacherHash } = require('../server/credentials');
 const { sheetsReport } = require('../server/report');
 const { SCHEMA, day } = require('../server/schema');
 const { verifyCloud } = require('./cloud');
@@ -17,6 +19,108 @@ async function accounts(service) {
 
 const signIn = (service, code, klasse = 'TEST-2AUTB', initialer = 'QX') => service.studentLogin({ initialer, klasse, code });
 const isStatus = status => ({ status });
+
+test('Produksjonspiloten godtar bare 2AUTB, og pause avviser også eksisterende elevøkter', async () => {
+  const store = memoryStore(), adminHash = teacherHash(teacherKey), hash = teacherHash(feedbackKey);
+  const config = { store, environment: 'PROD', pilotClass: '2AUTB', teacherHash: hash, adminHash };
+  const active = createService(config);
+  const { token: admin } = await active.teacherLogin({ key: teacherKey });
+  await assert.rejects(active.createClass(admin, { klasse: '2AUTA' }), isStatus(403));
+  await active.createClass(admin, { klasse: '2AUTB' });
+  const { code } = await active.issueCode(admin, '2AUTB');
+  await assert.rejects(signIn(active, code, '2AUTA'), isStatus(400));
+  const { auth, profile } = await active.studentLogin({ invite: code, initialer: 'QX', pin: 'syntetisk-pilotkode' });
+  const paused = createService({ ...config, enrollmentOpen: false });
+  const body = { profile: profile.id, events: [event(Date.now())] };
+  await assert.rejects(paused.receive(auth.token, body), isStatus(403));
+  await assert.rejects(paused.issueCode(admin, '2AUTB'), isStatus(403));
+  assert.equal((await active.receive(auth.token, body)).accepted.length, 1);
+  assert.equal((await paused.statistics(admin, '2AUTB', new URLSearchParams())).average, 2 / 3);
+});
+
+test('Personlig elevkode kan erstattes av klassens lærer uten tap av historikk', async () => {
+  const { service, store, now } = fixture({ personalLogin: true });
+  const admin = await accounts(service);
+  const membership = await service.addStaff(admin, { label: 'Annen klasse', classes: ['TEST-2AUTA'] });
+  const other = (await service.teacherLogin({ key: membership.code })).token;
+  const { id, code } = await service.issueCode(admin, 'TEST-2AUTB');
+  const body = { invite: code, initialer: 'QX', pin: 'første-syntetiske-kode' };
+  const first = await service.studentLogin(body);
+  await assert.rejects(service.studentLogin(body), isStatus(401));
+  assert.notEqual((await store.get('students', id)).pinHash, body.pin);
+  assert.equal((await service.studentLogin({ id, pin: body.pin })).profile.id, id);
+  await service.receive(first.auth.token, { profile: id, events: [event(now())] });
+  await assert.rejects(service.issueCode(other, 'TEST-2AUTB', id), isStatus(403));
+  const reset = await service.issueCode(admin, 'TEST-2AUTB', id);
+  await assert.rejects(service.studentSession(first.auth.token), isStatus(401));
+  await assert.rejects(service.studentLogin({ id, pin: body.pin }), isStatus(401));
+  const second = await service.studentLogin({ ...body, invite: reset.code, pin: 'andre-syntetiske-kode' });
+  assert.equal(second.profile.id, id);
+  assert.equal(second.profile.progress.tests, 1);
+  assert.equal(Object.hasOwn(second.profile, 'pinHash'), false);
+  assert.equal(Object.hasOwn((await service.students(admin, 'TEST-2AUTB'))[0], 'pinHash'), false);
+});
+
+test('Felles lærerøkt avgrenser klasser, statistikk, tilbakemeldinger og Sheets', async () => {
+  const { service, now, exporter, report } = fixture();
+  const admin = await accounts(service);
+  const guest = (await service.teacherLogin({ key: feedbackKey })).token;
+  const grant = await service.addStaff(admin, { label: 'Syntetisk lærer', classes: ['TEST-2AUTB'] });
+  const teacher = (await service.teacherLogin({ key: grant.code })).token;
+  const first = await signIn(service, (await service.issueCode(teacher, 'TEST-2AUTB')).code);
+  const second = await signIn(service, (await service.issueCode(teacher, 'TEST-2AUTB')).code, 'TEST-2AUTB', 'ZX');
+  const other = await signIn(service, (await service.issueCode(admin, 'TEST-2AUTA')).code, 'TEST-2AUTA');
+  assert.equal((await service.teacherSession(guest)).role, 'feedback');
+  assert.equal((await service.teacherSession(teacher)).role, 'teacher');
+  assert.deepEqual(await service.classes(teacher), [{ name: 'TEST-2AUTB' }]);
+  assert.deepEqual(await service.classes(guest), []);
+  await assert.rejects(service.createClass(teacher, { klasse: 'TEST-C' }), isStatus(403));
+  await assert.rejects(service.students(teacher, 'TEST-2AUTA'), isStatus(403));
+  await assert.rejects(service.issueCode(teacher, 'TEST-2AUTA'), isStatus(403));
+  await assert.rejects(service.changeStudent(teacher, other.profile.id, 'block'), isStatus(404));
+  await assert.rejects(service.changeStudent(teacher, first.profile.id, 'delete'), isStatus(403));
+  await assert.rejects(service.reportStatus(teacher), isStatus(403));
+  await assert.rejects(service.staff(teacher), isStatus(403));
+  await assert.rejects(service.statistics(guest, 'TEST-2AUTB', new URLSearchParams()), isStatus(403));
+  await assert.rejects(service.statistics(teacher, 'TEST-2AUTA', new URLSearchParams()), isStatus(403));
+  await assert.rejects(service.statistics(teacher, 'TEST-2AUTB', new URLSearchParams({ student: other.profile.id })), isStatus(404));
+  await assert.rejects(service.statistics(teacher, 'TEST-2AUTB', new URLSearchParams('from=2026-02-30')), isStatus(400));
+
+  const feedback = { id: randomUUID(), module: 'systemer', chapter: 'k9', task: '', version: '0.12.0', message: 'Syntetisk fagmerknad.' };
+  await service.reportFeedback(teacher, feedback);
+  await service.reportFeedback(guest, { ...feedback, id: randomUUID() });
+  assert.equal((await service.feedbackItems(teacher)).length, 1);
+  assert.equal((await service.feedbackItems(admin)).length, 2);
+  await assert.rejects(service.feedbackItems(guest), isStatus(403));
+
+  const test = (time, correct) => event(time, { modul_id: 'systemer', kapittel_id: 'k9', riktige: correct, antall: 4 });
+  const error = { table: 'Feilanalyse', data: { ...event(now()).data } };
+  delete error.data.nivaa;
+  delete error.data.riktige;
+  delete error.data.antall;
+  Object.assign(error.data, { modul_id: 'systemer', kapittel_id: 'k9', oppgave_id: 'systemer:9:oving:1', begrep_id: 'topologi', riktig: 0 });
+  const batch = [test(now() - day, 0), test(now(), 4), error];
+  for (const [student, events] of [[first, batch], [second, [test(now(), 2)]], [other, [test(now(), 0)]]]) {
+    const result = await service.receive(student.auth.token, { profile: student.profile.id, events });
+    assert.equal(result.accepted.length, events.length);
+  }
+  const stats = await service.statistics(teacher, 'TEST-2AUTB', new URLSearchParams({ module: 'systemer' }));
+  assert.equal(stats.tests, 3);
+  assert.equal(stats.average, 0.75);
+  assert.equal(stats.chapters[0].chapter, 'k9');
+  assert.equal(stats.chapters[0].average, 0.75);
+  assert.equal(stats.errors[0].incorrect, 1);
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Oslo',
+    year: 'numeric', month: '2-digit', day: '2-digit' }).format(now());
+  const pupil = await service.statistics(teacher, 'TEST-2AUTB',
+    new URLSearchParams({ from: today, student: first.profile.id }));
+  assert.deepEqual(pupil.history.map(row => row.score), [1]);
+  await exporter.run();
+  assert.equal(report.rows.size, 5);
+  await service.revokeStaff(admin, grant.id);
+  await assert.rejects(service.teacherSession(teacher), isStatus(401));
+  await assert.rejects(service.teacherLogin({ key: grant.code }), isStatus(401));
+});
 
 test('engangskode, klasse, egen innlogging, sperring og reaktivering', async () => {
   const { service, advance } = fixture();
@@ -127,12 +231,12 @@ test('Sheets-adapter bruker RAW, sjekker overskrifter og nekter å overskrive an
   await assert.rejects(report.inspect(false), /overskrifter/);
 });
 
-test('HTTP beskytter klassesider, lærer-API, POST-opphav og eksport', async () => {
+test('HTTP åpner fagmodulene og beskytter lærer-API, POST-opphav og eksport', async () => {
   const backend = await listening();
   const base = backend.origin + '/Autolab/';
   const request = (path, options = {}) => fetch(base + path, { redirect: 'manual', ...options });
   try {
-    assert.equal((await request('frekvens.html')).status, 302);
+    assert.equal((await request('frekvens.html')).status, 200);
     assert.equal((await request('api/teacher/classes')).status, 401);
     const body = JSON.stringify({ key: teacherKey });
     const headers = { Origin: backend.origin, 'Content-Type': 'application/json' };

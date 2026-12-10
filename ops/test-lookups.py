@@ -21,14 +21,18 @@ tool = Path(sys.argv[0]).name
 args = [a for a in sys.argv[1:] if a != '--quiet' and not a.startswith('--project=')]
 mode = os.environ.get('AUTOLAB_TEST_MODE', '')
 launch = mode.startswith('launch_')
+central = mode.startswith('central_')
 origin = 'https://autolab-804438723447.europe-west3.run.app'
+test_project = 'autolab-synthetic-001'
+test_origin = 'https://autolab-test-123456789.europe-west3.run.app'
 sha = 'a' * 40
 with open(os.environ['AUTOLAB_TEST_CALLS'], 'a') as calls:
     calls.write(json.dumps([tool, *args]) + '\n')
 
 if tool == 'gcloud':
     if args[:2] == ['projects', 'describe']:
-        print(json.dumps({'projectId': 'autolab-517021', 'projectNumber': '123456789', 'lifecycleState': 'ACTIVE'}))
+        print(json.dumps({'projectId': test_project if central else 'autolab-517021',
+                          'projectNumber': '123456789', 'lifecycleState': 'ACTIVE'}))
     elif args[:2] == ['services', 'list']:
         print('run.googleapis.com')
     elif 'list' in args:
@@ -38,15 +42,23 @@ if tool == 'gcloud':
             sys.exit(1)
         print(os.environ.get('AUTOLAB_TEST_INVENTORY', '[]'))
     elif args[:3] == ['run', 'services', 'describe']:
-        if not launch:
+        if not (launch or central):
             sys.exit('ERROR: (gcloud.run.services.describe) Cannot find service [autolab]')
         print(json.dumps({'metadata': {'labels': {'managed-by': 'autolab'}},
-                          'status': {'traffic': [{'percent': 100, 'revisionName': 'autolab-gh-123-1'}]}}))
+                          'status': {'url': test_origin if central else origin,
+                                     'traffic': [{'percent': 100, 'revisionName': 'autolab-gh-123-1'}]}}))
     elif args[:3] == ['run', 'services', 'get-iam-policy']:
         if mode == 'iam_denied':
             sys.exit('ERROR: (gcloud.run.services.get-iam-policy) PERMISSION_DENIED: Permission run.services.getIamPolicy denied')
-        policy = {'bindings': [{'members': ['allUsers'], 'role': 'roles/run.invoker'}]} if launch else {}
+        policy = {'bindings': [{'members': ['allUsers'], 'role': 'roles/run.invoker'}]} if launch or mode == 'central_public' else {}
         print(os.environ.get('AUTOLAB_TEST_IAM', json.dumps(policy)))
+    elif args[:3] == ['run', 'revisions', 'describe'] and central:
+        env = [{'name': key, 'value': value} for key, value in {
+            'AUTOLAB_ENV': 'PROD' if mode == 'central_prod' else 'TEST',
+            'AUTOLAB_PROJECT_ID': test_project, 'AUTOLAB_ORIGIN': test_origin,
+            'AUTOLAB_SHEET_ID': 'S' * 40,
+        }.items()]
+        print(json.dumps({'spec': {'containers': [{'env': env}]}}))
     elif args[:3] == ['run', 'revisions', 'describe'] and launch:
         env = [{'name': key, 'value': value} for key, value in {
             'AUTOLAB_ENV': 'LOCAL', 'AUTOLAB_AUDIENCE': 'all', 'AUTOLAB_VERSION': '0.12.30',
@@ -55,6 +67,9 @@ if tool == 'gcloud':
         }.items()]
         env.append({'name': 'AUTOLAB_TEACHER_HASH',
                     'valueFrom': {'secretKeyRef': {'name': 'autolab-teacher-hash', 'key': '1'}}})
+        if mode == 'launch_admin':
+            env.append({'name': 'AUTOLAB_ADMIN_HASH',
+                        'valueFrom': {'secretKeyRef': {'name': 'autolab-admin-hash', 'key': '1'}}})
         print(json.dumps({'spec': {'serviceAccountName': 'autolab-runtime@autolab-517021.iam.gserviceaccount.com',
                                   'containers': [{'env': env}]}}))
     else:
@@ -96,7 +111,7 @@ elif tool == 'curl' and launch:
         print('<footer>AutoLab 0.12.30 · Oppdatert <time>10.12.2026</time></footer>')
     elif route == 'api/teacher/session':
         print('401')
-    elif route == 'laerer.html' or route.startswith('api/'):
+    elif route.startswith('api/'):
         print('404')
     else:
         print('200')
@@ -112,6 +127,8 @@ RESOURCES = (
     ('iam service-accounts', '.email', 'autolab-runtime@autolab-517021.iam.gserviceaccount.com',
      {'email': 'autolab-runtime@autolab-517021.iam.gserviceaccount.com'}),
     ('secrets', '.name | split("/") | last', 'autolab-teacher-hash', {'name': 'projects/123456789/secrets/autolab-teacher-hash'}),
+    ('scheduler jobs', '.name | split("/") | last', 'autolab-pilot-export',
+     {'name': 'projects/autolab-517021/locations/europe-west3/jobs/autolab-pilot-export'}),
     ('iam workload-identity-pools', '.name', 'projects/123456789/locations/global/workloadIdentityPools/autolab-github',
      {'name': 'projects/123456789/locations/global/workloadIdentityPools/autolab-github'}),
 )
@@ -245,6 +262,33 @@ class InstallerLookups(unittest.TestCase):
         self.assertTrue(any(args[0] == 'curl' and args[-1].endswith('/systemer.html') for args in calls))
         self.assertFalse(any('add-iam-policy-binding' in args for args in calls))
 
+    def test_administrator_code_setup_preserves_existing_active_secret(self):
+        result = self.execute(['bash', 'ops/admin-key.sh'], AUTOLAB_TEST_MODE='launch_admin')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Administratorhemmeligheten er allerede koblet', result.stdout)
+        calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
+        self.assertFalse(any(args[:2] == ['gcloud', 'secrets'] or args[1:3] == ['run', 'deploy'] for args in calls))
+
+    def test_cloud_pilot_rejects_production_before_contacting_google(self):
+        result = self.execute(['bash', 'ops/test-central.sh', 'autolab-517021', 'S' * 40])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Produksjonsprosjektet er sperret', result.stderr)
+        self.assertFalse(self.calls.exists())
+
+    def test_cloud_pilot_rejects_wrong_mode_sheet_and_public_access_before_login(self):
+        for mode, sheet, message in (
+            ('central_prod', 'S' * 40, 'peker ikke til'),
+            ('central_wrong_sheet', 'X' * 40, 'peker ikke til'),
+            ('central_public', 'S' * 40, 'offentlig eller generell Google-tilgang'),
+        ):
+            with self.subTest(mode=mode):
+                result = self.execute(['bash', 'ops/test-central.sh', 'autolab-synthetic-001', sheet],
+                                      AUTOLAB_TEST_MODE=mode)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+        calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
+        self.assertFalse(any(args[0] == 'curl' or args[1:3] == ['auth', 'print-identity-token'] for args in calls))
+
     def test_opening_requires_deployed_sha_and_a_cloud_job_that_ran(self):
         for mode, message in (('launch_stale', 'ikke aktiv på Cloud Run'), ('launch_skipped', 'må være fullført')):
             with self.subTest(mode=mode):
@@ -253,6 +297,110 @@ class InstallerLookups(unittest.TestCase):
                 self.assertIn(message, result.stderr)
         calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
         self.assertFalse(any(args[0] == 'curl' or 'add-iam-policy-binding' in args for args in calls))
+
+    def test_activation_rejects_a_shared_test_and_production_sheet_before_contacting_cloud(self):
+        result = self.execute(['bash', 'ops/start-pilot.sh', 'P' * 40, 'P' * 40])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('separat syntetisk kontrollark', result.stderr)
+        self.assertFalse(self.calls.exists())
+
+    def test_export_wait_survives_delayed_dispatch_and_requires_fresh_matching_revision(self):
+        check = r'''
+          source ops/cloud-common.sh
+          response=$(mktemp)
+          trap 'rm -f -- "$response"' EXIT
+          cloud() { printf 'syntetisk-token\n'; }
+          sleep() { elapsed=$((elapsed + $1)); SECONDS=$elapsed; }
+          curl() {
+            while [[ $1 != -o ]]; do shift; done
+            local revision=previous timestamp=2000
+            if (( elapsed < 140 )); then printf 404; return; fi
+            if (( elapsed >= 200 )); then revision=expected; timestamp=999; fi
+            if (( elapsed >= 320 )) && [[ $mode != timeout ]]; then timestamp=2000; fi
+            printf '{"fields":{"revision":{"stringValue":"%s"},"lastSuccess":{"integerValue":"%s"}}}' \
+              "$revision" "$timestamp" > "$2"
+            printf 200
+          }
+          mode=$1
+          elapsed=0 SECONDS=0
+          outcome=0
+          wait_export_marker preflight expected 1000 "$response" || outcome=$?
+          printf '%s %s\n' "$outcome" "$elapsed"
+        '''
+        delayed = self.execute(['bash', '-ec', check, 'wait-export', 'delayed'])
+        self.assertEqual(delayed.returncode, 0, delayed.stderr)
+        self.assertEqual(delayed.stdout.strip(), '0 320')
+        result = self.execute(['bash', '-ec', check, 'wait-export', 'timeout'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), '1 420')
+
+    def test_activation_rejects_unverified_release_before_modifying_cloud(self):
+        for mode, message in (('launch_stale', 'ikke aktiv på Cloud Run'), ('launch_skipped', 'må være fullført')):
+            with self.subTest(mode=mode):
+                result = self.execute(['bash', 'ops/start-pilot.sh', 'P' * 40, 'S' * 40], AUTOLAB_TEST_MODE=mode)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+        commands = [json.loads(line) for line in self.calls.read_text().splitlines()]
+        allowed = (['run', 'services', 'describe'], ['run', 'services', 'get-iam-policy'], ['run', 'revisions', 'describe'])
+        self.assertTrue(all(args[1:4] in allowed for args in commands if args[0] == 'gcloud'))
+
+    def image_status(self, ready, **status):
+        image = 'europe-west3-docker.pkg.dev/autolab-517021/autolab-images/autolab@sha256:' + 'a' * 64
+        spec = {'status': {'conditions': [{'type': 'Ready', 'status': ready}], **status},
+                'spec': {'containers': [{'image': image}]}}
+        return self.execute(['bash', '-ec', 'source ops/cloud-common.sh; revision_has_image "$1" "$2"',
+                             'test-image', json.dumps(spec), image])
+
+    def runtime_image(self, media_type, manifests=None):
+        image = 'europe-west3-docker.pkg.dev/autolab-517021/autolab-images/autolab@sha256:' + 'a' * 64
+        manifest = {'schemaVersion': 2, 'mediaType': media_type}
+        if manifests is not None:
+            manifest['manifests'] = manifests
+        return self.execute(['bash', '-ec', 'source ops/cloud-common.sh; registry_runtime_image "$1" "$2"',
+                             'test-manifest', image, json.dumps(manifest)])
+
+    def test_registry_uses_platform_manifest_from_index_with_attestation(self):
+        descriptors = [
+            {'digest': 'sha256:' + 'b' * 64, 'platform': {'architecture': 'amd64', 'os': 'linux'}},
+            {'digest': 'sha256:' + 'c' * 64, 'platform': {'architecture': 'arm64', 'os': 'linux'}},
+            {'digest': 'sha256:' + 'd' * 64, 'platform': {'architecture': 'unknown', 'os': 'unknown'},
+             'annotations': {'vnd.docker.reference.type': 'attestation-manifest'}},
+        ]
+        result = self.runtime_image('application/vnd.oci.image.index.v1+json', descriptors)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.strip().endswith('@sha256:' + 'b' * 64))
+
+    def test_registry_uses_single_image_and_rejects_unknown_or_ambiguous_index(self):
+        single = self.runtime_image('application/vnd.docker.distribution.manifest.v2+json')
+        self.assertEqual(single.returncode, 0, single.stderr)
+        self.assertTrue(single.stdout.strip().endswith('@sha256:' + 'a' * 64))
+        candidate = {'digest': 'sha256:' + 'b' * 64, 'platform': {'architecture': 'amd64', 'os': 'linux'}}
+        for descriptors in ([], [candidate, candidate], [{**candidate, 'digest': 'not-a-digest'}]):
+            with self.subTest(descriptors=descriptors):
+                result = self.runtime_image('application/vnd.oci.image.index.v1+json', descriptors)
+                self.assertNotEqual(result.returncode, 0)
+
+    def test_revision_requires_cloud_run_resolved_image_and_accepts_reported_formats(self):
+        digest = 'sha256:' + 'a' * 64
+        for status in (
+            {'imageDigest': digest},
+            {'containerStatuses': [{'imageDigest': 'europe-west3-docker.pkg.dev/autolab-517021/autolab-images/autolab@' + digest}]},
+        ):
+            with self.subTest(status=status):
+                result = self.image_status('True', **status)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_revision_rejects_missing_or_wrong_resolved_digest_and_unready_image(self):
+        digest = 'sha256:' + 'a' * 64
+        wrong = 'sha256:' + 'b' * 64
+        for ready, status in (
+            ('True', {}),
+            ('True', {'imageDigest': wrong}),
+            ('True', {'imageDigest': digest, 'containerStatuses': [{'imageDigest': wrong}]}),
+            ('False', {'imageDigest': digest}),
+        ):
+            with self.subTest(ready=ready, status=status):
+                self.assertNotEqual(self.image_status(ready, **status).returncode, 0)
 
 
 if __name__ == '__main__':

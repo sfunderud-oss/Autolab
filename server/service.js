@@ -2,7 +2,8 @@
 
 const { randomUUID } = require('node:crypto');
 const { exact, initials, studentClass, UUID, rowFor, day } = require('./schema');
-const { digest, freshToken, invitation, invitationKey, matchesTeacher } = require('./credentials');
+const { digest, freshToken, invitation, invitationKey, matchesTeacher, validStudentPin, studentPinHash, matchesStudentPin } = require('./credentials');
+const { reportFilter, buildStatistics } = require('./statistikk');
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -13,12 +14,22 @@ const denied = () => fail(401, 'Koden eller økten er ugyldig eller utløpt.');
 const studentView = student => ({ id: student.id, initials: student.initials, className: student.className });
 const progressStart = () => ({ tests: 0, activities: 0, attempts: 0, incorrect: 0, activeSeconds: 0 });
 const profileValid = student => student && student.state === 'active';
+const requireAdmin = actor => { if (actor.role !== 'admin') fail(403, 'Dette krever administratortilgang.'); };
+const requireClass = (actor, name) => {
+  if (actor.role !== 'admin' && !actor.classes.includes(name)) fail(403, 'Du har ikke tilgang til denne klassen.');
+};
 
-function createService({ store, environment, teacherHash, now = Date.now }) {
+function createService({ store, environment, teacherHash, adminHash, pilotClass, enrollmentOpen = true,
+  personalLogin = environment === 'PROD', now = Date.now }) {
   const teacherVersion = digest(teacherHash);
+  const adminVersion = adminHash && digest(adminHash);
   const studentLife = 30 * day;
   const teacherLife = 8 * 60 * 60 * 1000;
   const codeLife = 7 * day;
+  const pilotAllows = name => !pilotClass || name === pilotClass;
+  function requireEnrollment(name) {
+    if (!enrollmentOpen || !pilotAllows(name)) fail(403, 'Sentral innsamling er ikke åpen for denne klassen.');
+  }
 
   async function throttle(id, limit, windowMs) {
     const time = now();
@@ -43,17 +54,73 @@ function createService({ store, environment, teacherHash, now = Date.now }) {
     const entry = await db.get('sessions', digest(token));
     if (!entry || entry.role !== role || entry.until <= now()) denied();
     if (role === 'teacher') {
-      if (entry.generation !== teacherVersion) denied();
-      return null;
+      if (entry.account === 'administrator' && adminVersion && entry.generation === adminVersion) {
+        return { role: 'admin', account: 'administrator', classes: [] };
+      }
+      if (['feedback', 'administrator'].includes(entry.account) && entry.generation === teacherVersion) {
+        return { role: 'feedback', account: 'feedback', classes: [] };
+      }
+      const member = await db.get('staff', entry.account);
+      if (!member?.active || member.keyDigest !== entry.generation) denied();
+      return { role: 'teacher', account: member.id, classes: member.classes };
     }
     const student = await db.get('students', entry.account);
     if (!profileValid(student) || student.generation !== entry.generation) denied();
+    requireEnrollment(student.className);
     return student;
   }
 
+  const personalView = student => personalLogin ? { ...studentView(student), progress: student.progress } : studentView(student);
+
+  function studentSignIn(tx, logged, earlierToken) {
+    const auth = session('student', logged.id, logged.generation, studentLife);
+    if (typeof earlierToken === 'string' && /^[A-Za-z0-9_-]{43}$/.test(earlierToken)) tx.delete('sessions', digest(earlierToken));
+    tx.put('sessions', digest(auth.token), auth.value);
+    return { auth, profile: personalView(logged) };
+  }
+
+  async function loginWithPin(body, earlierToken) {
+    if (!validStudentPin(body?.pin)) fail(400, 'Bruk en personlig kode på 10–80 tegn uten mellomrom først eller sist.');
+    if (exact(body, ['id', 'pin']) && typeof body.id === 'string' && UUID.test(body.id)) {
+      await throttle('student-codes', 120, 60000);
+      const student = await store.get('students', body.id);
+      if (!profileValid(student)) denied();
+      requireEnrollment(student.className);
+      await throttle('student-pin-' + student.id + '-' + student.generation, 8, 600000);
+      if (!await matchesStudentPin(body.pin, student.pinHash)) denied();
+      return store.run(async tx => {
+        const latest = await tx.get('students', student.id);
+        if (!profileValid(latest) || latest.generation !== student.generation || latest.pinHash !== student.pinHash) denied();
+        return studentSignIn(tx, latest, earlierToken);
+      });
+    }
+    if (!exact(body, ['invite', 'initialer', 'pin']) || !initials(body.initialer)) invalid();
+    if (environment === 'TEST' && !/^(QX|ZX|X[A-Z])$/.test(body.initialer)) denied();
+    const key = invitationKey(body.invite);
+    if (!key) denied();
+    await throttle('student-codes', 120, 60000);
+    const invite = await store.get('codes', key);
+    if (!invite || invite.until <= now()) denied();
+    const pinHash = await studentPinHash(body.pin);
+    return store.run(async tx => {
+      const code = await tx.get('codes', key);
+      const student = code && await tx.get('students', code.account);
+      if (!student || code.until <= now() || student.codeKey !== key || student.state !== 'invited'
+        || (student.initials && student.initials !== body.initialer)) denied();
+      requireEnrollment(student.className);
+      if (environment === 'TEST' && !student.className.startsWith('TEST-')) denied();
+      const logged = { ...student, initials: body.initialer, state: 'active', codeKey: null, codeUntil: null, pinHash };
+      tx.delete('codes', key);
+      tx.put('students', student.id, logged);
+      return studentSignIn(tx, logged, earlierToken);
+    });
+  }
+
   async function studentLogin(body, earlierToken) {
+    if (personalLogin) return loginWithPin(body, earlierToken);
     if (!exact(body, ['initialer', 'klasse', 'code']) || !initials(body.initialer) || !studentClass(body.klasse)) invalid();
     if (environment === 'TEST' && (!/^TEST-/.test(body.klasse) || !/^(QX|ZX|X[A-Z])$/.test(body.initialer))) denied();
+    requireEnrollment(body.klasse);
     const key = invitationKey(body.code);
     if (!key) denied();
     await throttle('student-codes', 180, 60000);
@@ -64,29 +131,32 @@ function createService({ store, environment, teacherHash, now = Date.now }) {
       if (!student || student.codeKey !== key || !['invited', 'active'].includes(student.state)
         || student.className !== body.klasse || (student.initials && student.initials !== body.initialer)) denied();
       const logged = { ...student, initials: body.initialer, state: 'active', codeKey: null };
-      const auth = session('student', student.id, student.generation, studentLife);
       tx.delete('codes', key);
-      if (typeof earlierToken === 'string' && /^[A-Za-z0-9_-]{43}$/.test(earlierToken)) {
-        tx.delete('sessions', digest(earlierToken));
-      }
       tx.put('students', student.id, logged);
-      tx.put('sessions', digest(auth.token), auth.value);
-      return { auth, profile: studentView(logged) };
+      return studentSignIn(tx, logged, earlierToken);
     });
   }
 
   async function teacherLogin(body, earlierToken) {
-    if (!exact(body, ['key'])) invalid();
+    if (!exact(body, ['key']) || typeof body.key !== 'string' || body.key.length < 32 || body.key.length > 80) denied();
     await throttle('teacher-' + teacherVersion.slice(0, 16), 20, 600000);
-    if (!matchesTeacher(body.key, teacherHash)) denied();
-    const auth = session('teacher', 'administrator', teacherVersion, teacherLife);
-    await store.run(tx => {
+    const keyDigest = digest(body.key);
+    const owner = matchesTeacher(body.key, teacherHash) ? { account: 'feedback', generation: teacherVersion }
+      : matchesTeacher(body.key, adminHash) ? { account: 'administrator', generation: adminVersion } : null;
+    return store.run(async tx => {
+      const grant = owner ?? await tx.get('staffKeys', keyDigest);
+      if (!grant) denied();
+      if (!owner) {
+        const member = await tx.get('staff', grant.account);
+        if (!member?.active || member.keyDigest !== keyDigest || grant.generation !== keyDigest) denied();
+      }
+      const auth = session('teacher', grant.account, grant.generation, teacherLife);
       if (typeof earlierToken === 'string' && /^[A-Za-z0-9_-]{43}$/.test(earlierToken)) {
         tx.delete('sessions', digest(earlierToken));
       }
       tx.put('sessions', digest(auth.token), auth.value);
+      return auth;
     });
-    return auth;
   }
 
   async function logout(token) {
@@ -98,7 +168,8 @@ function createService({ store, environment, teacherHash, now = Date.now }) {
   async function createClass(token, body) {
     if (!exact(body, ['klasse']) || !studentClass(body.klasse) || (environment === 'TEST' && !/^TEST-/.test(body.klasse))) invalid();
     return store.run(async tx => {
-      await check(tx, token, 'teacher');
+      requireAdmin(await check(tx, token, 'teacher'));
+      requireEnrollment(body.klasse);
       if (await tx.get('classes', body.klasse)) fail(409, 'Klassen finnes allerede.');
       tx.put('classes', body.klasse, { name: body.klasse });
       return { name: body.klasse };
@@ -106,19 +177,36 @@ function createService({ store, environment, teacherHash, now = Date.now }) {
   }
 
   async function classes(token) {
-    await check(store, token, 'teacher');
-    return (await store.list('classes', { limit: 200 })).map(({ name }) => ({ name })).sort((a, b) => a.name.localeCompare(b.name));
+    const actor = await check(store, token, 'teacher');
+    const available = actor.role === 'admin' ? await store.list('classes', { limit: 200 }) : actor.classes.map(name => ({ name }));
+    return available.map(({ name }) => ({ name })).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async function students(token, className) {
-    await check(store, token, 'teacher');
     if (!studentClass(className)) invalid();
+    requireClass(await check(store, token, 'teacher'), className);
     return (await store.list('students', { field: 'className', value: className, limit: 400 }))
       .map(({ id, initials, state, codeUntil, progress }) => ({ id, initials, state, codeUntil, progress }));
   }
 
+  async function statistics(token, className, parameters) {
+    if (!studentClass(className)) invalid();
+    const actor = await check(store, token, 'teacher');
+    requireClass(actor, className);
+    const filter = reportFilter(parameters, now());
+    if (!filter) invalid();
+    const roster = filter.student ? [await store.get('students', filter.student)]
+      : await store.list('students', { field: 'className', value: className, limit: 401 });
+    if (roster.length > 400) fail(422, 'Velg én elev for å vise statistikk i denne klassen.');
+    const members = roster.filter(row => row?.className === className && row.initials && row.state !== 'deleting');
+    if (filter.student && !members.length) fail(404, 'Profilen finnes ikke i denne klassen.');
+    const result = await buildStatistics(store, members, filter);
+    if (!result) fail(422, 'Det er for mange hendelser til å vise denne oversikten. Velg én elev.');
+    return result;
+  }
+
   async function reportStatus(token) {
-    await check(store, token, 'teacher');
+    requireAdmin(await check(store, token, 'teacher'));
     const [status, pending] = await Promise.all([
       store.get('exporter', 'status'), store.list('events', { field: 'state', value: 'pending', limit: 51 }),
     ]);
@@ -137,13 +225,58 @@ function createService({ store, environment, teacherHash, now = Date.now }) {
     const { id, module, chapter, task, version } = body;
     const feedback = { module, chapter, task, version, message: body.message.trim() };
     return store.run(async tx => {
-      await check(tx, token, 'teacher');
+      const actor = await check(tx, token, 'teacher');
       const existing = await tx.get('feedback', id);
-      if (existing && Object.entries(feedback).some(([key, value]) => existing[key] !== value)) {
+      if (existing && ((existing.author ?? 'feedback') !== actor.account
+        || Object.entries(feedback).some(([key, value]) => existing[key] !== value))) {
         fail(409, 'Tilbakemeldingen er allerede registrert med et annet innhold.');
       }
-      if (!existing) tx.put('feedback', id, { ...feedback, receivedAt: new Date(now()).toISOString() });
+      if (!existing) tx.put('feedback', id, { ...feedback, author: actor.account, receivedAt: new Date(now()).toISOString() });
       return { id };
+    });
+  }
+
+  async function feedbackItems(token) {
+    const actor = await check(store, token, 'teacher');
+    if (actor.role === 'feedback') fail(403, 'Bruk en personlig lærerkode for å se innsendte tilbakemeldinger.');
+    const scope = actor.role === 'admin' ? { order: 'receivedAt' } : { field: 'author', value: actor.account };
+    const items = await store.list('feedback', { ...scope, limit: 100 });
+    return items.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt)).map(({ id, module, chapter, task, version, message, receivedAt }) =>
+      ({ id, module, chapter, task, version, message, receivedAt }));
+  }
+
+  async function staff(token) {
+    requireAdmin(await check(store, token, 'teacher'));
+    return (await store.list('staff', { limit: 200 })).filter(entry => entry.active)
+      .map(({ id, label, classes }) => ({ id, label, classes }));
+  }
+
+  async function addStaff(token, body) {
+    if (!exact(body, ['label', 'classes']) || typeof body.label !== 'string' || !body.label.trim()
+      || body.label.length > 80 || !Array.isArray(body.classes) || !body.classes.length || body.classes.length > 20
+      || !body.classes.every(studentClass) || new Set(body.classes).size !== body.classes.length) invalid();
+    const id = randomUUID(), code = freshToken(), keyDigest = digest(code);
+    return store.run(async tx => {
+      requireAdmin(await check(tx, token, 'teacher'));
+      for (const name of body.classes) {
+        if (!await tx.get('classes', name)) fail(404, 'En av klassene finnes ikke.');
+      }
+      const member = { id, label: body.label.trim(), classes: body.classes };
+      tx.put('staff', id, { ...member, keyDigest, active: true });
+      tx.put('staffKeys', keyDigest, { account: id, generation: keyDigest });
+      return { ...member, code };
+    });
+  }
+
+  async function revokeStaff(token, id) {
+    if (!UUID.test(id)) invalid();
+    return store.run(async tx => {
+      requireAdmin(await check(tx, token, 'teacher'));
+      const member = await tx.get('staff', id);
+      if (!member) fail(404, 'Lærertilgangen finnes ikke.');
+      tx.delete('staffKeys', member.keyDigest);
+      tx.put('staff', id, { ...member, active: false });
+      return { ok: true };
     });
   }
 
@@ -152,13 +285,14 @@ function createService({ store, environment, teacherHash, now = Date.now }) {
     const code = invitation(), codeKey = invitationKey(code), codeUntil = now() + codeLife;
     const id = studentId ?? randomUUID();
     return store.run(async tx => {
-      await check(tx, token, 'teacher');
+      requireClass(await check(tx, token, 'teacher'), className);
+      requireEnrollment(className);
       if (!await tx.get('classes', className)) fail(404, 'Klassen finnes ikke.');
       const existing = studentId ? await tx.get('students', id) : null;
       if (studentId && (!existing || existing.className !== className || existing.state === 'deleting')) fail(404, 'Profilen finnes ikke.');
       if (existing?.codeKey) tx.delete('codes', existing.codeKey);
       const student = existing ?? { id, initials: null, className, generation: 0, progress: progressStart() };
-      tx.put('students', id, { ...student, state: 'invited', generation: student.generation + 1, codeKey, codeUntil });
+      tx.put('students', id, { ...student, ...(personalLogin && { pinHash: null }), state: 'invited', generation: student.generation + 1, codeKey, codeUntil });
       tx.put('codes', codeKey, { account: id, until: codeUntil, expiresAt: new Date(codeUntil) });
       return { id, code, codeUntil };
     });
@@ -167,9 +301,11 @@ function createService({ store, environment, teacherHash, now = Date.now }) {
   async function changeStudent(token, id, action) {
     if (!UUID.test(id) || !['block', 'delete'].includes(action)) invalid();
     await store.run(async tx => {
-      await check(tx, token, 'teacher');
+      const actor = await check(tx, token, 'teacher');
+      if (action === 'delete') requireAdmin(actor);
+      if (actor.role === 'feedback') fail(403, 'Bruk en personlig lærerkode for klasseadministrasjon.');
       const student = await tx.get('students', id);
-      if (!student) fail(404, 'Profilen finnes ikke.');
+      if (!student || (actor.role !== 'admin' && !actor.classes.includes(student.className))) fail(404, 'Profilen finnes ikke.');
       if (student.state === 'deleting') return;
       if (student.codeKey) tx.delete('codes', student.codeKey);
       tx.put('students', id, { ...student, state: action === 'delete' ? 'deleting' : 'blocked',
@@ -221,9 +357,13 @@ function createService({ store, environment, teacherHash, now = Date.now }) {
   }
 
   return {
-    studentLogin, teacherLogin, logout, createClass, classes, students, reportStatus, reportFeedback, issueCode, changeStudent, receive,
-    studentSession: async token => studentView(await check(store, token, 'student')),
-    teacherSession: async token => { await check(store, token, 'teacher'); return { authenticated: true }; },
+    studentLogin, teacherLogin, logout, createClass, classes, students, statistics, reportStatus, reportFeedback,
+    feedbackItems, staff, addStaff, revokeStaff, issueCode, changeStudent, receive,
+    studentSession: async token => personalView(await check(store, token, 'student')),
+    teacherSession: async token => {
+      const { role } = await check(store, token, 'teacher');
+      return { authenticated: true, role };
+    },
   };
 }
 

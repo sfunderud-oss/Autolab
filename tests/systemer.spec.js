@@ -310,20 +310,20 @@ test('Kandidaten tar imot faglig lærertilbakemelding med modul, kapittel og opp
   try {
     const url = app.origin + route + '#kapittel-9';
     await page.goto(url);
-    await expect(page).toHaveURL(app.origin + '/Autolab/tilbakemelding.html?fortsett=systemer.html#kapittel-9');
+    await expect(page).toHaveURL(app.origin + '/Autolab/laerer.html?fortsett=systemer.html#kapittel-9');
     await page.getByLabel('Tilgangskode for lærere').fill(teacherKey);
     await button(page, 'Logg inn').click();
     await expect(page).toHaveURL(url);
     await button(page, 'Øv').click();
     await expect(page.locator(read)).toHaveAttribute('data-question-id', 'systemer:9:oving:1');
     await page.getByRole('link', { name: 'Gi faglig tilbakemelding' }).click();
-    await expect(page.getByLabel('Fagmodul')).toHaveValue('systemer');
+    await expect(page.locator('#feedback-form').getByLabel('Fagmodul')).toHaveValue('systemer');
     await expect(page.getByLabel('Kapittel-ID')).toHaveValue('k9');
     await expect(page.getByLabel(/Oppgave-ID/)).toHaveValue('systemer:9:oving:1');
     await expect(page.getByLabel('Programversjon for tilbakemeldingen')).toHaveValue('0.12.0');
     await page.getByLabel('Hva bør endres, og hvorfor?').fill('Syntetisk fagkommentar til øvingskortet.');
     await button(page, 'Send tilbakemelding').click();
-    await expect(page.getByRole('status')).toContainText('Tilbakemeldingen er mottatt');
+    await expect(page.locator('#feedback-status')).toContainText('Tilbakemeldingen er mottatt');
     expect(app.store.list('feedback')).toEqual([expect.objectContaining({
       module: 'systemer', chapter: 'k9', task: 'systemer:9:oving:1', version: '0.12.0',
     })]);

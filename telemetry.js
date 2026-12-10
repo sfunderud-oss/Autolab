@@ -3,8 +3,9 @@
 const AutoLabData = (() => {
   const central = AutoLabDataConfig.mode === 'central';
   const prefix = central ? 'autolab.central.queue.' : 'autolab.test.queue.';
-  const account = () => AutoLabProfile.current()?.centralId;
-  const canCapture = profile => AutoLabDataConfig.mode !== 'local' && (central ? !!profile?.centralId : AutoLabProfile.isTest(profile));
+  const account = () => AutoLabProfile.classAccount();
+  const canCapture = profile => AutoLabDataConfig.mode !== 'local'
+    && (central ? !!account() && profile?.centralId === account() : AutoLabProfile.isTest(profile));
   const maxPending = 2000;
   const batchSize = 20;
   const endpoint = central ? AutoLabDataConfig.api + 'events' : AutoLabDataConfig.endpoint;

@@ -15,7 +15,7 @@ Ved revisjonsbytte på samme adresse bevarer nettleseren progresjon så lenge la
 
 ## Sentral tjeneste etter godkjenning
 
-AutoLab leveres som én Cloud Run-tjeneste. Den serverer de eksisterende læringssidene, elevinnloggingen, læreradministrasjonen og resultat-API-et fra samme HTTPS-adresse. Firestore fører mottaksjournalen. En planlagt jobb eksporterer til de eksisterende fanene i Google Sheets. Læreren har eget administrasjonsgrensesnitt og eier driftsoppsettet. Tjenesten kan skalere til null. Feide, Entra og andre skolekontoer inngår ikke i løsningen. [Stegvis driftsoppsett](DRIFT.md)
+AutoLab leveres som én Cloud Run-tjeneste på samme HTTPS-adresse. Læringssidene er åpne, og elever som deltar i en klasse, kan knytte profilen til klassen med en personlig engangskode. Firestore fører mottaksjournalen. En planlagt jobb eksporterer til de eksisterende fanene i Google Sheets. Lærerpublikum bruker ett panel og én økt. Tjenesten kan skalere til null. [Stegvis driftsoppsett](DRIFT.md)
 
 ```mermaid
 flowchart LR
@@ -36,9 +36,11 @@ GitHub Pages kan fortsatt levere dagens lokale utgave. Den sentrale utgaven bruk
 
 ## Tilgang og bruk
 
-- **Lærer.** Én administrator for første pilot. Læreren logger inn med en separat, tilfeldig generert lærerkode og bruker en økt på inntil åtte timer. Grensesnittet viser klasser og elevprofiler, lar læreren opprette og erstatte personlige engangskoder, sperre elever og bestille sletting. Læreren oppretter først klassen 2AUTB. Flere klasser kan registreres i samme installasjon.
-- **Elev.** Læreren gir én personlig engangskode til hver elev. Koden bindes til klassen, utløper etter sju dager og kan brukes én gang. Eleven skriver initialer, klasse og koden. Nettleseren husker deretter økten i opptil 30 dager. Den samme elevprofilen og lokale progresjonen kan videreføres etter ny kode. Elever som allerede har en lokal profil med samme initialer og klasse kan uttrykkelig velge å knytte den til den nye innloggingen. Initialer og klasse alene gir ingen adgang.
-- **Sperring.** Læreren kan sperre en elev eller erstatte koden. Begge handlingene tilbakekaller tidligere økter og ubrukte koder. Sperrede økter kan ikke åpne nye sentrale læringssider eller levere hendelser. En allerede åpen side og lokal progresjon kan fortsatt eksistere i elevens nettleser. Bruk individuell utlevering, og logg ut på delt utstyr.
+Den delte lærerkoden gir tilgang til å sende faglige tilbakemeldinger. Personlige lærerkoder gir tilgang til statistikk, elevkoder og sperring i klassene administratoren tildeler. En egen administratorkode gir tilgang til klasseopprettelse, lærerrettigheter, sletting og det felles eksportarket. Statistikken i panelet kan avgrenses etter klasse, elev, fagmodul og dato. Klassesnittet bruker siste forsøk per elev i utvalget.
+
+- **Lærer.** Lærerpanelet bruker én økt på inntil åtte timer. Personlige lærerkoder gir tilgang til tildelte klasser og elevkoder. Administratorkoden gir tilgang til forvaltning av lærerroller, eksport og sletting. Aktiveringen oppretter 2AUTB, som er den godkjente klassen for sentral elevinnsamling.
+- **Elev.** Læreren deler én personlig engangslenke per elev. Lenken er knyttet til klassen og utløper etter sju dager eller ved første bruk. Eleven skriver initialer og velger en personlig kode. Ved senere innlogging brukes elev-ID og koden, og nettleseren husker økten i opptil 30 dager. Tjenesten lagrer koden som saltet scrypt-hash. Ved glemt kode kan klassens lærer gi ny tilgang til samme profil. Tidligere kode og økter sperres, og progresjonen beholdes. Elever kan fortsatt knytte en eksisterende lokal profil med samme initialer og klasse til kontoen.
+- **Sperring.** Læreren kan sperre en elev eller erstatte koden. Begge handlingene tilbakekaller tidligere økter og ubrukte koder. Hendelser fra sperrede økter avvises. Eleven kan fortsatt bruke de offentlige læringssidene og lokal progresjon. Bruk individuell utlevering, og logg ut på delt utstyr.
 - **Læringsdata.** Tjenesten har ingen rute som gir en elev innsyn i, endring av eller sletting av journalen. Profil-ID, initialer, klasse og datamiljø fylles inn av serveren etter verifisert økt. Testresultater gir progresjon over tid, og lærerbildet viser en oppsummering. Fullt navn, elevens e-post, fritekst og passiv nettlesertid blir ikke samlet inn. Lærerbildet og det begrenset delte arket er separate fra elevtilgangen.
 
 ## Resultatflyt
@@ -56,9 +58,6 @@ Firestore er journalen. Regnearket er en kontrollert eksport. En slettebestillin
 
 For en modellklasse på 25 elever, tre økter i uken i 32 uker og 24 hendelser per økt blir det rundt 57 600 hendelser i året. Serverløs drift med skalering til null har et planleggingsanslag på **USD 0–10 per måned** for denne piloten, før skatt og uten utviklingsarbeid eller administrasjonstid. Google-fakturering må være aktivert, og reell pris varierer med region, databasedrift, sikkerhetskopier, logger og trafikktopper. Budsjettvarsler og skaleringsgrenser settes ved oppstart. [Cloud Run-priser](https://cloud.google.com/run/pricing) · [Firestore-priser](https://firebase.google.com/docs/firestore/pricing) · [Sheets API-kvoter](https://developers.google.com/workspace/sheets/api/limits)
 
-## Godkjenning før produksjonsstart
+## Produksjonsstart for 2AUTB
 
-1. Sett opp den permanente arkitekturen i et isolert TEST-prosjekt og gi rapportidentiteten tilgang til en TEST-kopi av arket.
-2. Prøv med to fiktive elevprofiler i samme klasse og minst én i en annen. Verifiser engangsbruk, husket økt, ny kode, sperring, offline-kø, idempotent eksport og sletting i det faktiske TEST-arket.
-3. Verifiser backup og gjenoppretting i isolert miljø og bekreft deling, oppbevaringstid, budsjett og lærerens driftsansvar.
-4. Etter godkjent produksjonsrelease opprettes klassen 2AUTB. Utvidelse til flere klasser vurderes etter faglig og teknisk evaluering av piloten. main står uendret frem til godkjenning.
+Skoleeier og prosjekteier har godkjent 2AUTB. Kontroller fiktive data i et eget Firestore-navnerom og kontrollark i den eksisterende infrastrukturen. Elevmottaket står pauset frem til en planlagt eksport er verifisert. Deretter åpnes mottaket for 2AUTB på den permanente adressen, og planlagt eksport sjekkes igjen. Skolen forvalter arktilgang, oppbevaring og oppfølging av elevene. Utvidelse til flere klasser krever en beslutning etter evaluering av piloten. [Aktiveringsrutine](DRIFT.md#aktiver-2autb-i-produksjon)

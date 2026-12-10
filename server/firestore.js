@@ -1,14 +1,20 @@
 'use strict';
 
-function documentStore(db) {
-  const ref = (collection, id) => db.collection(collection).doc(id);
+function documentStore(db, scope = db) {
+  const ref = (collection, id) => scope.collection(collection).doc(id);
   const unpack = snapshot => snapshot.exists ? snapshot.data() : null;
   return {
     async get(collection, id) { return unpack(await ref(collection, id).get()); },
-    async list(collection, { field, value, limit = 50 } = {}) {
-      const base = db.collection(collection);
-      const query = field ? base.where(field, '==', value) : base;
+    async list(collection, { field, value, order, limit = 50 } = {}) {
+      const base = scope.collection(collection);
+      let query = field ? base.where(field, '==', value) : base;
+      if (order) query = query.orderBy(order, 'desc');
       return (await query.limit(limit).get()).docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    },
+    async *scan(collection, { field, value }) {
+      for await (const doc of scope.collection(collection).where(field, '==', value).stream()) {
+        yield { ...doc.data(), id: doc.id };
+      }
     },
     run(work) {
       return db.runTransaction(async transaction => {

@@ -1,8 +1,35 @@
 # Endringslogg
 
+## 2026-12-10 – 2AUTB i sentral drift
+
+- Aktiverte sentral elevinnsamling for 2AUTB på den permanente adressen i AutoLab `0.12.63`. Aktiveringskontrollen bekreftet syntetisk dataflyt og signert planlagt Sheets-eksport. [Prosjektstatus](STATUS.md#oppstart-av-sentral-elevinnsamling)
+
+## 2026-12-10 – forsinket Scheduler-eksport
+
+- Aktiveringsskriptet venter opptil sju minutter per eksportkontroll. Det krever fersk bekreftelse fra riktig Cloud Run-revisjon og viser Scheduler-loggen før tilbakeføring ved tidsavbrudd.
+
+## 2026-12-10 – personlig elevinnlogging
+
+- Elever oppretter egen kode via en personlig engangslenke, kan logge inn igjen med elev-ID og får se egen progresjonsoppsummering. En lærer med klassetilgang kan gi ny tilgang til den samme elevprofilen. Tidligere elevkode og økter sperres ved reset, og progresjon og lærerstatistikk bevares.
+
+## 2026-12-10 – klargjøring for sentral elevinnsamling i 2AUTB
+
+- La til klassesperre og av/på-tilstand for elevmottaket. Vanlige Cloud Run-utrullinger viderefører aktiv konfigurasjon og samme reportrutine.
+- La til en Cloud Shell-kommando som tester Firestore, klassetilgang, duplikater, rapportskriving og sletting med fiktive data i eksisterende prosjekt. Den verifiserer signert Scheduler-eksport før åpning av elevmottaket og bekrefter planlagt eksport etter åpning. [Driftsveiledning](DRIFT.md#aktiver-2autb-i-produksjon)
+
+## 2026-12-10 – Klargjøring av sentral pilot
+
+- La til én kontrollkommando for privat Google TEST som verifiserer aktiv revisjon og riktig testark før innlogging. Klargjorde et tomt regneark for eksport med syntetiske profiler. [Driftsveiledning](DRIFT.md#sjekk-i-faktisk-test-før-2autb)
+
+## 2026-12-10 – Felles lærerpanel
+
+- Samlet faglig tilbakemelding, klassestyring, statistikk, feilanalyse og Google Sheets i ett lærerpanel med én økt.
+- La til klasseavgrensede lærerkoder, egen administratorkode og tilbakekalling av lærertilgang. Offentlig læring og lokal progresjon er tilgjengelig uten klassekode.
+- Knyttet alle fem fagmodulene til sentral TEST. Reell elevinnsamling krever egen verifisering og godkjenning. [Prosjektstatus](STATUS.md#felles-lærerpanel)
+
 ## 2026-12-10 – Offentlig læring på den faste adressen
 
-- Klargjorde alle fagmodulene for bruk uten konto. Faglig tilbakemelding krever eksisterende AutoLab-lærerkode. Elevprogresjon lagres lokalt, og elev- og eksportruter er avstengt.
+- Åpnet AutoLab `0.12.40` med alle fem fagmoduler uten konto på den permanente adressen. GitHub Actions bekreftet offentlig tilgang til den aktive revisjonen. Faglig tilbakemelding krever eksisterende AutoLab-lærerkode. Elevprogresjon lagres lokalt, og elev- og eksportruter er avstengt.
 - La til en engangskommando for å åpne den testede Cloud Run-revisjonen. GitHub Actions verifiserer offentlig tilgang på samme adresse etter fremtidige utrullinger og kan tilbakeføre trafikken ved feil. [Driftsveiledning](DRIFT.md#åpne-for-offentlig-læring)
 
 ## 2026-12-10 – Samlet lærerutgave for Cloud Run

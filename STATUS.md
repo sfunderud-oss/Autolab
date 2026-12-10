@@ -1,5 +1,17 @@
 # Status – 2026-12-10
 
+## Oppstart av sentral elevinnsamling
+
+Sentral innsamling er aktivert for **2AUTB** på den permanente adressen. Prosjekteier meldte vellykket Cloud Shell-kjøring 10. desember 2026. AutoLab `0.12.63` kjører på revisjon `autolab-pilot-active-1796935509-7868`. Aktiveringsskriptet fullførte den syntetiske Firestore- og Sheets-prøven, verifiserte det signerte Scheduler-kallet og bekreftet automatisk eksport fra den aktive revisjonen. [Lærerpanel](https://autolab-804438723447.europe-west3.run.app/Autolab/laerer.html) · [GitHub Actions](https://github.com/sfunderud-oss/Autolab/actions/runs/48641165577)
+
+Skoleeier og prosjekteier har godkjent innsamling for 2AUTB. Læreren deler personlige engangslenker, og elevene velger egne koder. Læreren kan gi ny tilgang til samme profil og historikk. Følg opp de første rapportene etter at elevene har registrert seg og brukt klasseprofilen. [Kontroll og aktivering i Cloud Shell](DRIFT.md#aktiver-2autb-i-produksjon)
+
+## Felles lærerpanel
+
+Forsiden har én inngang til lærerfunksjonene. Lærere bruker samme økt til faglig tilbakemelding og tilgjengelige klassefunksjoner. Den delte koden gir tilgang til å sende tilbakemeldinger. Personlige lærerkoder avgrenses til tildelte klasser. Administratoren forvalter lærertilganger, leser faglige tilbakemeldinger og disponerer global Sheets-eksport når sentral drift er godkjent.
+
+Lærere med klassetilgang kan filtrere sentral progresjon, testforsøk og feilanalyse på klasse, elev, fagmodul og periode. Elevinnlogging med engangslenke er valgfri for læring. Rapportene bruker hendelser fra alle fem fagmoduler, inkludert prosess k5–k13 og systemer k1–k9. [Driftsveiledning](DRIFT.md#lærerpanel-og-administratorkode)
+
 ## Pedagogisk gjennomgang på eksisterende AutoLab VG2
 
 Sites versjon 5 (`477616f`) er publisert på samme adresse som versjon 4 (`2acfb6b`). Forsiden har nå fem fagmoduler, inkludert «Systemer, standarder og protokoller». Den statiske utgaven beholder prosessmodulen, PID-laben, elevprofilen og de lokale lagringsnøklene. Sentral innsamling er avstengt, og driftsoppsettet og GitHub Pages er uendret. Den permanente integrasjonen følges i PR #4. [AutoLab VG2](https://autolab.s-funderud.chatgpt.site) · [PR #4](https://github.com/sfunderud-oss/Autolab/pull/4)
@@ -8,17 +20,19 @@ Sites versjon 5 (`477616f`) er publisert på samme adresse som versjon 4 (`2acfb
 
 ## Permanent publiseringsspor
 
-Cloud Run er valgt som eneste offisielle publiseringsplattform. Kandidaten har en lokal modus for lærerutprøving, versjonsnummer og oppdateringsdato, faglig tilbakemelding og filbasert flytting av lokal progresjon. Tilbakemeldinger kobles til programversjon, modul, kapittel og oppgave-ID når oppgaven vises. Lærerutprøving bruker en egen tilgangskode, og elevinnsamling, klasser og Sheets-eksport er avstengt i denne modusen.
+Cloud Run er eneste offisielle publiseringsplattform. Tjenesten har lokal modus for læring, versjonsnummer og oppdateringsdato, faglig tilbakemelding og filbasert flytting av lokal progresjon. Tilbakemeldinger kobles til programversjon, modul, kapittel og oppgave-ID når oppgaven vises. Lærerutprøving bruker en egen tilgangskode, og elevinnsamling, klasser og Sheets-eksport er avstengt i denne modusen.
 
-Prosjekteier har bekreftet at AutoLab er installert privat i `autolab-517021` i `europe-west3`. Kontrollkjøringen på den beskyttede grenen `autolab-release` autentiserte seg nøkkelfritt og bekreftet at installasjonscommiten allerede var aktiv på den private tjenesten. Lærerutgaven bruker eksisterende lærerkode og lokal progresjon. GitHub Pages og Sites fortsetter å være tilgjengelige i overgangsperioden. [Permanent adresse](https://autolab-804438723447.europe-west3.run.app/Autolab/) · [Kontrollkjøring](https://github.com/sfunderud-oss/Autolab/actions/runs/48485595454/attempts/2)
+Prosjekteier bekreftet først privat installasjon i `autolab-517021` i `europe-west3`. Kontrollkjøringen på den beskyttede grenen `autolab-release` autentiserte seg nøkkelfritt og bekreftet at installasjonscommiten allerede var aktiv på den private tjenesten. Lærerutgaven bruker eksisterende lærerkode og lokal progresjon. GitHub Pages og Sites fortsetter å være tilgjengelige i overgangsperioden. [Permanent adresse](https://autolab-804438723447.europe-west3.run.app/Autolab/) · [Kontrollkjøring](https://github.com/sfunderud-oss/Autolab/actions/runs/48485595454/attempts/2)
 
 Første forsøk med `--plan` stoppet i Cloud Shell fordi `gcloud run services describe` svarte `Cannot find service [autolab]`. Skriptet bruker nå vellykkede lister for å avgjøre om ressursene finnes. Regresjonstestene dekker tomt prosjekt og at manglende rettigheter, nettverksfeil og feil på en ressurs som var listet, gir stopp. Prosjekteier har siden bekreftet fullført Cloud Shell-installasjon med den oppdaterte løsningen.
 
 Lærerutgaven samler fem fagmoduler. Prosessinstrumentering har 13 kapitler og den oppdaterte PID-labben. «Systemer, standarder og protokoller» fra kapittel 18 har ni kapitler, lokal mestring og faglig tilbakemelding. Utgivelsen går via `develop` og deretter `autolab-release`. Det separate pedagogiske PID-pilotkapitlet følges opp etter gjennomgang mot gjeldende simulator og oppgavevisning. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse)
 
-Den samlede versjonen bestod 168 nettlesertester på desktop og emulert mobil, 12 server- og mottakstester og åtte installasjonstester. Testene dekker blant annet simuleringene, direktelenker, lokal progresjon ved versjonsbytte og tilbakeføring, lærerinnlogging, faglig tilbakemelding og de stengte elev- og eksportrutene. Oppdateringer og revisjonsbytter dokumenteres i [GitHub Actions for utgivelsesgrenen](https://github.com/sfunderud-oss/Autolab/actions/workflows/playwright.yml?query=branch%3Aautolab-release+event%3Apush).
+Den samlede versjonen bestod 170 nettlesertester på desktop og emulert mobil og 12 server- og mottakstester. Testene dekker blant annet simuleringene, åpne direktelenker, lokal progresjon ved versjonsbytte og tilbakeføring, lærerinnlogging, faglig tilbakemelding og de stengte elev- og eksportrutene. [GitHub Actions for utgivelsesgrenen](https://github.com/sfunderud-oss/Autolab/actions/workflows/playwright.yml?query=branch%3Aautolab-release+event%3Apush)
 
-Prosjekteier har besluttet å åpne læringsdelen for alle uten innlogging. Overgangen skjer på den etablerte Cloud Run-adressen etter grønn utrulling av den samlede versjonen. Deretter verifiseres offentlig tilgang uten identitetstoken. Lærerfunksjonene bruker eksisterende lærerkode. Sentral elevinnsamling, klassestatistikk og eksport forblir deaktivert. [Åpne for offentlig læring](DRIFT.md#åpne-for-offentlig-læring)
+De første utgivelseskjøringene opprettet revisjoner uten trafikk og stoppet ved digestkontrollen. Artifact Registry rapporterte digesten for bildeindeksen, mens Cloud Run rapporterte digesten for bildet til sin kjøremiljøplattform. Utrullingen velger nå `linux/amd64`-manifestet fra det testede bildet og kontrollerer digesten Cloud Run rapporterer før trafikkbytte. [Utrullingslogg](https://github.com/sfunderud-oss/Autolab/actions/runs/48491512405)
+
+AutoLab `0.12.40` ble offentlig tilgjengelig 10. desember 2026 på revisjon `autolab-gh-48492872382-1`. Etter åpningen bekreftet GitHub Actions HTTP-tilgang uten identitetstoken til forsiden og alle fem fagmoduler, og kontrollerte at lærerøkten er beskyttet og elev- og eksportrutene er avstengt. Lærerfunksjonene bruker eksisterende lærerkode. Elevprogresjonen lagres lokalt, og sentral elevinnsamling og klassestatistikk er deaktivert. Neste steg er faglig gjennomgang med lærerkollegaer på den permanente adressen. [Offentlig AutoLab](https://autolab-804438723447.europe-west3.run.app/Autolab/) · [Kontroll etter åpning](https://github.com/sfunderud-oss/Autolab/actions/runs/48492872382/job/148972370362)
 
 Overføringen er øvd lokalt med de publiserte kilderevisjonene og fiktive profiler. Fra Pages `6ab832b` ble testresultatene i måleteknikk og begge motornivåer gjenfunnet i kandidaten. Fra Sites versjon 4 (`2acfb6b`) ble profilen, testresultater fra prosess k5 og frekvens k2 og en lagret MX2-innstilling gjenfunnet. Sites-prøven brukte Cloud Run-kandidaten kombinert med PID-lab `8240e4d`, slik at k5 var tilgjengelig. Eksport på de gamle offentlige adressene og import på den permanente adressen gjenstår til den godkjente overgangen. [Flytting av lokal progresjon](DRIFT.md#flytt-lokal-progresjon)
 
@@ -90,7 +104,7 @@ Fire mottakstester og tolv nye Playwright-kjøringer passerte lokalt. Playwright
 
 Cloud Run-versjonen samler læringssidene, læreradministrasjonen og resultat-API-et under samme adresse. Læreren kan opprette klasser, utstede personlige koder, se progresjon, sperre profiler og bestille sletting. Elevens nettleser husker en verifisert økt. Tjenesten lagrer hendelser i Firestore og eksporterer med faste radnumre til eksisterende Sheets-faner. Løsningen er bygget for 2AUTB som første klasse, med flere klasser i samme installasjon. Repositoryets lokale utgave og gamle TEST-mottak er beholdt. [Produksjonsarkitektur](PRODUKSJON.md) · [Oppsett og drift](DRIFT.md)
 
-Tolv servertester passerte lokalt med fiktive profiler. Firestore Emulator bestod testen av engangskode, omlevering etter tapt ark-kvittering og sletting i den lokale journalen. Den siste verifiserte produksjonskoden passerte også 126 nettleserkjøringer og containerkontroll i GitHub Actions. Den faktiske Google-prøven krever lærerens isolerte TEST-oppsett med Cloud Run, Firestore og arktilgang. [Kontrollkommando og godkjenningssjekk](DRIFT.md#sjekk-i-faktisk-test-før-2autb)
+Tolv servertester passerte lokalt med fiktive profiler i denne utviklingsleveransen. Firestore Emulator bestod testen av engangskode, omlevering etter tapt ark-kvittering og sletting i den lokale journalen. Utgivelsen passerte også 126 nettleserkjøringer og containerkontroll i GitHub Actions. [Gjeldende kontroll i Google Cloud](DRIFT.md#aktiver-2autb-i-produksjon)
 
 ## Regresjonstest på develop
 
@@ -128,4 +142,4 @@ Mobilvisningen er emulert. Fysiske telefoner, andre nettlesermotorer og elevpubl
 
 ## Neste steg
 
-Verifiser den nye tjenesten mot et isolert TEST-ark i lærerens skyoppsett. Gjennomgå deretter tilgang, sletting, sikkerhetskopi og undervisningsflyt før eventuell godkjenning for 2AUTB. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk. [Driftsveiledning](DRIFT.md) · [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)
+Følg opp de første klasseaktivitetene i 2AUTB og kontroller rapportstatus i læreradministrasjonen. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk. [Driftsveiledning](DRIFT.md#aktiver-2autb-i-produksjon) · [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)

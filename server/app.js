@@ -41,11 +41,20 @@ async function jsonBody(request) {
   catch { throw new HttpError(400, 'Forespørselen kan ikke leses.'); }
 }
 
-function createApp({ service, exporter, authorizeExport, origin, environment, sheetUrl, appVersion = '0.11.0', publication }) {
+function createApp({ service, exporter, authorizeExport, origin, environment, sheetUrl, appVersion = '0.11.0', appUpdated,
+  publication, personalLogin = environment === 'PROD' }) {
   const secure = origin.startsWith('https://');
   const cookieName = role => (secure ? '__Host-' : '') + 'autolab-' + role;
   const cache = new Map();
   const root = join(__dirname, '..');
+  const visibleVersion = publication?.version ?? appVersion;
+  const update = publication?.date ?? appUpdated;
+
+  async function teacherView(token) {
+    const session = await service.teacherSession(token);
+    return { ...session, statistics: !publication && session.role !== 'feedback', environment,
+      ...(session.role === 'admin' && !publication && sheetUrl ? { sheetUrl } : {}) };
+  }
 
   function setCookie(response, role, token = '', life = 0) {
     const path = secure ? '/' : (role === 'teacher' && !publication ? api + 'teacher' : base);
@@ -56,12 +65,12 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
   async function file(name) {
     if (!cache.has(name)) {
       let body = await readFile(join(root, name), 'utf8');
-      if (publication && name.endsWith('.html')) {
-        body = body.replace('</body>', '<footer id="autolab-release" style="padding:1rem;text-align:center">AutoLab ' + publication.version
-          + ' · Oppdatert <time datetime="' + publication.date + '">' + publication.date.split('-').reverse().join('.') + '</time>'
-          + (publicationFiles.has(name) ? '' : ' · <a id="fagmelding" href="tilbakemelding.html">Gi faglig tilbakemelding</a>')
+      if (name.endsWith('.html')) {
+        body = body.replace('</body>', '<footer id="autolab-release" style="padding:1rem;text-align:center">AutoLab ' + visibleVersion
+          + (update ? ' · Oppdatert <time datetime="' + update + '">' + update.split('-').reverse().join('.') + '</time>' : '')
+          + (courses.has(name) ? ' · <a id="fagmelding" href="laerer.html#tilbakemelding">Gi faglig tilbakemelding</a>' : '')
           + (name === 'index.html' ? ' · <a href="progresjon.html">Flytt lokal progresjon</a>' : '')
-          + '</footer>' + (name === 'progresjon.html' ? '' : '<script src="./publisering.js"></script>') + '</body>');
+          + '</footer>' + (name === 'index.html' || courses.has(name) ? '<script src="./publisering.js"></script>' : '') + '</body>');
       }
       const scripts = name.endsWith('.html')
         ? [...body.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].filter(item => item[1].trim())
@@ -92,28 +101,24 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
         const name = path === base ? 'index.html' : path.startsWith(base) ? path.slice(base.length) : '';
         if (name === 'data-config.js') {
           const config = publication
-            ? { mode: 'local', api, endpoint: '', appVersion: publication.version }
-            : { mode: 'central', api, appVersion, environment };
+            ? { mode: 'local', api, endpoint: '', appVersion: visibleVersion, teacherPanel: true }
+            : { mode: 'central', api, appVersion, environment, teacherPanel: true, personalLogin };
           return response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' })
             .end(request.method === 'HEAD' ? '' : 'const AutoLabDataConfig = Object.freeze(' + JSON.stringify(config) + ');');
         }
-        if (publication ? name === 'laerer.html' || (!files.has(name) && !publicationFiles.has(name)) : !files.has(name)) {
+        if (name === 'tilbakemelding.html') {
+          return response.writeHead(302, { Location: base + 'laerer.html' + url.search }).end();
+        }
+        if (!files.has(name) && !publicationFiles.has(name)) {
           return reply(404, { error: 'Siden finnes ikke.' });
         }
         if (publication?.teachersOnly && (name === 'index.html' || courses.has(name))) {
           try { await service.teacherSession(teacher); }
           catch (error) {
             if (error instanceof HttpError && error.status === 401) {
-              const signIn = base + 'tilbakemelding.html';
+              const signIn = base + 'laerer.html';
               return response.writeHead(302, { Location: courses.has(name) ? signIn + '?fortsett=' + name : signIn }).end();
             }
-            throw error;
-          }
-        }
-        if (!publication && courses.has(name)) {
-          try { await service.studentSession(cookieJar.get(cookieName('student'))); }
-          catch (error) {
-            if (error instanceof HttpError && error.status === 401) return response.writeHead(302, { Location: base }).end();
             throw error;
           }
         }
@@ -138,14 +143,16 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
 
       if (request.method === 'GET') {
         if (route === 'student/session') return reply(200, await service.studentSession(student));
-        if (route === 'teacher/session') {
-          await service.teacherSession(teacher);
-          return reply(200, publication ? { authenticated: true } : { authenticated: true, sheetUrl, environment });
-        }
+        if (route === 'teacher/session') return reply(200, await teacherView(teacher));
+        if (route === 'teacher/feedback') return reply(200, await service.feedbackItems(teacher));
         if (route === 'teacher/classes') return reply(200, await service.classes(teacher));
         if (route === 'teacher/export') return reply(200, await service.reportStatus(teacher));
+        if (route === 'teacher/staff') return reply(200, await service.staff(teacher));
         if (area === 'teacher' && group === 'classes' && id && action === 'students' && extra === undefined) {
           return reply(200, await service.students(teacher, decodeURIComponent(id)));
+        }
+        if (area === 'teacher' && group === 'classes' && id && action === 'statistics' && extra === undefined) {
+          return reply(200, await service.statistics(teacher, decodeURIComponent(id), url.searchParams));
         }
         return reply(404, { error: 'Ingen slik tjeneste.' });
       }
@@ -158,10 +165,11 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
       }
       if (route === 'teacher/login') {
         const auth = await service.teacherLogin(body, teacher);
+        const session = await teacherView(auth.token);
         setCookie(response, 'teacher', auth.token, auth.lifetime);
-        return reply(200, publication ? { authenticated: true } : { authenticated: true, sheetUrl, environment });
+        return reply(200, session);
       }
-      if (publication && route === 'teacher/feedback') return reply(201, await service.reportFeedback(teacher, body));
+      if (route === 'teacher/feedback') return reply(201, await service.reportFeedback(teacher, body));
       if (route === 'student/logout' || route === 'teacher/logout') {
         if (!exact(body, [])) throw new HttpError(400, 'Ugyldig forespørsel.');
         await service.logout(area === 'student' ? student : teacher);
@@ -170,6 +178,11 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
       }
       if (route === 'events') return reply(200, await service.receive(student, body));
       if (route === 'teacher/classes') return reply(201, await service.createClass(teacher, body));
+      if (route === 'teacher/staff') return reply(201, await service.addStaff(teacher, body));
+      if (area === 'teacher' && group === 'staff' && id && action === 'revoke' && extra === undefined) {
+        if (!exact(body, [])) throw new HttpError(400, 'Ugyldig forespørsel.');
+        return reply(200, await service.revokeStaff(teacher, id));
+      }
       if (area === 'teacher' && group === 'classes' && id && action === 'codes' && extra === undefined) {
         if (!exact(body, []) && !(exact(body, ['studentId']) && typeof body.studentId === 'string')) {
           throw new HttpError(400, 'Ugyldig elevvalg.');

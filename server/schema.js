@@ -4,7 +4,7 @@ const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 const INITIALS = /^[A-ZÆØÅ]{2,4}$/u;
 const CLASS = /^[A-ZÆØÅ0-9][A-ZÆØÅ0-9-]{1,15}$/u;
 const ID = /^[a-z0-9][a-z0-9:_-]{0,95}$/;
-const MODULES = { maaleteknikk: 8, motorvern: 8, frekvens: 12, prosess: 4 };
+const MODULES = { maaleteknikk: 8, motorvern: 8, frekvens: 12, prosess: 13, systemer: 9 };
 const common = ['hendelse_id', 'tid_utc', 'profil_id', 'initialer', 'klasse', 'modul_id', 'kapittel_id'];
 const trailer = ['appversjon', 'datamiljo'];
 const SCHEMA = {
@@ -52,4 +52,4 @@ function rowFor(event, student, environment, now) {
   return SCHEMA[table].map(key => values[key]);
 }
 
-module.exports = { SCHEMA, UUID, exact, rowFor, studentClass, initials, day };
+module.exports = { SCHEMA, UUID, MODULES, exact, rowFor, studentClass, initials, day };

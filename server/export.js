@@ -3,7 +3,7 @@
 const { randomUUID } = require('node:crypto');
 const { SCHEMA } = require('./schema');
 
-function createExporter({ store, report, spreadsheetId, now = Date.now }) {
+function createExporter({ store, report, spreadsheetId, revision, now = Date.now }) {
   const leaseId = 'sheets', batch = 50;
   const leaseTime = 5 * 60000;
 
@@ -96,7 +96,7 @@ function createExporter({ store, report, spreadsheetId, now = Date.now }) {
       await bounded(tx, owner);
       for (const { id, ...entry } of entries) tx.put('events', id, { ...entry, state: 'exported' });
       tx.delete('exporter', leaseId);
-      tx.put('exporter', 'status', { lastSuccess: now(), written: entries.length, deleted });
+      tx.put('exporter', 'status', { lastSuccess: now(), written: entries.length, deleted, ...(revision && { revision }) });
     });
     return { written: entries.length, deleted };
   }

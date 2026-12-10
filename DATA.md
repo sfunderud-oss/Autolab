@@ -1,6 +1,6 @@
 # Sentral resultatlagring i AutoLab
 
-Denne veiledningen beskriver det eksisterende Apps Script-oppsettet for TEST. Den permanente Cloud Run-løsningen har et eget isolert TEST-miljø og bruker de samme arkfanene og hendelsestypene. [Produksjonsarkitektur](PRODUKSJON.md) · [Oppsett av permanent tjeneste](DRIFT.md)
+Denne veiledningen beskriver det eksisterende Apps Script-oppsettet for TEST og det felles rapportformatet. Cloud Run bruker de samme arkfanene og hendelsestypene. Den godkjente 2AUTB-innføringen prøver fiktive data i et eget Firestore-navnerom og et eget kontrollark i den eksisterende infrastrukturen. [Produksjonsarkitektur](PRODUKSJON.md) · [Aktiveringsrutine](DRIFT.md#aktiver-2autb-i-produksjon)
 
 På `develop` fortsetter alle fire modulene å fungere lokalt. Standardkonfigurasjonen sender ingen hendelser over nett. Bare fiktive TEST-profiler kan legge hendelser i den lokale TEST-køen. Regnearkets tre målfaner og kolonneoverskrifter er kontrollert. Ingen rader, tillatelser eller innstillinger i Google Drive er endret.
 
