@@ -26,7 +26,7 @@ Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og do
 
 ## Samordning av parallelle endringer
 
-- Lærerpanelet og tilgangsreglene eies av drift og integrasjon. Oppdater felles hendelsesskjema med prosjektledelsen når fagmodulene legger til nye aktiviteter. PID-arbeidet i [PR #7](https://github.com/sfunderud-oss/Autolab/pull/7) har egne simulatorfiler og kan prøves uavhengig av lærerpanel og klassetilgang.
+- Lærerpanelet og tilgangsreglene eies av drift og integrasjon. Oppdater felles hendelsesskjema med prosjektledelsen når fagmodulene legger til nye aktiviteter. Lastforsøkene i [PR #7](https://github.com/sfunderud-oss/Autolab/pull/7) ligger i prosessmodulen. Simulatoransvarlig og fagansvarlig følger opp verkstedprøven.
 - Ta utgangspunkt i oppdatert `develop` og bruk egen gren, isolert arbeidsområde og PR mot `develop` per leveranse. Oppgi berørte filer og delte grensesnitt i PR-en. Sammenlign med åpne PR-er før oppstart og før sammenslåing. Prosjektledelsen avtaler rekkefølge når to leveranser trenger samme fil.
 - [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) endrer prosessmodulen og de delte filene `frekvens.js`, `index.html`, `tests/data.spec.js` og `tests/production.spec.js`. Fagansvarlig og simulatoransvarlig gjennomgår dette sammen. Planlegg nye endringer i de delte filene med prosjektledelsen. Behold URL-er, kapittel- og oppgave-ID-er og lagringsnøkler. Visningsrekkefølge og kapittel-ID styres hver for seg.
 - Publiseringsarbeidet endrer felles oppgavevisning i `learn-quiz.js` kun for å gjøre eksisterende oppgave-ID tilgjengelig for tilbakemelding. Kontroller denne filen på nytt hvis det pedagogiske pilotkapitlet endrer læringsmotoren. Domenearbeid, Cloud Run og tilbakemeldingsmottak ligger hos drift.
@@ -79,6 +79,7 @@ Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og do
 - [x] Prosessinstrumentering og regulering med fire kapitler, målekjede, tankdynamikk, P/PI-regulering og sløyfefeilsøking.
 - [ ] Gjennomgå og integrere utvidelsen til tretten kapitler med PID i sanntid fra [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1).
 - [ ] Verifisere og aktivere sentral rapportering for prosesskapitlene k5–k13.
+- [x] Legge til gjentakbar varierende last og samle børverdi og regulatorledd ved trendgrafen. [PID-lab](PID-LAB.md)
 - [ ] Prøv prosessmodulen mot skolens regulator, sensor og prosessutstyr i verkstedet.
 - [x] Kartlegg kapittel 18 og bygg ni kapitler med læringsmål, simulatorer, kilder, feilsøking, øving, selvstendige arbeidsoppdrag og mestringstest.
 - [ ] Gjennomgå pedagogikken og prøv fysisk CODESYS-oppsett, nøyaktig MX2-variant, HMI og I/O for skolebenken. Gjennomgå direkte læreplanhenvisning og Omrons produktmanual på nytt før fysisk oppsett.

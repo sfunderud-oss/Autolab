@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 2026-12-10 – varierende last i PID-laben
+
+- Flyttet børverdien ved siden av P-, I- og D-leddene, og viste aktuell last ved trendgrafen. La til et gjentakbart lastforløp med 20 sekunders periode, ved siden av fast last og lastsprang. [PID-lab](PID-LAB.md)
+
 ## 2026-12-10 – 2AUTB i sentral drift
 
 - Aktiverte sentral elevinnsamling for 2AUTB på den permanente adressen i AutoLab `0.12.63`. Aktiveringskontrollen bekreftet syntetisk dataflyt og signert planlagt Sheets-eksport. [Prosjektstatus](STATUS.md#oppstart-av-sentral-elevinnsamling)

@@ -1,8 +1,12 @@
 # Status – 2026-12-10
 
+## PID-lab med varierende last
+
+Prosesskapittel 10 viser børverdien ved P-, I- og D-leddene og aktuell last ved trendgrafen. Varierende last gir et gjentakbart 20 sekunders forløp. Nettleserkontrollene dekker PC og emulert mobil. Verkstedprøve med skolens regulator, sensor og prosessutstyr gjenstår. [PID-lab](PID-LAB.md) · [PR #7](https://github.com/sfunderud-oss/Autolab/pull/7)
+
 ## Oppstart av sentral elevinnsamling
 
-Sentral innsamling er aktivert for **2AUTB** på den permanente adressen. Prosjekteier meldte vellykket Cloud Shell-kjøring 10. desember 2026. AutoLab `0.12.63` kjører på revisjon `autolab-pilot-active-1796935509-7868`. Aktiveringsskriptet fullførte den syntetiske Firestore- og Sheets-prøven, verifiserte det signerte Scheduler-kallet og bekreftet automatisk eksport fra den aktive revisjonen. [Lærerpanel](https://autolab-804438723447.europe-west3.run.app/Autolab/laerer.html) · [GitHub Actions](https://github.com/sfunderud-oss/Autolab/actions/runs/48641165577)
+Sentral innsamling er aktivert for **2AUTB** på den permanente adressen. Prosjekteier meldte vellykket Cloud Shell-kjøring 10. desember 2026 med AutoLab `0.12.63` på revisjon `autolab-pilot-active-1796935509-7868`. Aktiveringsskriptet fullførte den syntetiske Firestore- og Sheets-prøven, verifiserte det signerte Scheduler-kallet og bekreftet automatisk eksport fra den aktive revisjonen. [Lærerpanel](https://autolab-804438723447.europe-west3.run.app/Autolab/laerer.html) · [GitHub Actions](https://github.com/sfunderud-oss/Autolab/actions/runs/48641165577)
 
 Skoleeier og prosjekteier har godkjent innsamling for 2AUTB. Læreren deler personlige engangslenker, og elevene velger egne koder. Læreren kan gi ny tilgang til samme profil og historikk. Følg opp de første rapportene etter at elevene har registrert seg og brukt klasseprofilen. [Kontroll og aktivering i Cloud Shell](DRIFT.md#aktiver-2autb-i-produksjon)
 
