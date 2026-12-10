@@ -2,12 +2,12 @@
 
 ## Prioritet 1 – én offisiell AutoLab-adresse
 
-Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og dokumentasjon. Den etablerte HTTPS-adressen brukes både til lærerutprøving og til gradvis elevinnføring. Nye revisjoner av samme tjeneste publiseres etter grønn CI og prosjekteiers godkjenning. Private nettleserprøver kjøres lokalt eller på den offisielle tjenesten med autentisert tilgang. Domenenavn behandles senere. [Permanent adresse](https://autolab-804438723447.europe-west3.run.app/Autolab/) · [Driftsveiledning](DRIFT.md#publiser-den-offisielle-nettsiden)
+Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og dokumentasjon. Alle kan bruke læringsdelen på den faste HTTPS-adressen uten konto. Lærerkollegaer får adressen først for å gi faglige tilbakemeldinger før gradvis innføring i undervisningen. Nye revisjoner publiseres etter grønn CI og prosjekteiers godkjenning. Domenenavn behandles senere. [Permanent adresse](https://autolab-804438723447.europe-west3.run.app/Autolab/) · [Driftsveiledning](DRIFT.md#publiser-den-offisielle-nettsiden)
 
 | Prioritet | Ansvar og aksept |
 | --- | --- |
-| Offisiell versjon for lærere | Drift har installert den private tjenesten i `autolab-517021` i `europe-west3`. Prosjektledelsen følger CI og revisjon. Drift gir privat nettlesertilgang til avtalte skolekontoer og kontrollerer lærerkode, faglig tilbakemelding og lokal progresjon før deling. |
-| Kontinuerlige utgivelser | Integrer i `develop` og send godkjente utgivelser via PR til `autolab-release`. Den beskyttede grenen krever grønn CI. GitHub Actions bruker en egen, føderert tjenestekonto for å rulle ut testet container på samme private tjeneste. |
+| Offisiell versjon | Drift har installert tjenesten i `autolab-517021` i `europe-west3`. Prosjektledelsen følger CI og revisjon. Drift åpner læringsdelen på samme adresse og verifiserer anonym tilgang, lærerkode, faglig tilbakemelding og lokal progresjon før deling. |
+| Kontinuerlige utgivelser | Integrer i `develop` og send godkjente utgivelser via PR til `autolab-release`. Den beskyttede grenen krever grønn CI. GitHub Actions bruker en egen, føderert tjenestekonto for å rulle ut testet container på samme tjeneste og kontrollere den offentlige adressen. |
 | Pedagogisk kvalitetsløft | AutoLab Faginnhold kartlegger og gjennomfører ett pilotkapittel i egen gren, med bevarte oppgave-ID-er, fasitkontroll og privat forhåndsvisning til pedagogisk godkjenning. Fagansvarlig vurderer om samme metode deretter kan brukes i øvrige kapitler. |
 | Systemer, standarder og protokoller | Lærerutgaven samler de ni kapitlene fra faggrenen med de fire eksisterende modulene. Fagansvarlig følger opp kildekontroll og tilbakemeldinger fra lærere. Simulatoransvarlig prøver skolens eksakte utstyr før verkstedbruk. [Kartlegging og overlevering](SYSTEMER.md) |
 | Prosess og PID | Lærerutgaven samler de 13 prosesskapitlene og den interaktive PID-labben. Fagansvarlig og simulatoransvarlig gjennomgår undervisningsflyten på skolens utstyr. Det separate pedagogiske pilotkapitlet vurderes i egen gren med den integrerte simulatoren som grunnlag. |
@@ -34,8 +34,8 @@ Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og do
 ## Rekkefølge fram mot godkjenning
 
 1. Integrer faggrenene via `develop` og rull ut den kvalitetssikrede lærerutgaven gjennom `autolab-release`. Fortsett isolert Cloud TEST parallelt med fiktive data.
-2. Verifiser privat Google-pålogging for lærere og eksisterende lærerkode på den permanente adressen. Sjekk oppstart, direktelenker, lokal mestring, fysisk mobil og faglig tilbakemelding med en lærer. Avvikling av GitHub Pages og Sites skjer etter verifisert overgang og prosjekteiers godkjenning.
-3. Ta elever inn på samme adresse i lokal modus. Gjør sentral pilot for 2AUTB klar når det isolerte TEST-oppsettet og avgrensningen av kapittelrapportering er verifisert og godkjent. [Produksjonsplan](PRODUKSJON.md) · [Driftsveiledning](DRIFT.md)
+2. Åpne læringsdelen uten innlogging på den permanente adressen. Sjekk oppstart, direktelenker, lokal mestring, fysisk mobil og faglig tilbakemelding med eksisterende lærerkode. Avvikling av GitHub Pages og Sites skjer etter verifisert overgang og prosjekteiers godkjenning.
+3. Ta adressen gradvis i bruk i undervisningen med lokal modus. Gjør sentral pilot for 2AUTB klar når det isolerte TEST-oppsettet og avgrensningen av kapittelrapportering er verifisert og godkjent. [Produksjonsplan](PRODUKSJON.md) · [Driftsveiledning](DRIFT.md)
 
 ## Fase 1 – grunnlag
 - [x] Sikre eksisterende versjon som utgangspunkt på main.

@@ -64,9 +64,10 @@ for api in run.googleapis.com firestore.googleapis.com artifactregistry.googleap
   if ! grep -Fxq "$api" <<< "$enabled"; then missing+=("$api"); fi
 done
 service_present=$(resource_present '.metadata.name' "$cloud_service" run services list)
+access=private
 if [[ $service_present == true ]]; then
   service=$(run services describe "$cloud_service" --format=json)
-  private_service "$service"
+  access=$(service_access "$service")
   [[ $(jq -r '.metadata.labels["managed-by"]' <<< "$service") == autolab ]] || fail 'Tjenesten finnes fra før og er ikke merket for AutoLab.'
   local_config "$(jq '.spec.template' <<< "$service")" "$origin"
 fi
@@ -93,13 +94,13 @@ for name in AUTOLAB_WIF_PROVIDER AUTOLAB_DEPLOY_ACCOUNT AUTOLAB_CLOUD_READY; do
   fi
 done
 
-printf '\nProsjekt %s, region %s. Privat adresse: %s/Autolab/\n' "$cloud_project" "$cloud_region" "$origin"
+printf '\nProsjekt %s, region %s. Adresse: %s/Autolab/ (%s)\n' "$cloud_project" "$cloud_region" "$origin" "$access"
 if (( ${#missing[@]} )); then printf 'API-er som aktiveres: %s\n' "${missing[*]}"; fi
 printf '%s\n' 'Oppsettet oppretter eller gjenbruker navngitt Firestore med slettingsvern, containerregister, lærerhemmelighet og to tjenestekontoer.'
 printf '%s\n' 'Den valgte Firestore-regionen kan ikke endres. Cloud Run skalerer til null med maksimalt én instans per revisjon.'
 printf '%s\n' 'Bruk av skytjenester kan koste penger. Budsjettvarsling begrenser ikke forbruket.'
 printf '%s\n' 'GitHub får nøkkelfri tilgang til AutoLab-tjenesten fra den beskyttede utgivelsesgrenen. Kjøretidskontoen får tilgang til AutoLab-databasen og lærerhemmeligheten.'
-printf '%s\n' 'Første utgave kjører med IAM-tilgang, lærerutprøving og lokal progresjon.'
+printf '%s\n' 'En ny tjeneste verifiseres privat. Offentlig læring med lokal progresjon åpnes separat.'
 if [[ -n $plan_only ]]; then exit 0; fi
 IFS= read -r -p 'Skriv INSTALLER for å godkjenne dette oppsettet: ' answer </dev/tty
 [[ $answer == INSTALLER ]] || fail 'Ingen skyressurser er endret i denne kjøringen.'
@@ -199,50 +200,53 @@ if [[ $service_present == false ]]; then
   docker build --platform=linux/amd64 --tag autolab:install .
   bash ops/check-image.sh autolab:install
   image=$(push_image autolab:install "$build_tag")
-  vars="AUTOLAB_ENV=LOCAL,AUTOLAB_AUDIENCE=teachers,AUTOLAB_PROJECT_ID=$cloud_project,AUTOLAB_DATABASE_ID=$cloud_database"
+  vars="AUTOLAB_ENV=LOCAL,AUTOLAB_AUDIENCE=all,AUTOLAB_PROJECT_ID=$cloud_project,AUTOLAB_DATABASE_ID=$cloud_database"
   vars="$vars,AUTOLAB_ORIGIN=$origin,AUTOLAB_VERSION=$version,AUTOLAB_UPDATED=$(TZ=Europe/Oslo date +%F),AUTOLAB_SOURCE_SHA=$sha"
   run deploy "$cloud_service" --no-allow-unauthenticated --invoker-iam-check --image="$image" \
     --service-account="$runtime_account" --port=8080 --memory=512Mi --cpu=1 --min-instances=0 --max-instances=1 \
     --timeout=60s --labels=managed-by=autolab --set-env-vars="$vars" --set-secrets="AUTOLAB_TEACHER_HASH=$cloud_secret:$secret_version"
 fi
 service=$(run services describe "$cloud_service" --format=json)
-private_service "$service"
+access=$(service_access "$service")
 local_config "$(jq '.spec.template' <<< "$service")" "$origin"
-active=$(jq -er '[.status.traffic[] | select(.percent == 100 and (.tag // "") == "").revisionName] | select(length == 1) | .[0]' <<< "$service")
+active=$(active_revision "$service")
 active_spec=$(run revisions describe "$active" --format=json)
-local_config "$active_spec" "$origin"
 run services add-iam-policy-binding "$cloud_service" --member="serviceAccount:$deploy_account" --role=roles/run.developer >/dev/null
 
-# Test den kanoniske adressen. Token sendes inn via stdin og vises ikke.
-form_url="$origin/Autolab/tilbakemelding.html"
-http=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' "$form_url")
-[[ $http == 401 || $http == 403 ]] || fail "Anonym forespørsel fikk uventet status $http på Cloud Run."
-if ! { printf 'Authorization: Bearer '; cloud auth print-identity-token; } |
-    curl --fail --silent --show-error --max-time 20 --header @- --output "$scratch/live.html" "$form_url"; then
-  fail 'Cloud Shell-kontoen må ha eksisterende rett til å åpne den private tjenesten (run.routes.invoke).'
+cloud_auth=()
+if [[ $access == public ]]; then
+  local_config "$active_spec" "$origin" all
+  wait_public_site "$origin" "$(revision_value "$active_spec" AUTOLAB_VERSION)" || fail 'Offentlig HTTP-kontroll feilet.'
+else
+  local_config "$active_spec" "$origin"
+  form_url="$origin/Autolab/tilbakemelding.html"
+  http=$(curl -q -sS --max-time 20 -o /dev/null -w '%{http_code}' "$form_url")
+  [[ $http == 401 || $http == 403 ]] || fail "Anonym forespørsel fikk uventet status $http på Cloud Run."
+  { printf 'Authorization: Bearer '; cloud auth print-identity-token; } > "$scratch/auth"
+  cloud_auth=(--header "@$scratch/auth")
+  if ! curl -q -fsS --max-time 20 "${cloud_auth[@]}" --output "$scratch/live.html" "$form_url"; then
+    fail 'Cloud Shell-kontoen må ha eksisterende rett til å åpne den private tjenesten (run.routes.invoke).'
+  fi
+  grep -Fq 'id="autolab-release"' "$scratch/live.html" || fail 'Tjenesten svarte uten AutoLabs versjonsvisning.'
+  for route in events student/login export; do
+    http_status 404 "$origin/Autolab/api/$route" "${cloud_auth[@]}" --data '' || fail "Ruten $route er ikke avstengt."
+  done
 fi
-grep -Fq 'id="autolab-release"' "$scratch/live.html" || fail 'Tjenesten svarte uten AutoLabs versjonsvisning.'
-for route in events student/login export; do
-  http=$({ printf 'Authorization: Bearer '; cloud auth print-identity-token; } |
-    curl --silent --show-error --max-time 20 --header @- --data '' --output /dev/null --write-out '%{http_code}' "$origin/Autolab/api/$route")
-  [[ $http == 404 ]] || fail "Elev- eller eksportruten $route er ikke avstengt."
-done
 
 # På førstegangsoppsett prøver vi Secret Manager- og Firestore-tilgang gjennom innlogging.
 if [[ ${missing_vars[AUTOLAB_CLOUD_READY]:-} == 1 ]]; then
   if [[ -z $teacher_code ]]; then
-    IFS= read -rs -p 'Lærerkode for å fullføre den private verifiseringen: ' teacher_code </dev/tty
+    IFS= read -rs -p 'Lærerkode for å verifisere lærerinnlogging: ' teacher_code </dev/tty
     printf '\n' >/dev/tty
     [[ ${#teacher_code} -ge 32 && ${#teacher_code} -le 80 ]] || fail 'Ugyldig lengde på lærerkoden.'
   fi
-  { printf 'Authorization: Bearer '; cloud auth print-identity-token; } > "$scratch/auth"
   http=$(printf '%s' "$teacher_code" | node -e 'process.stdout.write(JSON.stringify({key:require("node:fs").readFileSync(0,"utf8")}));' |
-    curl --silent --show-error --max-time 20 --header "@$scratch/auth" \
+    curl -q -sS --max-time 20 "${cloud_auth[@]}" \
       --header "Origin: $origin" --header 'Content-Type: application/json' --data-binary @- \
       --cookie-jar "$scratch/session" --output "$scratch/login.json" --write-out '%{http_code}' "$origin/Autolab/api/teacher/login")
   unset teacher_code
   [[ $http == 200 ]] || fail "Lærerinnloggingen svarte $http. Kontroller Firestore og tilgangen til Secret Manager."
-  curl --fail --silent --show-error --max-time 20 --header "@$scratch/auth" --header "Origin: $origin" \
+  curl -q -fsS --max-time 20 "${cloud_auth[@]}" --header "Origin: $origin" \
     --header 'Content-Type: application/json' --cookie "$scratch/session" --data '{}' "$origin/Autolab/api/teacher/logout" >/dev/null
   rm -f -- "$scratch/auth" "$scratch/session" "$scratch/login.json"
   printf '%s\n' 'Lærerinnlogging bekreftet tilgang til Firestore og lærerhemmeligheten.'
@@ -278,5 +282,5 @@ for name in AUTOLAB_WIF_PROVIDER AUTOLAB_DEPLOY_ACCOUNT AUTOLAB_CLOUD_READY; do
   fi
 done
 
-printf '\nPrivat AutoLab: %s/Autolab/\nAktiv revisjon: %s\n' "$origin" "$active"
+printf '\nAutoLab: %s/Autolab/\nTilgangsmodus: %s\nAktiv revisjon: %s\n' "$origin" "$access" "$active"
 printf 'GitHub Actions er konfigurert for %s. Første nye utgivelsescommit prøver den fødererte tilgangen i praksis.\n' "$release_branch"

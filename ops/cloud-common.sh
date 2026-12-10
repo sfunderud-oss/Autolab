@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Verdier som skal være identiske i Cloud Shell og GitHub Actions.
 readonly cloud_project=autolab-517021 cloud_region=europe-west3 cloud_service=autolab
+# shellcheck disable=SC2034
+readonly cloud_origin=https://autolab-804438723447.europe-west3.run.app
 readonly cloud_database=autolab cloud_repository=autolab-images cloud_secret=autolab-teacher-hash
 # Brukes av installasjonen og GitHub-jobben som leser denne filen.
 # shellcheck disable=SC2034
@@ -31,28 +33,81 @@ cloud_version() {
   jq -er '.version | select(type == "string" and test("^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}$"))' package.json
 }
 
-private_service() {
+service_access() {
   local spec=$1 policy
   jq -e '.metadata.annotations["run.googleapis.com/invoker-iam-disabled"] != "true"' <<< "$spec" >/dev/null ||
     fail 'Cloud Run krever ikke IAM-invokering for denne tjenesten.'
-  policy=$(run services get-iam-policy "$cloud_service" --format=json)
-  jq -e '[.bindings[]?.members[]? | select(. == "allUsers" or . == "allAuthenticatedUsers")] | length == 0' <<< "$policy" >/dev/null ||
-    fail 'Tjenestens IAM-policy inneholder offentlig eller generell Google-tilgang.'
+  policy=$(run services get-iam-policy "$cloud_service" --format=json) || return
+  jq -er '
+    if type != "object" or ((.bindings // []) | type) != "array" then error("Ugyldig IAM-policy")
+    elif any(.bindings[]?.members[]?; . == "allAuthenticatedUsers") then error("Uventet generell Google-tilgang")
+    else [.bindings[]? | select(any(.members[]?; . == "allUsers"))]
+      | if length == 0 then "private"
+        elif length == 1 and .[0].role == "roles/run.invoker" and .[0].condition == null then "public"
+        else error("Uventet offentlig rolle eller betingelse") end
+    end' <<< "$policy"
 }
 
 local_config() {
-  local config=$1 origin=$2
+  local config=$1 origin=$2 audience=${3:-either}
   jq -e --arg origin "$origin" --arg project "$cloud_project" --arg database "$cloud_database" \
-    --arg runtime "$runtime_account" --arg secret "$cloud_secret" '
+    --arg runtime "$runtime_account" --arg secret "$cloud_secret" --arg audience "$audience" '
     .spec as $spec | $spec.serviceAccountName == $runtime and ($spec.containers | length) == 1
     and ($spec.containers[0].env | map({key: .name, value: .}) | from_entries | (
-      .AUTOLAB_ENV.value == "LOCAL" and .AUTOLAB_AUDIENCE.value == "teachers"
+      .AUTOLAB_ENV.value == "LOCAL" and (.AUTOLAB_AUDIENCE.value == "all"
+        or ($audience == "either" and .AUTOLAB_AUDIENCE.value == "teachers"))
       and .AUTOLAB_PROJECT_ID.value == $project and .AUTOLAB_DATABASE_ID.value == $database
       and .AUTOLAB_ORIGIN.value == $origin
       and .AUTOLAB_TEACHER_HASH.valueFrom.secretKeyRef.name == $secret
       and (.AUTOLAB_TEACHER_HASH.valueFrom.secretKeyRef.key | test("^[1-9][0-9]*$"))
       and (has("AUTOLAB_SHEET_ID") or has("AUTOLAB_SHEETS_EMAIL") or has("AUTOLAB_SCHEDULER_EMAIL") | not)
     ))' <<< "$config" >/dev/null || fail 'Avvik i lokal driftsmodus, adresse, kjøretidskonto eller hemmelighet.'
+}
+
+active_revision() {
+  jq -er '[.status.traffic[]? | select(.percent == 100 and (.tag // "") == "").revisionName]
+    | select(length == 1) | .[0] | strings' <<< "$1"
+}
+
+revision_value() {
+  jq -er --arg name "$2" '.spec.containers[0].env[] | select(.name == $name) | .value' <<< "$1"
+}
+
+http_status() {
+  local expected=$1 url=$2 status
+  shift 2
+  status=$(curl -q -sS --max-time 20 -o /dev/null -w '%{http_code}' "$@" "$url") || return
+  if [[ $status != "$expected" ]]; then
+    printf 'Forventet HTTP %s, fikk %s på %s\n' "$expected" "$status" "$url" >&2
+    return 1
+  fi
+}
+
+verify_public_site() {
+  local origin=$1 version=$2 page route body base="$1/Autolab/"
+  body=$(curl -q -fsS --max-time 20 "$base") || return
+  if [[ $body != *"AutoLab $version · Oppdatert "* ]]; then
+    printf 'Forsiden viser ikke forventet versjon %s.\n' "$version" >&2
+    return 1
+  fi
+  for page in maaleteknikk.html motorvern.html frekvens.html prosess.html systemer.html progresjon.html; do
+    http_status 200 "$base$page" || return
+  done
+  http_status 401 "${base}api/teacher/session" || return
+  http_status 404 "${base}laerer.html" || return
+  for route in events student/login teacher/classes export; do
+    http_status 404 "${base}api/$route" --header "Origin: $origin" \
+      --header 'Content-Type: application/json' --data '{}' || return
+  done
+}
+
+wait_public_site() {
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if verify_public_site "$1" "$2"; then return 0; fi
+    if (( attempt < 5 )); then sleep 4; fi
+  done
+  return 1
 }
 
 push_image() {

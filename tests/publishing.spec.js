@@ -48,6 +48,37 @@ test('Lærerutprøving viser versjon og sender tilbakemelding med kapittel og op
   } finally { await app.close(); }
 });
 
+test('Offentlig læring åpner alle fagmoduler uten økt og beskytter lærerfunksjonene', async ({ page }) => {
+  const app = await listening(undefined, undefined, undefined, { ...publication, teachersOnly: false });
+  try {
+    const base = app.origin + '/Autolab/';
+    for (const route of ['', 'maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html', 'systemer.html']) {
+      const response = await page.request.get(base + route, { maxRedirects: 0 });
+      expect(response.status(), route || 'Forsiden').toBe(200);
+    }
+    expect((await page.request.get(base + 'api/teacher/session')).status()).toBe(401);
+    expect((await page.request.get(base + 'laerer.html')).status()).toBe(404);
+    const headers = { Origin: app.origin };
+    const feedback = { id: randomUUID(), module: 'systemer', chapter: 'k9', task: '', version: '0.12.0', message: 'Syntetisk.' };
+    expect((await page.request.post(base + 'api/teacher/feedback', { headers, data: feedback })).status()).toBe(401);
+    for (const route of ['events', 'student/login', 'teacher/classes', 'export']) {
+      expect((await page.request.post(base + 'api/' + route, { headers, data: {} })).status()).toBe(404);
+    }
+
+    await page.goto(base + 'systemer.html#kapittel-9');
+    await page.getByRole('button', { name: 'Øv', exact: true }).click();
+    await page.getByRole('link', { name: 'Gi faglig tilbakemelding' }).click();
+    await expect(page.getByRole('button', { name: 'Send tilbakemelding' })).toBeHidden();
+    await page.getByLabel('Tilgangskode for lærere').fill(teacherKey);
+    await page.getByRole('button', { name: 'Logg inn', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Send tilbakemelding' })).toBeVisible();
+    await expect(page.getByLabel('Fagmodul')).toHaveValue('systemer');
+    await expect(page.getByLabel('Kapittel-ID')).toHaveValue('k9');
+    expect(app.store.list('events')).toEqual([]);
+    expect(app.store.list('feedback')).toEqual([]);
+  } finally { await app.close(); }
+});
+
 test('Flytting mellom nettadresser bevarer pilotdata, profil og eldre progresjon', async ({ page }) => {
   const first = await listening(undefined, undefined, undefined, publication);
   const next = await listening(undefined, undefined, undefined, { ...publication, version: '0.12.1', teachersOnly: false });

@@ -12,7 +12,7 @@ const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 const { teacherHash } = require('./server/credentials');
 const app = spawn(process.execPath, ['server/start.js'], { stdio: 'inherit', env: {
-  ...process.env, AUTOLAB_ENV: 'LOCAL', AUTOLAB_AUDIENCE: 'teachers', AUTOLAB_VERSION: '0.12.0',
+  ...process.env, AUTOLAB_ENV: 'LOCAL', AUTOLAB_AUDIENCE: 'all', AUTOLAB_VERSION: '0.12.0',
   AUTOLAB_UPDATED: '2026-12-09', AUTOLAB_ORIGIN: 'https://autolab.example', AUTOLAB_PROJECT_ID: 'demo-autolab',
   AUTOLAB_TEACHER_HASH: teacherHash('syntetisk-lærerkode-uten-tilgang'),
 } });
@@ -21,13 +21,17 @@ async function smoke() {
   try {
     let response;
     for (let attempt = 0; attempt < 30 && !response && app.exitCode === null; attempt++) {
-      try { response = await fetch(base + 'tilbakemelding.html'); }
+      try { response = await fetch(base, { redirect: 'manual' }); }
       catch { await delay(200); }
     }
-    assert.equal(response?.status, 200, 'Lærerutgaven skal starte uten Google-nettverk.');
+    assert.equal(response?.status, 200, 'Forsiden skal starte og være åpen uten Google-nettverk.');
     assert.match(await response.text(), /AutoLab 0\.12\.0 · Oppdatert/);
-    assert.equal((await fetch(base + 'prosess.html', { redirect: 'manual' })).status, 302);
-    for (const endpoint of ['events', 'student/login', 'export']) {
+    for (const page of ['maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html', 'systemer.html', 'tilbakemelding.html']) {
+      assert.equal((await fetch(base + page, { redirect: 'manual' })).status, 200, page);
+    }
+    assert.equal((await fetch(base + 'api/teacher/session')).status, 401);
+    assert.equal((await fetch(base + 'laerer.html')).status, 404);
+    for (const endpoint of ['events', 'student/login', 'teacher/classes', 'export']) {
       assert.equal((await fetch(base + 'api/' + endpoint, { method: 'POST' })).status, 404);
     }
   } finally { app.kill(); }

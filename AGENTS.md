@@ -1,7 +1,7 @@
 # AutoLab – prosjektinstruks
 Les PEDAGOGIKK.md, ROADMAP.md og STATUS.md før endring.
 - main er stabil elevversjon. Arbeid på develop eller egen gren fra develop. Ingen merge til main uten uttrykkelig godkjenning.
-- Bruk Cloud Run som eneste offisielle publiseringskanal. Bruk samme adresse på tvers av revisjoner, og krev grønn CI og prosjekteiers godkjenning før produksjonstrafikk flyttes. Bruk privat tilgang for utprøving. Avvikle tidligere adresser etter verifisert overgang og uttrykkelig godkjenning.
+- Bruk Cloud Run som eneste offisielle publiseringskanal. Læringsdelen er offentlig uten konto eller innlogging. Lærerfunksjoner bruker AutoLabs lærerkode. Bruk samme adresse på tvers av revisjoner, og krev grønn CI og prosjekteiers godkjenning før produksjonstrafikk flyttes. Bruk privat tilgang til upubliserte kandidater. Avvikle tidligere adresser etter verifisert overgang og uttrykkelig godkjenning.
 - Behold kapittel-ID-er, oppgave-ID-er og lagringsnøkler. Avtal endringer i delte filer med prosjektledelsen. Lærerutprøving og første elevinnføring bruker lokal progresjon. Sentral innsamling krever egen verifisering og godkjenning.
 - Bruk enkel HTML, CSS og JavaScript uten rammeverk som standard. Skill faginnhold fra felles læringsmotor. Ikke innfør byggeverktøy uten begrunnelse.
 - Gjør små, reversible endringer. Behold eksisterende URL-er, faginnhold, fasit, funksjoner og lagringsnøkler med mindre endring er avtalt. Ved migrering: test mot gamle data, aldri overskriv ukritisk.
