@@ -261,6 +261,35 @@ class InstallerLookups(unittest.TestCase):
         return self.execute(['bash', '-ec', 'source ops/cloud-common.sh; revision_has_image "$1" "$2"',
                              'test-image', json.dumps(spec), image])
 
+    def runtime_image(self, media_type, manifests=None):
+        image = 'europe-west3-docker.pkg.dev/autolab-517021/autolab-images/autolab@sha256:' + 'a' * 64
+        manifest = {'schemaVersion': 2, 'mediaType': media_type}
+        if manifests is not None:
+            manifest['manifests'] = manifests
+        return self.execute(['bash', '-ec', 'source ops/cloud-common.sh; registry_runtime_image "$1" "$2"',
+                             'test-manifest', image, json.dumps(manifest)])
+
+    def test_registry_uses_platform_manifest_from_index_with_attestation(self):
+        descriptors = [
+            {'digest': 'sha256:' + 'b' * 64, 'platform': {'architecture': 'amd64', 'os': 'linux'}},
+            {'digest': 'sha256:' + 'c' * 64, 'platform': {'architecture': 'arm64', 'os': 'linux'}},
+            {'digest': 'sha256:' + 'd' * 64, 'platform': {'architecture': 'unknown', 'os': 'unknown'},
+             'annotations': {'vnd.docker.reference.type': 'attestation-manifest'}},
+        ]
+        result = self.runtime_image('application/vnd.oci.image.index.v1+json', descriptors)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.strip().endswith('@sha256:' + 'b' * 64))
+
+    def test_registry_uses_single_image_and_rejects_unknown_or_ambiguous_index(self):
+        single = self.runtime_image('application/vnd.docker.distribution.manifest.v2+json')
+        self.assertEqual(single.returncode, 0, single.stderr)
+        self.assertTrue(single.stdout.strip().endswith('@sha256:' + 'a' * 64))
+        candidate = {'digest': 'sha256:' + 'b' * 64, 'platform': {'architecture': 'amd64', 'os': 'linux'}}
+        for descriptors in ([], [candidate, candidate], [{**candidate, 'digest': 'not-a-digest'}]):
+            with self.subTest(descriptors=descriptors):
+                result = self.runtime_image('application/vnd.oci.image.index.v1+json', descriptors)
+                self.assertNotEqual(result.returncode, 0)
+
     def test_revision_requires_cloud_run_resolved_image_and_accepts_reported_formats(self):
         digest = 'sha256:' + 'a' * 64
         for status in (
