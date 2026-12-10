@@ -14,6 +14,7 @@ const AutoLabProfile = (() => {
     return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
   };
   let available = true;
+  let verifiedAccount = null;
   let state = { profiles: [], active: null };
   function read() {
     try {
@@ -50,7 +51,10 @@ const AutoLabProfile = (() => {
     return element;
   }
 
-  function mountCentral(host, onChange, allowSwitch) {
+  function mountCentral(host, onChange, allowSwitch, optional) {
+    const local = node('div');
+    const join = node('button', 'Knytt til en klasse');
+    join.className = 'secondary';
     const badge = node('div');
     badge.className = 'profile-badge';
     const student = node('strong');
@@ -61,11 +65,14 @@ const AutoLabProfile = (() => {
     renew.className = logout.className = 'secondary';
     badge.append(node('span', 'Aktiv elev'), student, group, renew, logout);
     const panel = node('div');
-    const heading = node('h2', 'Start læringen');
+    const heading = node('h2', 'Knytt elevprofil til en klasse');
     const form = node('form');
     const fields = node('div');
     fields.className = 'profile-fields';
     const button = node('button', 'Logg inn elev');
+    const cancel = node('button', 'Lukk klasseskjema');
+    cancel.type = 'button';
+    cancel.className = 'secondary';
     const notice = node('p');
     notice.setAttribute('role', 'status');
     const sync = node('p');
@@ -91,15 +98,23 @@ const AutoLabProfile = (() => {
     adopt.type = 'checkbox';
     adoptLabel.append(adopt, ' Knytt den aktive, lokale profilen til denne elevinnloggingen hvis den er min.');
     form.append(fields, adoptLabel, button);
-    panel.append(heading, node('p', 'Bruk initialene dine, klassekoden og den personlige engangskoden fra læreren.'), form);
-    host.replaceChildren(badge, panel, notice, sync);
-    let profile = current()?.centralId ? current() : null;
+    panel.append(heading, node('p', 'Bruk initialene dine, klassekoden og den personlige engangskoden fra læreren.'), form, cancel);
+    host.replaceChildren(local, join, badge, panel, notice, sync);
+    let profile = null;
+    let editing = false;
     let busy = false;
     let revision = 0;
 
-    function paint(edit = !profile) {
+    const paintLocal = mount(local, { onChange: (value, changed) => {
+      if (!profile) onChange(value, changed);
+    }, allowSwitch, optional, localOnly: true });
+
+    function paint(edit = editing) {
+      editing = edit;
       badge.hidden = !profile;
-      panel.hidden = !edit;
+      panel.hidden = !editing;
+      join.hidden = !!profile || editing;
+      local.hidden = !!profile || editing;
       student.textContent = profile?.initials ?? '';
       group.textContent = profile?.className ?? '';
       adoptLabel.hidden = !current() || !!current()?.centralId;
@@ -120,6 +135,8 @@ const AutoLabProfile = (() => {
       try { localStorage.setItem(key, JSON.stringify(state)); }
       catch { available = false; }
       profile = null;
+      verifiedAccount = null;
+      paintLocal();
     }
 
     function apply(remote, adoptLocal = false) {
@@ -129,6 +146,7 @@ const AutoLabProfile = (() => {
       const previous = saved ?? (adoptLocal && active && !active.centralId
         && active.initials === remote.initials && active.className === remote.className ? active : null);
       profile = { ...remote, id: previous?.id ?? remote.id, centralId: remote.id };
+      verifiedAccount = remote.id;
       const position = state.profiles.findIndex(candidate => candidate.id === profile.id);
       if (position < 0) state.profiles.push(profile);
       else state.profiles[position] = profile;
@@ -138,8 +156,8 @@ const AutoLabProfile = (() => {
     }
 
     function notify(before) {
-      paint();
-      if ((before?.id ?? null) !== (profile?.id ?? null)) onChange(profile, true);
+      paint(false);
+      if ((before?.id ?? null) !== (profile?.id ?? null)) onChange(profile ?? current(), true);
       document.dispatchEvent(new Event('autolab:central-session'));
     }
 
@@ -156,12 +174,20 @@ const AutoLabProfile = (() => {
           clear();
           notice.textContent = 'Økten er utløpt. Bruk en ny kode fra læreren. Lokal progresjon er beholdt.';
         } else if (reply.status !== 401) throw new Error('Innloggingen kan ikke kontrolleres.');
-        notify(before);
+        if (before || profile) notify(before);
       } catch {
         if (run === revision) notice.textContent = 'Inntil forbindelsen er tilbake, kan du fortsette i en læringsside du allerede har åpen.';
       }
     }
 
+    join.onclick = () => {
+      if (!allowSwitch()) return;
+      init.value = current()?.initials ?? '';
+      className.value = current()?.className ?? '';
+      paint(true);
+      code.focus();
+    };
+    cancel.onclick = () => { code.value = ''; paint(false); (profile ? renew : join).focus(); };
     renew.onclick = () => {
       if (!allowSwitch()) return;
       init.value = profile?.initials ?? '';
@@ -219,19 +245,18 @@ const AutoLabProfile = (() => {
       } catch { /* En skadet lokal profil skal ikke endre økten. */ }
     });
     paint();
-    onChange(profile, false);
     void restore();
   }
 
-  function mount(host, { onChange = () => {}, allowSwitch = () => true, optional = false } = {}) {
-    if (typeof AutoLabDataConfig !== 'undefined' && AutoLabDataConfig.mode === 'central') {
-      return mountCentral(host, onChange, allowSwitch);
+  function mount(host, { onChange = () => {}, allowSwitch = () => true, optional = false, localOnly = false } = {}) {
+    if (!localOnly && typeof AutoLabDataConfig !== 'undefined' && AutoLabDataConfig.mode === 'central') {
+      return mountCentral(host, onChange, allowSwitch, optional);
     }
     const badge = node('div');
     badge.className = 'profile-badge';
     const label = node('span', 'Aktiv profil');
     const initials = node('strong');
-    initials.id = 'student';
+    initials.id = localOnly ? 'local-student' : 'student';
     const className = node('span');
     const change = node('button', 'Bytt profil');
     change.id = 'switch';
@@ -337,7 +362,8 @@ const AutoLabProfile = (() => {
       change.textContent = 'Velg profil';
     } else paint();
     onChange(current(), false);
+    return () => paint(!optional && !current());
   }
 
-  return { current, mount, ownsLegacy, isTest, uuid };
+  return { current, mount, ownsLegacy, isTest, uuid, classAccount: () => verifiedAccount };
 })();

@@ -5,16 +5,58 @@
   const login = find('teacher-login'), panel = find('teacher-panel'), status = find('teacher-status');
   const list = find('class-list'), roster = find('student-list'), members = find('members-panel');
   const codeBox = find('code-panel'), codeInput = find('issued-code');
+  const statistics = find('statistics-form'), results = find('statistics-result');
+  const feedback = find('feedback-form'), feedbackField = key => feedback.elements.namedItem(key);
+  const params = new URLSearchParams(location.search);
+  const modules = new Map([...feedbackField('module').options].filter(option => option.value)
+    .map(option => [option.value, option.textContent]));
   let loading = 0;
+  let statisticsRevision = 0;
+  let session;
+  let pendingFeedback;
 
-  if (AutoLabDataConfig.mode !== 'central') {
-    status.textContent = 'Læreradministrasjon åpnes i AutoLabs sentrale tjeneste.';
+  if (!AutoLabDataConfig.teacherPanel) {
+    status.textContent = 'Lærerpanelet åpnes fra den offisielle AutoLab-nettsiden.';
     return;
   }
 
+  const resume = params.get('fortsett');
+  const courseLink = /^(maaleteknikk|motorvern|frekvens|prosess|systemer)\.html$/.test(resume ?? '')
+    ? new URL(resume, location.href) : null;
+  if (courseLink) courseLink.hash = location.hash;
+  feedbackField('module').value = params.get('modul') ?? '';
+  feedbackField('chapter').value = (params.get('kapittel') ?? '').slice(0, 8);
+  feedbackField('task').value = (params.get('oppgave') ?? '').slice(0, 96);
+  const version = params.get('versjon');
+  feedbackField('version').value = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version ?? '') ? version : AutoLabDataConfig.appVersion;
+  for (const [key, name] of modules) find('statistics-module').add(new Option(name, key));
+  const today = Date.now(), osloDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Oslo',
+    year: 'numeric', month: '2-digit', day: '2-digit' });
+  statistics.elements.from.value = osloDate.format(today - 29 * 86400000);
+  statistics.elements.to.value = osloDate.format(today);
+
   function display(text) { status.textContent = text; }
   function clearCode() { codeInput.value = ''; codeBox.hidden = true; }
-  function showLogin() { clearCode(); roster.replaceChildren(); panel.hidden = true; login.hidden = false; }
+  function clearStaffCode() { find('staff-code').value = ''; find('staff-code-panel').hidden = true; }
+  function clearStatistics() { statisticsRevision++; results.replaceChildren(); }
+  function showLogin() {
+    session = null;
+    loading++;
+    clearStatistics();
+    clearCode();
+    clearStaffCode();
+    roster.replaceChildren();
+    list.replaceChildren();
+    find('statistics-student').replaceChildren(new Option('Alle elever', ''));
+    find('feedback-list').replaceChildren();
+    find('staff-list').replaceChildren();
+    find('staff-classes').replaceChildren();
+    feedbackField('message').value = '';
+    find('feedback-status').textContent = '';
+    pendingFeedback = undefined;
+    panel.hidden = true;
+    login.hidden = false;
+  }
 
   async function request(route, body, isLogin = false) {
     const options = { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(10000) };
@@ -55,7 +97,10 @@
     const selected = list.value;
     if (!selected) { members.hidden = true; return; }
     const students = await request('classes/' + encodeURIComponent(selected) + '/students');
-    if (revision !== loading || selected !== list.value) return;
+    if (revision !== loading || selected !== list.value || !session) return;
+    const studentFilter = find('statistics-student');
+    const retainedStudent = studentFilter.value;
+    studentFilter.replaceChildren(new Option('Alle elever', ''));
     find('members-heading').textContent = 'Elever i ' + selected;
     roster.replaceChildren();
     if (!students.length) {
@@ -64,6 +109,9 @@
       roster.append(item);
     }
     for (const student of students) {
+      if (student.initials && student.state !== 'deleting') {
+        studentFilter.add(new Option(student.initials + ' · ' + student.id.slice(0, 8), student.id));
+      }
       const item = document.createElement('li');
       const label = document.createElement('strong');
       label.textContent = (student.initials ?? 'Uregistrert elev') + ' · ' + student.id.slice(0, 8);
@@ -95,7 +143,7 @@
           await loadStudents();
           display('Elevens økter og eventuelle ubrukte koder er sperret.');
         });
-        button('Slett elevdata', async () => {
+        if (session.role === 'admin') button('Slett elevdata', async () => {
           if (!confirm('Vil du sperre profilen og bestille varig sletting av elevens lagrede resultater?')) return;
           await request('students/' + student.id + '/delete', {});
           await loadStudents();
@@ -105,13 +153,30 @@
       }
       roster.append(item);
     }
+    if ([...studentFilter.options].some(option => option.value === retainedStudent)) studentFilter.value = retainedStudent;
     members.hidden = false;
   }
 
   async function loadClasses(preferred = list.value) {
     const classes = await request('classes');
+    if (!session) return;
+    clearStatistics();
     list.replaceChildren();
     for (const { name } of classes) list.add(new Option(name, name));
+    statistics.querySelector('button').disabled = !classes.length;
+    if (!classes.length) list.add(new Option('Ingen klasser tilgjengelig', ''));
+    if (session.role === 'admin') {
+      find('staff-classes').replaceChildren(...classes.map(({ name }) => {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.name = 'classes';
+        input.value = name;
+        label.append(input, ' ' + name);
+        return label;
+      }));
+      find('staff-form').querySelector('button').disabled = !classes.length;
+    }
     if (preferred && classes.some(entry => entry.name === preferred)) list.value = preferred;
     await loadStudents();
   }
@@ -123,14 +188,25 @@
     find('export-status').textContent = when + ' ' + count + ' ventende hendelser.';
   }
 
-  async function showPanel(session) {
+  async function showPanel(active) {
+    session = active;
     const sheet = find('sheet-link');
     if (session.sheetUrl) { sheet.href = session.sheetUrl; sheet.hidden = false; }
-    else sheet.hidden = true;
+    else { sheet.removeAttribute('href'); sheet.hidden = true; }
     login.hidden = true;
     panel.hidden = false;
-    display(session.environment === 'TEST' ? 'TEST · bruk fiktive profiler' : 'Produksjonsmiljø');
-    await Promise.all([loadClasses(), loadExport()]);
+    for (const section of panel.querySelectorAll('[data-statistics]')) section.hidden = !session.statistics;
+    for (const section of panel.querySelectorAll('[data-admin]')) section.hidden = !session.statistics || session.role !== 'admin';
+    find('teacher-role').textContent = { admin: 'Administrator', teacher: 'Lærer · tildelte klasser', feedback: 'Faglig tilbakemelding' }[session.role];
+    find('feedback-history').hidden = session.role === 'feedback';
+    find('statistics-unavailable').hidden = session.statistics || AutoLabDataConfig.mode !== 'local';
+    display(session.environment === 'TEST' && AutoLabDataConfig.mode === 'central' ? 'TEST · bruk fiktive profiler' : '');
+    if (location.hash === '#tilbakemelding') find('tilbakemelding').scrollIntoView();
+    const work = [];
+    if (session.statistics) work.push(loadClasses());
+    if (session.statistics && session.role === 'admin') work.push(loadExport(), loadStaff());
+    if (session.role !== 'feedback') work.push(loadFeedback());
+    await Promise.all(work);
   }
 
   find('teacher-form').onsubmit = async event => {
@@ -138,7 +214,11 @@
     const input = event.currentTarget.elements.key;
     const key = input.value.trim();
     input.value = '';
-    try { await showPanel(await request('login', { key }, true)); }
+    try {
+      const active = await request('login', { key }, true);
+      if (courseLink) location.replace(courseLink.href);
+      else await showPanel(active);
+    }
     catch (error) { display(error.message); }
   };
   find('class-form').onsubmit = async event => {
@@ -153,7 +233,13 @@
       display('Klassen er opprettet.');
     } catch (error) { display(error.message); }
   };
-  list.onchange = () => { clearCode(); loadStudents().catch(error => display(error.message)); };
+  list.onchange = () => {
+    clearCode();
+    clearStatistics();
+    members.hidden = true;
+    find('statistics-student').replaceChildren(new Option('Alle elever', ''));
+    loadStudents().catch(error => display(error.message));
+  };
   action(find('issue-code'), async () => {
     const selected = list.value;
     const result = await request('classes/' + encodeURIComponent(selected) + '/codes', {});
@@ -166,12 +252,170 @@
     catch { display('Koden er markert. Kopier den fra feltet.'); }
   });
   find('hide-code').onclick = clearCode;
+  find('hide-staff-code').onclick = clearStaffCode;
+  action(find('copy-staff-code'), async () => {
+    const input = find('staff-code');
+    input.select();
+    try { await navigator.clipboard.writeText(input.value); display('Koden er kopiert.'); }
+    catch { display('Koden er markert. Kopier den fra feltet.'); }
+  });
   action(find('teacher-logout'), async () => {
     await request('logout', {});
     showLogin();
     display('Lærerøkten er avsluttet.');
   });
-  window.addEventListener('pagehide', clearCode);
+  window.addEventListener('pagehide', () => { clearCode(); clearStaffCode(); });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) void request('session').then(showPanel).catch(error => { showLogin(); display(error.message); });
+  });
+
+  async function loadStaff() {
+    const rows = await request('staff');
+    if (!session || session.role !== 'admin') return;
+    find('staff-list').replaceChildren(...rows.map(row => {
+      const item = document.createElement('li');
+      item.textContent = row.label + ' · ' + row.classes.join(', ') + ' ';
+      const revoke = document.createElement('button');
+      revoke.type = 'button';
+      revoke.className = 'secondary';
+      revoke.textContent = 'Trekk tilbake tilgang';
+      action(revoke, async () => {
+        await request('staff/' + row.id + '/revoke', {});
+        clearStaffCode();
+        await loadStaff();
+        display('Lærertilgangen er trukket tilbake.');
+      });
+      item.append(revoke);
+      return item;
+    }));
+  }
+
+  find('staff-form').onsubmit = async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const button = form.querySelector('button');
+    button.disabled = true;
+    clearStaffCode();
+    try {
+      const result = await request('staff', { label: data.get('label').trim(), classes: data.getAll('classes') });
+      form.reset();
+      const input = find('staff-code');
+      input.value = result.code;
+      find('staff-code-panel').hidden = false;
+      input.focus();
+      input.select();
+      await loadStaff();
+    } catch (error) { display(error.message); }
+    finally { button.disabled = false; }
+  };
+
+  async function loadFeedback() {
+    const rows = await request('feedback');
+    if (!session || session.role === 'feedback') return;
+    find('feedback-list').replaceChildren(...rows.map(row => {
+      const item = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = [modules.get(row.module), row.chapter, row.task, 'v' + row.version].filter(Boolean).join(' · ');
+      const message = document.createElement('p');
+      message.textContent = row.message;
+      item.append(title, message);
+      return item;
+    }));
+  }
+
+  feedback.onsubmit = async event => {
+    event.preventDefault();
+    const button = feedback.querySelector('button');
+    const receipt = find('feedback-status');
+    button.disabled = true;
+    receipt.textContent = '';
+    const values = Object.fromEntries([...new FormData(feedback)].map(([key, value]) => [key, value.trim()]));
+    const signature = JSON.stringify(values);
+    if (pendingFeedback?.signature !== signature) pendingFeedback = { signature, id: crypto.randomUUID() };
+    try {
+      const result = await request('feedback', { id: pendingFeedback.id, ...values });
+      feedbackField('message').value = '';
+      pendingFeedback = undefined;
+      receipt.textContent = 'Tilbakemeldingen er mottatt. Referanse ' + result.id;
+      if (session?.role && session.role !== 'feedback') await loadFeedback();
+    } catch (error) {
+      if (session) receipt.textContent = error.message;
+      else display(error.message);
+    }
+    finally { button.disabled = false; }
+  };
+
+  const percent = score => score == null ? '–' : Math.round(score * 100) + ' %';
+  function showTable(title, headers, rows) {
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    results.append(heading);
+    if (!rows.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'Ingen treff i det valgte utvalget.';
+      results.append(empty);
+      return;
+    }
+    const scroll = document.createElement('div');
+    scroll.className = 'teacher-table';
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-label', title);
+    const table = document.createElement('table');
+    const head = table.createTHead().insertRow();
+    for (const name of headers) {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = name;
+      head.append(th);
+    }
+    const tbody = table.createTBody();
+    for (const row of rows) {
+      const record = tbody.insertRow();
+      for (const value of row) record.insertCell().textContent = value;
+    }
+    scroll.append(table);
+    results.append(scroll);
+  }
+
+  function showStatistics(data) {
+    results.replaceChildren();
+    const summary = document.createElement('p');
+    const minutes = Math.round(data.activeSeconds / 60);
+    summary.textContent = data.tests + ' testforsøk · ' + data.activities + ' fullførte aktiviteter · ' + minutes
+      + ' min aktiv tid · ' + data.incorrect + ' feilsvar av ' + data.attempts
+      + ' · Snitt av siste forsøk per elev ' + percent(data.average) + ' (' + data.studentsWithTests + ' elever)';
+    results.append(summary);
+    showTable('Mestring per kapittel', ['Fagmodul', 'Kapittel', 'Nivå', 'Forsøk', 'Elever', 'Snitt av siste forsøk'],
+      data.chapters.map(row => [modules.get(row.module), row.chapter,
+        row.level === 'videregaende' ? 'Videregående' : 'Grunnnivå', row.tests, row.students, percent(row.average)]));
+    showTable('Siste testforsøk', ['Elev', 'Fagmodul', 'Kapittel', 'Dato', 'Resultat'],
+      data.history.map(row => [row.student + ' · ' + row.studentId.slice(0, 8), modules.get(row.module), row.chapter,
+        new Date(row.time).toLocaleString('nb-NO', { timeZone: 'Europe/Oslo' }), percent(row.score)]));
+    showTable('Fullførte aktiviteter og industrioppdrag', ['Fagmodul', 'Kapittel', 'Aktivitets-ID', 'Fullføringer'],
+      data.completed.map(row => [modules.get(row.module), row.chapter, row.activity, row.count]));
+    showTable('Vanlige feilsvar', ['Fagmodul', 'Kapittel', 'Fagbegrep', 'Feil', 'Svar'],
+      data.errors.map(row => [modules.get(row.module), row.chapter, row.concept, row.incorrect, row.attempts]));
+  }
+
+  statistics.onchange = clearStatistics;
+  statistics.onsubmit = async event => {
+    event.preventDefault();
+    const selected = list.value;
+    if (!selected || !session?.statistics) return;
+    const revision = ++statisticsRevision;
+    const query = new URLSearchParams(new FormData(statistics));
+    const output = document.createElement('p');
+    output.textContent = 'Henter statistikk …';
+    results.replaceChildren(output);
+    try {
+      const data = await request('classes/' + encodeURIComponent(selected) + '/statistics?' + query);
+      if (revision === statisticsRevision && selected === list.value) showStatistics(data);
+    } catch (error) {
+      if (revision === statisticsRevision) output.textContent = error.message;
+    }
+  };
   request('session').then(showPanel).catch(error => {
     if (login.hidden) { showLogin(); display(error.message); }
   });

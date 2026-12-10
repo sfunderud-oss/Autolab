@@ -1,5 +1,11 @@
 # Status – 2026-12-10
 
+## Felles lærerpanel
+
+Forsiden har én inngang til lærerfunksjonene. Lærere bruker samme økt til faglig tilbakemelding og tilgjengelige klassefunksjoner. Den delte koden gir tilgang til å sende tilbakemeldinger. Personlige lærerkoder avgrenses til tildelte klasser. Administratoren forvalter lærertilganger, leser faglige tilbakemeldinger og disponerer global Sheets-eksport når sentral drift er godkjent.
+
+I sentral TEST kan en lærer filtrere progresjon, testforsøk og feilanalyse på klasse, elev, fagmodul og periode. Klassekobling med engangskode er valgfri for læring. Rapportene bruker hendelser fra alle fem fagmoduler, inkludert prosess k5–k13 og systemer k1–k9. Den offentlige tjenesten bruker lokal progresjon. Godkjenning av reell sentral elevinnsamling og verifisering mot isolert Google TEST gjenstår. [Driftsveiledning](DRIFT.md#lærerpanel-og-administratorkode)
+
 ## Pedagogisk gjennomgang på eksisterende AutoLab VG2
 
 Sites versjon 5 (`477616f`) er publisert på samme adresse som versjon 4 (`2acfb6b`). Forsiden har nå fem fagmoduler, inkludert «Systemer, standarder og protokoller». Den statiske utgaven beholder prosessmodulen, PID-laben, elevprofilen og de lokale lagringsnøklene. Sentral innsamling er avstengt, og driftsoppsettet og GitHub Pages er uendret. Den permanente integrasjonen følges i PR #4. [AutoLab VG2](https://autolab.s-funderud.chatgpt.site) · [PR #4](https://github.com/sfunderud-oss/Autolab/pull/4)

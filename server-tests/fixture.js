@@ -10,18 +10,23 @@ const { SCHEMA } = require('../server/schema');
 
 const teacherKey = Buffer.from('syntetisk-noekkel-utenfor-produksjon').toString('base64url').slice(0, 43);
 const hash = teacherHash(teacherKey);
+const feedbackKey = Buffer.from('syntetisk-kode-for-kollegaer').toString('base64url');
+const feedbackHash = teacherHash(feedbackKey);
 const copy = value => value == null ? value : structuredClone(value);
 
 function memoryStore() {
   const values = new Map();
   let tail = Promise.resolve();
   const get = (group, id) => copy(values.get(group + '/' + id) ?? null);
+  function list(group, { field, value, order, limit = 50 } = {}) {
+    const entries = [...values].filter(([key, record]) => key.startsWith(group + '/') && (!field || record[field] === value));
+    if (order) entries.sort(([, a], [, b]) => b[order].localeCompare(a[order]));
+    return entries.slice(0, limit).map(([key, record]) => ({ id: key.slice(group.length + 1), ...copy(record) }));
+  }
   return {
     get,
-    list(group, { field, value, limit = 50 } = {}) {
-      return [...values].filter(([key, record]) => key.startsWith(group + '/') && (!field || record[field] === value))
-        .slice(0, limit).map(([key, record]) => ({ id: key.slice(group.length + 1), ...copy(record) }));
-    },
+    list,
+    async *scan(group, scope) { yield* list(group, { ...scope, limit: Infinity }); },
     run(fn) {
       const next = tail.then(async () => {
         const changes = new Map();
@@ -66,7 +71,7 @@ function fixture() {
   const store = memoryStore(), report = fakeReport();
   let time = Date.now();
   const now = () => time;
-  const service = createService({ store, environment: 'TEST', teacherHash: hash, now });
+  const service = createService({ store, environment: 'TEST', teacherHash: feedbackHash, adminHash: hash, now });
   const exporter = createExporter({ store, report, spreadsheetId: 'syntetisk-bok', now });
   return { store, report, service, exporter, now, advance: ms => { time += ms; } };
 }
@@ -90,4 +95,4 @@ async function listening(context = fixture(), configuredOrigin, sheetUrl, public
   return { ...context, origin, setPublication, close: () => new Promise(resolve => server.close(resolve)) };
 }
 
-module.exports = { fixture, fakeReport, memoryStore, listening, event, teacherKey };
+module.exports = { fixture, fakeReport, memoryStore, listening, event, teacherKey, feedbackKey };

@@ -16,6 +16,7 @@ async function start(env) {
   const spreadsheetId = env.AUTOLAB_SHEET_ID;
   const projectId = env.AUTOLAB_PROJECT_ID;
   const teacherHash = env.AUTOLAB_TEACHER_HASH;
+  const adminHash = env.AUTOLAB_ADMIN_HASH;
   const scheduler = env.AUTOLAB_SCHEDULER_EMAIL;
   const reporter = env.AUTOLAB_SHEETS_EMAIL;
   const local = environment === 'LOCAL';
@@ -25,6 +26,7 @@ async function start(env) {
     || (environment === 'PROD' && env.AUTOLAB_RELEASE !== 'approved')
     || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId ?? '')
     || !validTeacherHash(teacherHash)
+    || ((adminHash || !local) && (!validTeacherHash(adminHash) || adminHash === teacherHash))
     || (env.AUTOLAB_DATABASE_ID && !/^[a-z0-9-]{4,63}$/.test(env.AUTOLAB_DATABASE_ID))
     || env.FIRESTORE_EMULATOR_HOST || env.GOOGLE_APPLICATION_CREDENTIALS) {
     throw new Error('Sjekk driftskonfigurasjonen i DRIFT.md.');
@@ -40,7 +42,7 @@ async function start(env) {
     throw new Error('Sjekk konfigurasjonen for valgt driftsmodus i DRIFT.md.');
   }
   const store = documentStore(new Firestore({ projectId, ...(env.AUTOLAB_DATABASE_ID && { databaseId: env.AUTOLAB_DATABASE_ID }) }));
-  const service = createService({ store, environment, teacherHash });
+  const service = createService({ store, environment, teacherHash, adminHash });
   function listen(app) {
     createServer({ requestTimeout: 30000, headersTimeout: 15000 }, app)
       .listen(Number(env.PORT ?? 8080), '0.0.0.0');

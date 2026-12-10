@@ -1,13 +1,69 @@
 const { expect, expectNoOverflow, test } = require('./flow');
-const { listening, teacherKey } = require('../server-tests/fixture');
+const { listening, teacherKey, event } = require('../server-tests/fixture');
+
+test('Personlig lærerkode samler statistikk og tilbakemelding for tildelt klasse i én økt', async ({ page }) => {
+  test.slow();
+  const sheet = 'https://docs.google.com/spreadsheets/d/syntetisk-ark/edit';
+  const backend = await listening(undefined, undefined, sheet);
+  const url = backend.origin + '/Autolab/';
+  const { token } = await backend.service.teacherLogin({ key: teacherKey });
+  await backend.service.createClass(token, { klasse: 'TEST-2AUTB' });
+  await backend.service.createClass(token, { klasse: 'TEST-2AUTA' });
+  const invite = await backend.service.issueCode(token, 'TEST-2AUTB');
+  const student = await backend.service.studentLogin({ klasse: 'TEST-2AUTB', initialer: 'QX', code: invite.code });
+  await backend.service.receive(student.auth.token, { profile: student.profile.id,
+    events: [event(backend.now(), { modul_id: 'systemer', kapittel_id: 'k9', riktige: 3, antall: 4 })] });
+  try {
+    await page.goto(url);
+    await page.getByRole('link', { name: 'Lærerpanel', exact: true }).click();
+    const login = page.getByLabel('Tilgangskode for lærere');
+    const submit = page.getByRole('button', { name: 'Logg inn', exact: true });
+    await login.fill(teacherKey);
+    await submit.click();
+    await expect(page.getByRole('link', { name: 'Åpne Google Sheets' })).toHaveAttribute('href', sheet);
+    await page.getByLabel('Navn på tilgangen').fill('Syntetisk lærer');
+    await page.getByRole('checkbox', { name: 'TEST-2AUTB' }).check();
+    await page.getByRole('button', { name: 'Lag personlig lærerkode' }).click();
+    const grant = page.getByLabel('Ny personlig lærerkode');
+    await expect(grant).toHaveValue(/^[A-Za-z0-9_-]{43}$/);
+    const code = await grant.inputValue();
+    await page.getByRole('button', { name: 'Logg ut', exact: true }).click();
+    await login.fill(code);
+    await submit.click();
+    await expect(page.getByLabel('Velg klasse')).toHaveValue('TEST-2AUTB');
+    await expect(page.getByRole('option', { name: 'TEST-2AUTA' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Åpne Google Sheets' })).toBeHidden();
+
+    await page.getByRole('link', { name: 'Statistikk', exact: true }).click();
+    const form = page.locator('#statistics-form');
+    await form.getByLabel('Fagmodul').selectOption('systemer');
+    await form.getByLabel('Elev').selectOption(student.profile.id);
+    await form.getByRole('button', { name: 'Vis statistikk' }).click();
+    await expect(page.getByRole('region', { name: 'Siste testforsøk' })).toContainText('75 %');
+    await expectNoOverflow(page);
+    expect((await page.request.get(url + 'api/teacher/classes/TEST-2AUTA/statistics')).status()).toBe(403);
+
+    await page.getByRole('link', { name: 'Faglig tilbakemelding', exact: true }).click();
+    const feedback = page.locator('#feedback-form');
+    await feedback.getByLabel('Fagmodul').selectOption('systemer');
+    await feedback.getByLabel('Kapittel-ID').fill('k9');
+    await feedback.getByLabel('Hva bør endres, og hvorfor?').fill('Syntetisk merknad til kapittel 9.');
+    await feedback.getByRole('button', { name: 'Send tilbakemelding' }).click();
+    await expect(page.locator('#feedback-list')).toContainText('Syntetisk merknad til kapittel 9.');
+    await page.reload();
+    await expect(login).toBeHidden();
+    await expect(page.locator('#feedback-list')).toContainText('Syntetisk merknad til kapittel 9.');
+  } finally { await backend.close(); }
+});
 
 test('Lærer gir personlig kode, eleven fortsetter etter omlasting, læreren ser progresjon og kan sperre', async ({ page }) => {
+  test.slow();
   const backend = await listening();
   const url = backend.origin + '/Autolab/';
   try {
     await page.goto(url + 'laerer.html');
-    await page.getByLabel('Lærerkode', { exact: true }).fill(teacherKey);
-    await page.getByRole('button', { name: 'Logg inn lærer' }).click();
+    await page.getByLabel('Tilgangskode for lærere', { exact: true }).fill(teacherKey);
+    await page.getByRole('button', { name: 'Logg inn', exact: true }).click();
     await page.getByLabel('Ny klassekode').fill('TEST-2AUTB');
     await page.getByRole('button', { name: 'Opprett klasse' }).click();
     await page.getByRole('button', { name: 'Lag elevkode' }).click();
@@ -37,22 +93,28 @@ test('Lærer gir personlig kode, eleven fortsetter etter omlasting, læreren ser
     await expect(page.locator('#result')).toBeVisible();
     await expect.poll(() => backend.store.list('events').length).toBeGreaterThanOrEqual(5);
     await page.goto(url + 'prosess.html#kapittel-5');
-    await expect(page.locator('#progress')).toContainText('Kun lokal egenvurdering');
     await page.getByRole('button', { name: 'Øv', exact: true }).click();
     await page.locator('#driveAnswer').fill('80');
     await page.locator('#submit').click();
     await expect(page.locator('#feedback')).toContainText('Riktig svar');
-    expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('autolab.central.queue.'))
-      .map(key => JSON.parse(localStorage.getItem(key)).data.kapittel_id))).not.toContain('k5');
+    await expect.poll(() => backend.store.list('events').some(entry => entry.table === 'Feilanalyse' && entry.row[6] === 'k5')).toBe(true);
+    await page.goto(url + 'systemer.html#kapittel-9');
+    await expect(page.locator('#student')).toHaveText('QX');
+    await page.getByRole('button', { name: 'Øv', exact: true }).click();
+    await page.locator('#choices label').first().click();
+    await page.locator('#submit').click();
+    await expect.poll(() => backend.store.list('events').some(entry =>
+      entry.table === 'Feilanalyse' && entry.row[5] === 'systemer' && entry.row[6] === 'k9')).toBe(true);
     for (const item of backend.store.list('events')) expect(item.row.at(-1)).toBe('TEST');
     expect((await page.context().cookies()).find(cookie => cookie.name === 'autolab-student').httpOnly).toBe(true);
     await page.goto(url + 'laerer.html');
-    await expect(page.locator('#student-list')).toContainText('1 tester · 1 aktiviteter · 3 svar');
+    await expect(page.locator('#student-list')).toContainText('1 tester · 1 aktiviteter · 5 svar');
     await page.getByRole('button', { name: 'Sperr elev' }).click();
     await expect(page.locator('#student-list')).toContainText('Sperret');
-    await page.goto(url + 'prosess.html');
-    await expect(page).toHaveURL(url);
-    await expect(page.getByRole('button', { name: 'Logg inn elev' })).toBeVisible();
+    await page.goto(url + 'prosess.html#kapittel-1');
+    await expect(page).toHaveURL(/prosess\.html#kapittel-1$/);
+    await expect(page.getByRole('button', { name: 'Knytt til en klasse' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Øv', exact: true })).toBeVisible();
   } finally { await backend.close(); }
 });
 
@@ -95,8 +157,9 @@ test('En offline-kø leveres bare når riktig elev logger inn igjen', async ({ p
 });
 
 async function login(page, code, className, initials = 'QX') {
-  await page.getByLabel('Initialer', { exact: true }).fill(initials);
-  await page.getByLabel('Klasse', { exact: true }).fill(className);
+  await page.getByRole('button', { name: 'Knytt til en klasse' }).click();
+  await page.getByRole('textbox', { name: 'Initialer', exact: true }).fill(initials);
+  await page.getByRole('textbox', { name: 'Klasse', exact: true }).fill(className);
   await page.getByLabel('Personlig tilgangskode', { exact: true }).fill(code);
   await page.getByRole('button', { name: 'Logg inn elev' }).click();
 }

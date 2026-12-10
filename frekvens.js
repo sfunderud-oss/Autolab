@@ -73,7 +73,7 @@
   let view = 'learn';
   const context = () => {
     const chapter = chapters[chapterIndex];
-    if (chapter.syncResults === false) return null;
+    if (chapter.syncResults === false && AutoLabDataConfig.mode !== 'central') return null;
     return { module: moduleId, chapter: 'k' + chapter.number, concept: chapter.concept ?? concepts[chapter.number - 1] };
   };
   const clock = AutoLabData.track(context);
@@ -91,7 +91,7 @@
     const chapter = chapters[chapterIndex];
     const score = progress[chapter.number];
     const details = score.last === null ? 'Ingen fullført test' : 'Siste test ' + score.last + ' % · Beste ' + score.best + ' %';
-    const localLabel = chapter.syncResults === false ? 'Kun lokal egenvurdering' : 'Lokal egenvurdering i denne nettleseren';
+    const localLabel = context() ? 'Lokal egenvurdering i denne nettleseren' : 'Kun lokal egenvurdering';
     const storage = storageAvailable ? localLabel : 'Lokal lagring utilgjengelig denne økten';
     byId('progress').textContent = details + ' · ' + storage;
   }
