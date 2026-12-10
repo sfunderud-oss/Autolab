@@ -1,8 +1,14 @@
 # Endringslogg
 
+## 2026-12-10 – Felles lærerpanel
+
+- Samlet faglig tilbakemelding, klassestyring, statistikk, feilanalyse og Google Sheets i ett lærerpanel med én økt.
+- La til klasseavgrensede lærerkoder, egen administratorkode og tilbakekalling av lærertilgang. Offentlig læring og lokal progresjon er tilgjengelig uten klassekode.
+- Knyttet alle fem fagmodulene til sentral TEST. Reell elevinnsamling krever egen verifisering og godkjenning. [Prosjektstatus](STATUS.md#felles-lærerpanel)
+
 ## 2026-12-10 – Offentlig læring på den faste adressen
 
-- Klargjorde alle fagmodulene for bruk uten konto. Faglig tilbakemelding krever eksisterende AutoLab-lærerkode. Elevprogresjon lagres lokalt, og elev- og eksportruter er avstengt.
+- Åpnet AutoLab `0.12.40` med alle fem fagmoduler uten konto på den permanente adressen. GitHub Actions bekreftet offentlig tilgang til den aktive revisjonen. Faglig tilbakemelding krever eksisterende AutoLab-lærerkode. Elevprogresjon lagres lokalt, og elev- og eksportruter er avstengt.
 - La til en engangskommando for å åpne den testede Cloud Run-revisjonen. GitHub Actions verifiserer offentlig tilgang på samme adresse etter fremtidige utrullinger og kan tilbakeføre trafikken ved feil. [Driftsveiledning](DRIFT.md#åpne-for-offentlig-læring)
 
 ## 2026-12-10 – Samlet lærerutgave for Cloud Run

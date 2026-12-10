@@ -26,11 +26,11 @@ async function smoke() {
     }
     assert.equal(response?.status, 200, 'Forsiden skal starte og være åpen uten Google-nettverk.');
     assert.match(await response.text(), /AutoLab 0\.12\.0 · Oppdatert/);
-    for (const page of ['maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html', 'systemer.html', 'tilbakemelding.html']) {
+    for (const page of ['maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html', 'systemer.html', 'laerer.html']) {
       assert.equal((await fetch(base + page, { redirect: 'manual' })).status, 200, page);
     }
     assert.equal((await fetch(base + 'api/teacher/session')).status, 401);
-    assert.equal((await fetch(base + 'laerer.html')).status, 404);
+    assert.equal((await fetch(base + 'tilbakemelding.html', { redirect: 'manual' })).status, 302);
     for (const endpoint of ['events', 'student/login', 'teacher/classes', 'export']) {
       assert.equal((await fetch(base + 'api/' + endpoint, { method: 'POST' })).status, 404);
     }

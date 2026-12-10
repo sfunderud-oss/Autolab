@@ -1,5 +1,11 @@
 # Status – 2026-12-10
 
+## Felles lærerpanel
+
+Forsiden har én inngang til lærerfunksjonene. Lærere bruker samme økt til faglig tilbakemelding og tilgjengelige klassefunksjoner. Den delte koden gir tilgang til å sende tilbakemeldinger. Personlige lærerkoder avgrenses til tildelte klasser. Administratoren forvalter lærertilganger, leser faglige tilbakemeldinger og disponerer global Sheets-eksport når sentral drift er godkjent.
+
+I sentral TEST kan en lærer filtrere progresjon, testforsøk og feilanalyse på klasse, elev, fagmodul og periode. Klassekobling med engangskode er valgfri for læring. Rapportene bruker hendelser fra alle fem fagmoduler, inkludert prosess k5–k13 og systemer k1–k9. Den offentlige tjenesten bruker lokal progresjon. Godkjenning av reell sentral elevinnsamling og verifisering mot isolert Google TEST gjenstår. [Driftsveiledning](DRIFT.md#lærerpanel-og-administratorkode)
+
 ## Pedagogisk gjennomgang på eksisterende AutoLab VG2
 
 Sites versjon 5 (`477616f`) er publisert på samme adresse som versjon 4 (`2acfb6b`). Forsiden har nå fem fagmoduler, inkludert «Systemer, standarder og protokoller». Den statiske utgaven beholder prosessmodulen, PID-laben, elevprofilen og de lokale lagringsnøklene. Sentral innsamling er avstengt, og driftsoppsettet og GitHub Pages er uendret. Den permanente integrasjonen følges i PR #4. [AutoLab VG2](https://autolab.s-funderud.chatgpt.site) · [PR #4](https://github.com/sfunderud-oss/Autolab/pull/4)
@@ -8,9 +14,9 @@ Sites versjon 5 (`477616f`) er publisert på samme adresse som versjon 4 (`2acfb
 
 ## Permanent publiseringsspor
 
-Cloud Run er valgt som eneste offisielle publiseringsplattform. Kandidaten har en lokal modus for lærerutprøving, versjonsnummer og oppdateringsdato, faglig tilbakemelding og filbasert flytting av lokal progresjon. Tilbakemeldinger kobles til programversjon, modul, kapittel og oppgave-ID når oppgaven vises. Lærerutprøving bruker en egen tilgangskode, og elevinnsamling, klasser og Sheets-eksport er avstengt i denne modusen.
+Cloud Run er eneste offisielle publiseringsplattform. Tjenesten har lokal modus for læring, versjonsnummer og oppdateringsdato, faglig tilbakemelding og filbasert flytting av lokal progresjon. Tilbakemeldinger kobles til programversjon, modul, kapittel og oppgave-ID når oppgaven vises. Lærerutprøving bruker en egen tilgangskode, og elevinnsamling, klasser og Sheets-eksport er avstengt i denne modusen.
 
-Prosjekteier har bekreftet at AutoLab er installert privat i `autolab-517021` i `europe-west3`. Kontrollkjøringen på den beskyttede grenen `autolab-release` autentiserte seg nøkkelfritt og bekreftet at installasjonscommiten allerede var aktiv på den private tjenesten. Lærerutgaven bruker eksisterende lærerkode og lokal progresjon. GitHub Pages og Sites fortsetter å være tilgjengelige i overgangsperioden. [Permanent adresse](https://autolab-804438723447.europe-west3.run.app/Autolab/) · [Kontrollkjøring](https://github.com/sfunderud-oss/Autolab/actions/runs/48485595454/attempts/2)
+Prosjekteier bekreftet først privat installasjon i `autolab-517021` i `europe-west3`. Kontrollkjøringen på den beskyttede grenen `autolab-release` autentiserte seg nøkkelfritt og bekreftet at installasjonscommiten allerede var aktiv på den private tjenesten. Lærerutgaven bruker eksisterende lærerkode og lokal progresjon. GitHub Pages og Sites fortsetter å være tilgjengelige i overgangsperioden. [Permanent adresse](https://autolab-804438723447.europe-west3.run.app/Autolab/) · [Kontrollkjøring](https://github.com/sfunderud-oss/Autolab/actions/runs/48485595454/attempts/2)
 
 Første forsøk med `--plan` stoppet i Cloud Shell fordi `gcloud run services describe` svarte `Cannot find service [autolab]`. Skriptet bruker nå vellykkede lister for å avgjøre om ressursene finnes. Regresjonstestene dekker tomt prosjekt og at manglende rettigheter, nettverksfeil og feil på en ressurs som var listet, gir stopp. Prosjekteier har siden bekreftet fullført Cloud Shell-installasjon med den oppdaterte løsningen.
 
@@ -20,7 +26,7 @@ Den samlede versjonen bestod 170 nettlesertester på desktop og emulert mobil og
 
 De første utgivelseskjøringene opprettet revisjoner uten trafikk og stoppet ved digestkontrollen. Artifact Registry rapporterte digesten for bildeindeksen, mens Cloud Run rapporterte digesten for bildet til sin kjøremiljøplattform. Utrullingen velger nå `linux/amd64`-manifestet fra det testede bildet og kontrollerer digesten Cloud Run rapporterer før trafikkbytte. [Utrullingslogg](https://github.com/sfunderud-oss/Autolab/actions/runs/48491512405)
 
-Prosjekteier har besluttet å åpne læringsdelen for alle uten innlogging. Overgangen skjer på den etablerte Cloud Run-adressen etter grønn utrulling av den samlede versjonen. Deretter verifiseres offentlig tilgang uten identitetstoken. Lærerfunksjonene bruker eksisterende lærerkode. Sentral elevinnsamling, klassestatistikk og eksport forblir deaktivert. [Åpne for offentlig læring](DRIFT.md#åpne-for-offentlig-læring)
+AutoLab `0.12.40` ble offentlig tilgjengelig 10. desember 2026 på revisjon `autolab-gh-48492872382-1`. Etter åpningen bekreftet GitHub Actions HTTP-tilgang uten identitetstoken til forsiden og alle fem fagmoduler, og kontrollerte at lærerøkten er beskyttet og elev- og eksportrutene er avstengt. Lærerfunksjonene bruker eksisterende lærerkode. Elevprogresjonen lagres lokalt, og sentral elevinnsamling og klassestatistikk er deaktivert. Neste steg er faglig gjennomgang med lærerkollegaer på den permanente adressen. [Offentlig AutoLab](https://autolab-804438723447.europe-west3.run.app/Autolab/) · [Kontroll etter åpning](https://github.com/sfunderud-oss/Autolab/actions/runs/48492872382/job/148972370362)
 
 Overføringen er øvd lokalt med de publiserte kilderevisjonene og fiktive profiler. Fra Pages `6ab832b` ble testresultatene i måleteknikk og begge motornivåer gjenfunnet i kandidaten. Fra Sites versjon 4 (`2acfb6b`) ble profilen, testresultater fra prosess k5 og frekvens k2 og en lagret MX2-innstilling gjenfunnet. Sites-prøven brukte Cloud Run-kandidaten kombinert med PID-lab `8240e4d`, slik at k5 var tilgjengelig. Eksport på de gamle offentlige adressene og import på den permanente adressen gjenstår til den godkjente overgangen. [Flytting av lokal progresjon](DRIFT.md#flytt-lokal-progresjon)
 

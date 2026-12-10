@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { fixture, listening, event, teacherKey } = require('./fixture');
+const { fixture, listening, event, teacherKey, feedbackKey } = require('./fixture');
 const { sheetsReport } = require('../server/report');
 const { SCHEMA, day } = require('../server/schema');
 const { verifyCloud } = require('./cloud');
@@ -17,6 +17,67 @@ async function accounts(service) {
 
 const signIn = (service, code, klasse = 'TEST-2AUTB', initialer = 'QX') => service.studentLogin({ initialer, klasse, code });
 const isStatus = status => ({ status });
+
+test('Felles lærerøkt avgrenser klasser, statistikk, tilbakemeldinger og Sheets', async () => {
+  const { service, now, exporter, report } = fixture();
+  const admin = await accounts(service);
+  const guest = (await service.teacherLogin({ key: feedbackKey })).token;
+  const grant = await service.addStaff(admin, { label: 'Syntetisk lærer', classes: ['TEST-2AUTB'] });
+  const teacher = (await service.teacherLogin({ key: grant.code })).token;
+  const first = await signIn(service, (await service.issueCode(teacher, 'TEST-2AUTB')).code);
+  const second = await signIn(service, (await service.issueCode(teacher, 'TEST-2AUTB')).code, 'TEST-2AUTB', 'ZX');
+  const other = await signIn(service, (await service.issueCode(admin, 'TEST-2AUTA')).code, 'TEST-2AUTA');
+  assert.equal((await service.teacherSession(guest)).role, 'feedback');
+  assert.equal((await service.teacherSession(teacher)).role, 'teacher');
+  assert.deepEqual(await service.classes(teacher), [{ name: 'TEST-2AUTB' }]);
+  assert.deepEqual(await service.classes(guest), []);
+  await assert.rejects(service.createClass(teacher, { klasse: 'TEST-C' }), isStatus(403));
+  await assert.rejects(service.students(teacher, 'TEST-2AUTA'), isStatus(403));
+  await assert.rejects(service.issueCode(teacher, 'TEST-2AUTA'), isStatus(403));
+  await assert.rejects(service.changeStudent(teacher, other.profile.id, 'block'), isStatus(404));
+  await assert.rejects(service.changeStudent(teacher, first.profile.id, 'delete'), isStatus(403));
+  await assert.rejects(service.reportStatus(teacher), isStatus(403));
+  await assert.rejects(service.staff(teacher), isStatus(403));
+  await assert.rejects(service.statistics(guest, 'TEST-2AUTB', new URLSearchParams()), isStatus(403));
+  await assert.rejects(service.statistics(teacher, 'TEST-2AUTA', new URLSearchParams()), isStatus(403));
+  await assert.rejects(service.statistics(teacher, 'TEST-2AUTB', new URLSearchParams({ student: other.profile.id })), isStatus(404));
+  await assert.rejects(service.statistics(teacher, 'TEST-2AUTB', new URLSearchParams('from=2026-02-30')), isStatus(400));
+
+  const feedback = { id: randomUUID(), module: 'systemer', chapter: 'k9', task: '', version: '0.12.0', message: 'Syntetisk fagmerknad.' };
+  await service.reportFeedback(teacher, feedback);
+  await service.reportFeedback(guest, { ...feedback, id: randomUUID() });
+  assert.equal((await service.feedbackItems(teacher)).length, 1);
+  assert.equal((await service.feedbackItems(admin)).length, 2);
+  await assert.rejects(service.feedbackItems(guest), isStatus(403));
+
+  const test = (time, correct) => event(time, { modul_id: 'systemer', kapittel_id: 'k9', riktige: correct, antall: 4 });
+  const error = { table: 'Feilanalyse', data: { ...event(now()).data } };
+  delete error.data.nivaa;
+  delete error.data.riktige;
+  delete error.data.antall;
+  Object.assign(error.data, { modul_id: 'systemer', kapittel_id: 'k9', oppgave_id: 'systemer:9:oving:1', begrep_id: 'topologi', riktig: 0 });
+  const batch = [test(now() - day, 0), test(now(), 4), error];
+  for (const [student, events] of [[first, batch], [second, [test(now(), 2)]], [other, [test(now(), 0)]]]) {
+    const result = await service.receive(student.auth.token, { profile: student.profile.id, events });
+    assert.equal(result.accepted.length, events.length);
+  }
+  const stats = await service.statistics(teacher, 'TEST-2AUTB', new URLSearchParams({ module: 'systemer' }));
+  assert.equal(stats.tests, 3);
+  assert.equal(stats.average, 0.75);
+  assert.equal(stats.chapters[0].chapter, 'k9');
+  assert.equal(stats.chapters[0].average, 0.75);
+  assert.equal(stats.errors[0].incorrect, 1);
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Oslo',
+    year: 'numeric', month: '2-digit', day: '2-digit' }).format(now());
+  const pupil = await service.statistics(teacher, 'TEST-2AUTB',
+    new URLSearchParams({ from: today, student: first.profile.id }));
+  assert.deepEqual(pupil.history.map(row => row.score), [1]);
+  await exporter.run();
+  assert.equal(report.rows.size, 5);
+  await service.revokeStaff(admin, grant.id);
+  await assert.rejects(service.teacherSession(teacher), isStatus(401));
+  await assert.rejects(service.teacherLogin({ key: grant.code }), isStatus(401));
+});
 
 test('engangskode, klasse, egen innlogging, sperring og reaktivering', async () => {
   const { service, advance } = fixture();
@@ -127,12 +188,12 @@ test('Sheets-adapter bruker RAW, sjekker overskrifter og nekter å overskrive an
   await assert.rejects(report.inspect(false), /overskrifter/);
 });
 
-test('HTTP beskytter klassesider, lærer-API, POST-opphav og eksport', async () => {
+test('HTTP åpner fagmodulene og beskytter lærer-API, POST-opphav og eksport', async () => {
   const backend = await listening();
   const base = backend.origin + '/Autolab/';
   const request = (path, options = {}) => fetch(base + path, { redirect: 'manual', ...options });
   try {
-    assert.equal((await request('frekvens.html')).status, 302);
+    assert.equal((await request('frekvens.html')).status, 200);
     assert.equal((await request('api/teacher/classes')).status, 401);
     const body = JSON.stringify({ key: teacherKey });
     const headers = { Origin: backend.origin, 'Content-Type': 'application/json' };

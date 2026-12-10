@@ -4,6 +4,7 @@ readonly cloud_project=autolab-517021 cloud_region=europe-west3 cloud_service=au
 # shellcheck disable=SC2034
 readonly cloud_origin=https://autolab-804438723447.europe-west3.run.app
 readonly cloud_database=autolab cloud_repository=autolab-images cloud_secret=autolab-teacher-hash
+readonly cloud_admin_secret=autolab-admin-hash
 # Brukes av installasjonen og GitHub-jobben som leser denne filen.
 # shellcheck disable=SC2034
 readonly release_branch=autolab-release github_repository=sfunderud-oss/Autolab
@@ -51,7 +52,7 @@ service_access() {
 local_config() {
   local config=$1 origin=$2 audience=${3:-either}
   jq -e --arg origin "$origin" --arg project "$cloud_project" --arg database "$cloud_database" \
-    --arg runtime "$runtime_account" --arg secret "$cloud_secret" --arg audience "$audience" '
+    --arg runtime "$runtime_account" --arg secret "$cloud_secret" --arg admin "$cloud_admin_secret" --arg audience "$audience" '
     .spec as $spec | $spec.serviceAccountName == $runtime and ($spec.containers | length) == 1
     and ($spec.containers[0].env | map({key: .name, value: .}) | from_entries | (
       .AUTOLAB_ENV.value == "LOCAL" and (.AUTOLAB_AUDIENCE.value == "all"
@@ -60,6 +61,8 @@ local_config() {
       and .AUTOLAB_ORIGIN.value == $origin
       and .AUTOLAB_TEACHER_HASH.valueFrom.secretKeyRef.name == $secret
       and (.AUTOLAB_TEACHER_HASH.valueFrom.secretKeyRef.key | test("^[1-9][0-9]*$"))
+      and (if has("AUTOLAB_ADMIN_HASH") then .AUTOLAB_ADMIN_HASH.valueFrom.secretKeyRef.name == $admin
+        and (.AUTOLAB_ADMIN_HASH.valueFrom.secretKeyRef.key | test("^[1-9][0-9]*$")) else true end)
       and (has("AUTOLAB_SHEET_ID") or has("AUTOLAB_SHEETS_EMAIL") or has("AUTOLAB_SCHEDULER_EMAIL") | not)
     ))' <<< "$config" >/dev/null || fail 'Avvik i lokal driftsmodus, adresse, kjøretidskonto eller hemmelighet.'
 }
@@ -120,7 +123,7 @@ verify_public_site() {
     http_status 200 "$base$page" || return
   done
   http_status 401 "${base}api/teacher/session" || return
-  http_status 404 "${base}laerer.html" || return
+  http_status 200 "${base}laerer.html" || return
   for route in events student/login teacher/classes export; do
     http_status 404 "${base}api/$route" --header "Origin: $origin" \
       --header 'Content-Type: application/json' --data '{}' || return

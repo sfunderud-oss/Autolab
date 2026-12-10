@@ -55,6 +55,9 @@ if tool == 'gcloud':
         }.items()]
         env.append({'name': 'AUTOLAB_TEACHER_HASH',
                     'valueFrom': {'secretKeyRef': {'name': 'autolab-teacher-hash', 'key': '1'}}})
+        if mode == 'launch_admin':
+            env.append({'name': 'AUTOLAB_ADMIN_HASH',
+                        'valueFrom': {'secretKeyRef': {'name': 'autolab-admin-hash', 'key': '1'}}})
         print(json.dumps({'spec': {'serviceAccountName': 'autolab-runtime@autolab-517021.iam.gserviceaccount.com',
                                   'containers': [{'env': env}]}}))
     else:
@@ -96,7 +99,7 @@ elif tool == 'curl' and launch:
         print('<footer>AutoLab 0.12.30 · Oppdatert <time>10.12.2026</time></footer>')
     elif route == 'api/teacher/session':
         print('401')
-    elif route == 'laerer.html' or route.startswith('api/'):
+    elif route.startswith('api/'):
         print('404')
     else:
         print('200')
@@ -244,6 +247,13 @@ class InstallerLookups(unittest.TestCase):
         calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
         self.assertTrue(any(args[0] == 'curl' and args[-1].endswith('/systemer.html') for args in calls))
         self.assertFalse(any('add-iam-policy-binding' in args for args in calls))
+
+    def test_administrator_code_setup_preserves_existing_active_secret(self):
+        result = self.execute(['bash', 'ops/admin-key.sh'], AUTOLAB_TEST_MODE='launch_admin')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Administratorhemmeligheten er allerede koblet', result.stdout)
+        calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
+        self.assertFalse(any(args[:2] == ['gcloud', 'secrets'] or args[1:3] == ['run', 'deploy'] for args in calls))
 
     def test_opening_requires_deployed_sha_and_a_cloud_job_that_ran(self):
         for mode, message in (('launch_stale', 'ikke aktiv på Cloud Run'), ('launch_skipped', 'må være fullført')):

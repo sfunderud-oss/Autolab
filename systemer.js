@@ -19,6 +19,9 @@
   let mastery;
   const storageKey = () => scopedKey('autolab.systemer.v01', profile);
   const chapter = () => chapters[chapterIndex];
+  const context = () => AutoLabDataConfig.mode === 'central'
+    ? { module: 'systemer', chapter: 'k' + chapter().number, concept: 'systemer' } : null;
+  const clock = AutoLabData.track(context);
 
   function load() {
     storageAvailable = true;
@@ -59,16 +62,20 @@
   function showProgress() {
     const { last, best } = progress[chapter().number];
     byId('progress').textContent = (last === null ? 'Ingen fullført test' : 'Siste test ' + last + ' % · Beste ' + best + ' %')
-      + (storageAvailable ? ' · Kun lokal egenvurdering' : ' · Lokal lagring utilgjengelig');
+      + (storageAvailable ? (context() ? ' · Lokal egenvurdering i denne nettleseren' : ' · Kun lokal egenvurdering')
+        : ' · Lokal lagring utilgjengelig');
   }
 
   function selectChapter(index, focus) {
+    clock.checkpoint();
     chapterIndex = index;
     practiceIndex = 0;
     view = 'learn';
     const lesson = chapter();
     showView(view);
-    renderLesson(root, lesson, { activities: SystemModels.activities, startAssessment });
+    const eventContext = context();
+    renderLesson(root, lesson, { activities: SystemModels.activities, startAssessment,
+      completeActivity: eventContext ? id => AutoLabData.activity(eventContext, id) : undefined });
     const practice = document.createElement('button');
     practice.type = 'button';
     practice.className = 'secondary';
@@ -135,6 +142,8 @@
 
   function finishAssessment() {
     recordMastery(progress[chapter().number], mastery.score);
+    const eventContext = context();
+    if (eventContext) AutoLabData.completeTest(eventContext, mastery);
     try { writeProgress(storageKey(), null, null, progress); }
     catch { storageAvailable = false; }
     showProgress();
@@ -171,10 +180,14 @@
       }
       return;
     } else if (answer.ok) {
+      const eventContext = context();
+      if (eventContext) AutoLabData.attempt(eventContext, question, true);
       practiceComplete = true;
       quiz.lockPractice('correct');
       feedback('feedback', 'correct', '✓ Riktig svar!', question.explanation);
     } else {
+      const eventContext = context();
+      if (eventContext) AutoLabData.attempt(eventContext, question, false);
       quiz.markWrong();
       feedback('feedback', 'wrong', '✗ Ikke helt riktig', question.hint.text);
     }
