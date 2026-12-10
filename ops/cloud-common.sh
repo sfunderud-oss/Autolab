@@ -174,6 +174,30 @@ wait_public_site() {
   return 1
 }
 
+wait_export_marker() {
+  local document=$1 revision=$2 since=$3 response=$4 http_code
+  # Vent gjennom en hel femminutters syklus, med margin for forsinket utsending.
+  local deadline=$((SECONDS + 420))
+  while (( SECONDS < deadline )); do
+    http_code=$(cloud auth print-access-token | sed 's/^/Authorization: Bearer /' |
+      curl -q -sS --max-time 15 -H @- -o "$response" -w '%{http_code}' \
+        "https://firestore.googleapis.com/v1/projects/$cloud_project/databases/$cloud_database/documents/exporter/$document") ||
+      fail 'Kunne ikke lese eksportstatus i Firestore.'
+    case $http_code in
+      200)
+        if jq -e --arg revision "$revision" --arg since "$since" '
+          .fields.revision.stringValue == $revision
+          and (.fields.lastSuccess.integerValue | tonumber) >= ($since | tonumber)
+        ' "$response" >/dev/null; then return 0; fi
+        ;;
+      404) ;;
+      *) fail "Firestore-kontroll feilet med HTTP $http_code." ;;
+    esac
+    sleep 10
+  done
+  return 1
+}
+
 push_image() {
   local source=$1 tag=$2 digest attempt
   cloud auth print-access-token | docker login --username oauth2accesstoken --password-stdin "$cloud_registry" >&2

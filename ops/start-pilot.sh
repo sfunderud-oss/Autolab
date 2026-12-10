@@ -131,25 +131,15 @@ stage() {
 }
 
 wait_export() {
-  local document=$1 revision=$2 start_code http_code attempt
-  start_code=$(( $(date +%s) * 1000 ))
+  local document=$1 revision=$2 started
+  started=$(date +%s%3N)
   cloud scheduler jobs run "$schedule" --location="$cloud_region"
-  for (( attempt=1; attempt<=20; attempt++ )); do
-    http_code=$(cloud auth print-access-token | sed 's/^/Authorization: Bearer /' |
-      curl -q -sS --max-time 15 -H @- -o "$scratch/marker.json" -w '%{http_code}' \
-        "https://firestore.googleapis.com/v1/projects/$cloud_project/databases/$cloud_database/documents/exporter/$document")
-    case $http_code in
-      200)
-        if jq -e --arg revision "$revision" --argjson since "$start_code" '
-          .fields.revision.stringValue == $revision and (.fields.lastSuccess.integerValue | tonumber) >= $since
-        ' "$scratch/marker.json" >/dev/null; then return 0; fi
-        ;;
-      404) ;;
-      *) fail "Firestore-kontroll feilet med HTTP $http_code." ;;
-    esac
-    sleep 5
-  done
-  fail "Planlagt eksport ble ikke bekreftet for revisjon $revision."
+  printf 'Venter inntil sju minutter på bekreftet eksport fra %s.\n' "$revision"
+  if ! wait_export_marker "$document" "$revision" "$started" "$scratch/marker.json"; then
+    cloud logging read "resource.type=\"cloud_scheduler_job\" AND resource.labels.job_id=\"$schedule\"" \
+      --freshness=10m --limit=8 --format='table(timestamp,jsonPayload.status,jsonPayload.debugInfo,httpRequest.status)' >&2 || true
+    fail "Planlagt eksport ble ikke bekreftet for revisjon $revision."
+  fi
 }
 
 paused=$active
