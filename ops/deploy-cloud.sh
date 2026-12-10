@@ -45,8 +45,12 @@ local_config "$candidate" "$cloud_origin" all
 secret_reference='.spec.containers[0].env[] | select(.name == "AUTOLAB_TEACHER_HASH") | .valueFrom.secretKeyRef.key'
 [[ $(jq -er "$secret_reference" <<< "$candidate") == "$(jq -er "$secret_reference" <<< "$active_spec")" ]] ||
   fail 'Kandidaten peker på en annen versjon av lærerhemmeligheten.'
-jq -e --arg image "$image" 'any(.status.conditions[]; .type == "Ready" and .status == "True") and .spec.containers[0].image == $image' \
-  <<< "$candidate" >/dev/null || fail 'Ny revisjon er ikke klar med den testede bildedigesten.'
+if ! revision_has_image "$candidate" "$image"; then
+  printf 'Forventet digest: %s\n' "${image##*@}" >&2
+  jq -c '{ready: [.status.conditions[]? | select(.type == "Ready") | {status, reason}],
+    imageDigest: .status.imageDigest, containerDigests: [.status.containerStatuses[]? | .imageDigest]}' <<< "$candidate" >&2
+  fail 'Ny revisjon er ikke klar med den testede bildedigesten.'
+fi
 current=$(git ls-remote --heads origin "refs/heads/$release_branch" | cut -f1)
 [[ $current == "$GITHUB_SHA" ]] || fail 'Utgivelsesgrenen har flyttet seg. Neste kjøring overtar.'
 current_spec=$(run services describe "$cloud_service" --format=json)
