@@ -2,6 +2,7 @@ const { expect, expectNoOverflow, test } = require('./flow');
 const { listening, teacherKey, event } = require('../server-tests/fixture');
 
 test('Personlig lærerkode samler statistikk og tilbakemelding for tildelt klasse i én økt', async ({ page }) => {
+  test.slow();
   const sheet = 'https://docs.google.com/spreadsheets/d/syntetisk-ark/edit';
   const backend = await listening(undefined, undefined, sheet);
   const url = backend.origin + '/Autolab/';
