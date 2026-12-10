@@ -304,6 +304,36 @@ class InstallerLookups(unittest.TestCase):
         self.assertIn('separat syntetisk kontrollark', result.stderr)
         self.assertFalse(self.calls.exists())
 
+    def test_export_wait_survives_delayed_dispatch_and_requires_fresh_matching_revision(self):
+        check = r'''
+          source ops/cloud-common.sh
+          response=$(mktemp)
+          trap 'rm -f -- "$response"' EXIT
+          cloud() { printf 'syntetisk-token\n'; }
+          sleep() { elapsed=$((elapsed + $1)); SECONDS=$elapsed; }
+          curl() {
+            while [[ $1 != -o ]]; do shift; done
+            local revision=previous timestamp=2000
+            if (( elapsed < 140 )); then printf 404; return; fi
+            if (( elapsed >= 200 )); then revision=expected; timestamp=999; fi
+            if (( elapsed >= 320 )) && [[ $mode != timeout ]]; then timestamp=2000; fi
+            printf '{"fields":{"revision":{"stringValue":"%s"},"lastSuccess":{"integerValue":"%s"}}}' \
+              "$revision" "$timestamp" > "$2"
+            printf 200
+          }
+          mode=$1
+          elapsed=0 SECONDS=0
+          outcome=0
+          wait_export_marker preflight expected 1000 "$response" || outcome=$?
+          printf '%s %s\n' "$outcome" "$elapsed"
+        '''
+        delayed = self.execute(['bash', '-ec', check, 'wait-export', 'delayed'])
+        self.assertEqual(delayed.returncode, 0, delayed.stderr)
+        self.assertEqual(delayed.stdout.strip(), '0 320')
+        result = self.execute(['bash', '-ec', check, 'wait-export', 'timeout'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), '1 420')
+
     def test_activation_rejects_unverified_release_before_modifying_cloud(self):
         for mode, message in (('launch_stale', 'ikke aktiv på Cloud Run'), ('launch_skipped', 'må være fullført')):
             with self.subTest(mode=mode):
