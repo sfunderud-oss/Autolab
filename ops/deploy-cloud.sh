@@ -35,7 +35,14 @@ export DOCKER_CONFIG
 DOCKER_CONFIG=$(mktemp -d)
 trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
 suffix="gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-image=$(push_image autolab:ci "$suffix")
+[[ $(docker image inspect autolab:ci --format '{{.Os}}/{{.Architecture}}') == linux/amd64 ]] ||
+  fail 'Den testede containeren må bruke samme plattform som Cloud Run.'
+published=$(push_image autolab:ci "$suffix")
+manifest=$(docker buildx imagetools inspect --raw "$published")
+image=$(registry_runtime_image "$published" "$manifest") || fail 'Fant ikke det publiserte linux/amd64-bildet.'
+if [[ $published != "$image" ]]; then
+  printf 'Publisert bildeindeks: %s\nValgt linux/amd64-bilde: %s\n' "$published" "$image"
+fi
 revision="$cloud_service-$suffix"
 run deploy "$cloud_service" --image="$image" --revision-suffix="$suffix" --no-traffic \
   --update-env-vars="AUTOLAB_AUDIENCE=all,AUTOLAB_VERSION=$version,AUTOLAB_UPDATED=$(TZ=Europe/Oslo date +%F),AUTOLAB_SOURCE_SHA=$GITHUB_SHA"
