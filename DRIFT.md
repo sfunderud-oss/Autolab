@@ -105,9 +105,13 @@ gcloud run deploy "$AUTOLAB_SERVICE" \
   --set-env-vars "AUTOLAB_ENV=TEST,AUTOLAB_ORIGIN=$AUTOLAB_URL,AUTOLAB_PROJECT_ID=$AUTOLAB_PROJECT,AUTOLAB_SHEET_ID=$AUTOLAB_SHEET,AUTOLAB_SHEETS_EMAIL=$AUTOLAB_REPORT_ACCOUNT,AUTOLAB_SCHEDULER_EMAIL=$AUTOLAB_JOB_ACCOUNT"
 ```
 
-Jobben kjøres for eksempel hvert femte minutt. Angi POST-metode og Scheduler-kontoens OIDC-token. Audience må være eksakt eksportadresse inkludert stien. Betjeningskallet returnerer bare driftsstatus.
+Jobben kjøres for eksempel hvert femte minutt. Angi POST-metode og Scheduler-kontoens OIDC-token. AutoLab krever den eksakte eksportadressen som audience. I den private TEST-tjenesten må også Cloud Run godta denne adressen. Betjeningskallet returnerer bare driftsstatus.
 
 ```sh
+gcloud run services update "$AUTOLAB_SERVICE" \
+  --project "$AUTOLAB_PROJECT" --region "$AUTOLAB_REGION" \
+  --add-custom-audiences "$AUTOLAB_URL/Autolab/api/export"
+
 gcloud scheduler jobs create http autolab-export \
   --project "$AUTOLAB_PROJECT" --location "$AUTOLAB_REGION" \
   --schedule '*/5 * * * *' --time-zone Europe/Oslo \
