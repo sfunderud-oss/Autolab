@@ -254,6 +254,35 @@ class InstallerLookups(unittest.TestCase):
         calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
         self.assertFalse(any(args[0] == 'curl' or 'add-iam-policy-binding' in args for args in calls))
 
+    def image_status(self, ready, **status):
+        image = 'europe-west3-docker.pkg.dev/autolab-517021/autolab-images/autolab@sha256:' + 'a' * 64
+        spec = {'status': {'conditions': [{'type': 'Ready', 'status': ready}], **status},
+                'spec': {'containers': [{'image': image}]}}
+        return self.execute(['bash', '-ec', 'source ops/cloud-common.sh; revision_has_image "$1" "$2"',
+                             'test-image', json.dumps(spec), image])
+
+    def test_revision_requires_cloud_run_resolved_image_and_accepts_reported_formats(self):
+        digest = 'sha256:' + 'a' * 64
+        for status in (
+            {'imageDigest': digest},
+            {'containerStatuses': [{'imageDigest': 'europe-west3-docker.pkg.dev/autolab-517021/autolab-images/autolab@' + digest}]},
+        ):
+            with self.subTest(status=status):
+                result = self.image_status('True', **status)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_revision_rejects_missing_or_wrong_resolved_digest_and_unready_image(self):
+        digest = 'sha256:' + 'a' * 64
+        wrong = 'sha256:' + 'b' * 64
+        for ready, status in (
+            ('True', {}),
+            ('True', {'imageDigest': wrong}),
+            ('True', {'imageDigest': digest, 'containerStatuses': [{'imageDigest': wrong}]}),
+            ('False', {'imageDigest': digest}),
+        ):
+            with self.subTest(ready=ready, status=status):
+                self.assertNotEqual(self.image_status(ready, **status).returncode, 0)
+
 
 if __name__ == '__main__':
     unittest.main()

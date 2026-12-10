@@ -73,6 +73,16 @@ revision_value() {
   jq -er --arg name "$2" '.spec.containers[0].env[] | select(.name == $name) | .value' <<< "$1"
 }
 
+revision_has_image() {
+  local config=$1 image=$2
+  jq -e --arg digest "${image##*@}" '
+    any(.status.conditions[]?; .type == "Ready" and (.status == "True" or .status == true))
+    and ([.status.containerStatuses[0].imageDigest, .status.imageDigest]
+      | map(select(type == "string" and length > 0))
+      | length > 0 and all(.[]; (split("@") | last) == $digest))
+  ' <<< "$config" >/dev/null
+}
+
 http_status() {
   local expected=$1 url=$2 status
   shift 2
