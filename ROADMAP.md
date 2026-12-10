@@ -13,7 +13,7 @@ Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og do
 | Systemer, standarder og protokoller | Lærerutgaven samler de ni kapitlene fra faggrenen med de fire eksisterende modulene. Fagansvarlig følger opp kildekontroll og tilbakemeldinger fra lærere. Simulatoransvarlig prøver skolens eksakte utstyr før verkstedbruk. [Kartlegging og overlevering](SYSTEMER.md) |
 | Prosess og PID | Lærerutgaven samler de 13 prosesskapitlene og den interaktive PID-labben. Fagansvarlig og simulatoransvarlig gjennomgår undervisningsflyten på skolens utstyr. Det separate pedagogiske pilotkapitlet vurderes i egen gren med den integrerte simulatoren som grunnlag. |
 | Overgang og elevinnføring | Drift verifiserer eksport og import fra begge eksisterende adresser. Prosjektledelsen kontrollerer versjonsbytte og tilbakeføring med samme origin, før prosjekteier godkjenner overgang og avvikling. Åpne gradvis for elever på den samme adressen i lokal modus. |
-| Sentral elevinnsamling | Drift verifiserer isolert Google TEST, rapportdekning, tilgang, oppbevaring, sletting og gjenoppretting. Skoleeier godkjenner behandling av reelle elevdata, og prosjekteier godkjenner den sentrale produksjonsrevisjonen før aktivering. |
+| Sentral elevinnsamling | Skoleeier og prosjekteier har godkjent 2AUTB. Drift verifiserer klassetilgang, duplikatvern, sletting og planlagt rapporteksport med syntetiske data i eksisterende prosjekt før åpning på den permanente adressen. |
 
 ## Ansvar og neste leveranse
 
@@ -21,7 +21,7 @@ Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og do
 | --- | --- | --- |
 | Faginnhold og pedagogikk | Fagansvarlig lærer eier læringsmål, fagtekst, oppgaver, fasit, kilder og verkstedvurdering. | Gjennomgå prosesskapitlene i [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) og de tolv frekvenskapitlene på fysisk mobil. Kontroller fasit, enheter og kilder i hele oppgavebanken, og kontroller normhenvisningene mot NEK 400:2026 og Montørhåndboka. |
 | Simulatorer og praktiske øvelser | Simulatoransvarlig eier modellene, betjeningen og de automatiserte scenariene. Fagansvarlig bekrefter faglig oppførsel. | Verifiser PID-trend, pause, enkeltsteg, metning og referanseforsøk, samt avsluttende prosessoppdrag ved to laster. Sammenlign med skolens prosessutstyr og med riktig MX2-variant, fastvare og frontpanel før verkstedbruk. |
-| Infrastruktur og data | Driftsansvarlig eier profil, innlogging, kø, API, mottak, lærerportal, CI og Google-oppsettet. Skoleeier godkjenner behandling av reelle elevdata. | Gjennomfør [isolert Google TEST](DRIFT.md#sjekk-i-faktisk-test-før-2autb) med fiktive profiler. Bekreft identitet, sperring, omlevering, eksport, sletting, gjenoppretting, deling og kostnad. Klargjør mottaksstøtte for prosesskapitlene k5–k13. |
+| Infrastruktur og data | Driftsansvarlig eier profil, innlogging, kø, API, mottak, lærerportal, CI og Google-oppsettet. Skoleeier godkjenner behandling av reelle elevdata. | Gjennomfør [produksjonskontrollen for 2AUTB](DRIFT.md#aktiver-2autb-i-produksjon) med fiktive profiler. Følg opp rapportstatus, tilgang, oppbevaring og gjenoppretting. |
 | Prosjektledelse og integrasjon | AutoLab Ledelse vedlikeholder prosjektstatus, samordner delte filer og vurderer PR-er og testbevis. Prosjekteier godkjenner særskilt aktivering av reell elevinnsamling. | Knytt hver versjon på den faste adressen til GitHub-commit, Cloud Run-revisjon og containerdigest. |
 
 ## Samordning av parallelle endringer
@@ -35,9 +35,9 @@ Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og do
 
 ## Rekkefølge fram mot godkjenning
 
-1. Integrer faggrenene via `develop` og rull ut den kvalitetssikrede lærerutgaven gjennom `autolab-release`. Fortsett isolert Cloud TEST parallelt med fiktive data.
+1. Integrer faggrenene via `develop` og rull ut kvalitetssikrede forbedringer gjennom `autolab-release`.
 2. Åpne læringsdelen uten innlogging på den permanente adressen. Sjekk oppstart, direktelenker, lokal mestring, fysisk mobil og faglig tilbakemelding med eksisterende lærerkode. Avvikling av GitHub Pages og Sites skjer etter verifisert overgang og prosjekteiers godkjenning.
-3. Ta adressen gradvis i bruk i undervisningen med lokal modus. Gjør sentral pilot for 2AUTB klar når det isolerte TEST-oppsettet og avgrensningen av kapittelrapportering er verifisert og godkjent. [Produksjonsplan](PRODUKSJON.md) · [Driftsveiledning](DRIFT.md)
+3. Aktiver sentral innsamling for 2AUTB på den samme adressen etter syntetisk kontroll i eksisterende prosjekt. Utsted personlige klassekoder i lærerpanelet ved innføring. [Produksjonsplan](PRODUKSJON.md) · [Driftsveiledning](DRIFT.md#aktiver-2autb-i-produksjon)
 
 ## Fase 1 – grunnlag
 - [x] Sikre eksisterende versjon som utgangspunkt på main.
@@ -64,8 +64,8 @@ Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og do
 - [x] Sammenligne permanente alternativer og dokumentere anbefalt arkitektur, kostnad, drift og innføringsrekkefølge. [Produksjonsplan](PRODUKSJON.md)
 - [x] Implementere personlig elevkode, husket økt og separat lærerinnlogging med klasseadministrasjon.
 - [x] Implementere journalføring, arkeksport, sperring og sletting. Teste app og mottak med fiktive data.
-- [ ] Verifiser lærerens isolerte Cloud Run-, Firestore- og Sheets-oppsett, inkludert tilgang, kostnad og gjenoppretting.
-- [ ] Godkjenne sentralt oppsett og produksjonsrevisjon før pilot i 2AUTB. Vurdere videre utrulling etter piloten.
+- [x] Dokumentere skoleeiers og prosjekteiers godkjenning av sentral innsamling for 2AUTB.
+- [ ] Verifisere Firestore, Google Sheets og planlagt eksport i eksisterende Google Cloud-prosjekt, og bekrefte sentral drift for 2AUTB. Vurdere videre utrulling etter piloten.
 ## Fase 5 – fagmoduler
 - [x] Implementere og regresjonsteste pilotkapitlene 2, 3 og 7 for frekvensomformere på `develop`.
 - [x] Kontrollere MX2-taster, sekvenser og valgte koder mot 3G3MX2-manual I570-E2-02F.

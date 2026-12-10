@@ -127,6 +127,8 @@ RESOURCES = (
     ('iam service-accounts', '.email', 'autolab-runtime@autolab-517021.iam.gserviceaccount.com',
      {'email': 'autolab-runtime@autolab-517021.iam.gserviceaccount.com'}),
     ('secrets', '.name | split("/") | last', 'autolab-teacher-hash', {'name': 'projects/123456789/secrets/autolab-teacher-hash'}),
+    ('scheduler jobs', '.name | split("/") | last', 'autolab-pilot-export',
+     {'name': 'projects/autolab-517021/locations/europe-west3/jobs/autolab-pilot-export'}),
     ('iam workload-identity-pools', '.name', 'projects/123456789/locations/global/workloadIdentityPools/autolab-github',
      {'name': 'projects/123456789/locations/global/workloadIdentityPools/autolab-github'}),
 )
@@ -295,6 +297,22 @@ class InstallerLookups(unittest.TestCase):
                 self.assertIn(message, result.stderr)
         calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
         self.assertFalse(any(args[0] == 'curl' or 'add-iam-policy-binding' in args for args in calls))
+
+    def test_activation_rejects_a_shared_test_and_production_sheet_before_contacting_cloud(self):
+        result = self.execute(['bash', 'ops/start-pilot.sh', 'P' * 40, 'P' * 40])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('separat syntetisk kontrollark', result.stderr)
+        self.assertFalse(self.calls.exists())
+
+    def test_activation_rejects_unverified_release_before_modifying_cloud(self):
+        for mode, message in (('launch_stale', 'ikke aktiv på Cloud Run'), ('launch_skipped', 'må være fullført')):
+            with self.subTest(mode=mode):
+                result = self.execute(['bash', 'ops/start-pilot.sh', 'P' * 40, 'S' * 40], AUTOLAB_TEST_MODE=mode)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+        commands = [json.loads(line) for line in self.calls.read_text().splitlines()]
+        allowed = (['run', 'services', 'describe'], ['run', 'services', 'get-iam-policy'], ['run', 'revisions', 'describe'])
+        self.assertTrue(all(args[1:4] in allowed for args in commands if args[0] == 'gcloud'))
 
     def image_status(self, ready, **status):
         image = 'europe-west3-docker.pkg.dev/autolab-517021/autolab-images/autolab@sha256:' + 'a' * 64

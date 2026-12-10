@@ -24,9 +24,9 @@ Skriptet avgjør om ressurser finnes ut fra vellykkede, strukturerte lister i ri
 
 Integrer godkjente arbeidsgrener i `develop`. For utgivelse åpnes en PR mot den beskyttede grenen `autolab-release`. GitHub krever grønn kontroll og en PR også for administrator. Ved sammenslåing tester GitHub Actions den nye commiten, bygger og prøver containeren, og sender det testede bildet videre til utrullingsjobben. Jobben autentiserer med Workload Identity Federation, oppretter en revisjon uten trafikk og flytter trafikken når Cloud Run bekrefter at revisjonen er klar. Versjonsnummeret bruker hoved- og minorversjonen fra `package.json` og arbeidsflytens kjøringsnummer. Tidligere GitHub Pages og Sites berøres ikke av denne grenen.
 
-GitHub Actions viser versjon, adresse, tilgangsmodus, ny og forrige revisjon og containerdigest ved utrulling. Forsiden viser versjon og oppdateringsdato. Etter offentlig åpning kontrollerer utrullingsjobben den faste adressen uten identitetstoken. Testen sjekker forside, versjon, alle fagmoduler, lærerøkt og stengte elev- og eksportruter. Ved feil flytter jobben trafikken tilbake til den forrige revisjonen dersom den nye fortsatt mottar all trafikk.
+GitHub Actions viser versjon, adresse, tilgangsmodus, ny og forrige revisjon og containerdigest ved utrulling. Forsiden viser versjon og oppdateringsdato. Den offentlige kontrollen dekker fagmoduler, lærerpanel og avvist uautorisert tilgang til data og eksport. Vanlige utrullinger viderefører innsamlingstilstand, pilotklasse, database, rapportmål og hemmeligheter fra aktiv revisjon. Ved feil flytter jobben trafikken tilbake til den forrige revisjonen dersom den nye fortsatt mottar all trafikk.
 
-Eksempel på trafikkbytte etter godkjenning. Bruk forrige fungerende revisjon i samme kommando for å rulle tilbake. På en offentlig tjeneste skal revisjonen bruke `LOCAL` og `AUTOLAB_AUDIENCE=all`. Oppgi verifisert prosjekt, region, tjeneste og revisjonsnavn.
+Bruk forrige fungerende og datakompatible revisjon ved tilbakeføring. Oppgi verifisert prosjekt, region, tjeneste og revisjonsnavn. Pause elevmottaket ved innsamling som må stanses mens en feil undersøkes.
 
 ```sh
 gcloud run services update-traffic "$AUTOLAB_SERVICE" \
@@ -34,7 +34,7 @@ gcloud run services update-traffic "$AUTOLAB_SERVICE" \
   --to-revisions "$AUTOLAB_REVISION=100"
 ```
 
-Ved overgang fra `LOCAL` til sentral modus må driftsansvarlig først bekrefte elevdataflyten i isolert TEST, godkjenningene, videreføring av tilbakemeldingsfunksjonen og lese-/skrivekompatibiliteten ved tilbakeføring. Unngå å gjenbruke lærerutprøvingens delte tilgangskode som administratorkode for elevdata.
+Overgangen fra `LOCAL` til sentral 2AUTB-innsamling følger den godkjente [aktiveringsrutinen](#aktiver-2autb-i-produksjon).
 
 ### Åpne for offentlig læring
 
@@ -66,7 +66,23 @@ Brukeren laster ned sin lokale kopi på gammel adresse og importerer den på Clo
 
 For en eldre Pages-kopi oppretter brukeren etter import en lokal profil med samme initialer som i Pages. Da kan måleteknikk og begge motornivåene hente de gamle resultatene. Ved import av en Sites-kopi kan brukeren velge den overførte profilen via «Bytt profil». En eksisterende aktiv profil forblir aktiv til brukeren velger en annen.
 
-## Isolert Google TEST og eventuell sentral produksjon
+## Aktiver 2AUTB i produksjon
+
+Skoleeier og prosjekteier har godkjent sentral innsamling for 2AUTB i `autolab-517021`. Bruk den eksisterende offentlige tjenesten og Firestore-databasen `autolab`. Oppsettet krever den siste grønne utgivelsen, Shell-tilgang til Cloud Run, Firestore og Cloud Scheduler samt redigeringstilgang for `autolab-pilot-sheets@autolab-517021.iam.gserviceaccount.com` på produksjonsarket og på det syntetiske kontrollarket. Gi rapportkontoen tilgang direkte på de to arkene. Scheduler-kontoen signerer eksportkall og trenger ingen tilgang til Sheets eller Firestore. Kjøretidskontoen henter kortlivede rapporttoken fra IAM Credentials.
+
+Kjør fra en ren kopi av `autolab-release` i Cloud Shell. Sett de to ark-ID-ene til de avtalte verdiene i Shell.
+
+```sh
+bash ops/start-pilot.sh "$AUTOLAB_PRODUCTION_SHEET" "$AUTOLAB_SYNTHETIC_SHEET"
+```
+
+Skriptet bruker det testede produksjonsbildet til en midlertidig privat Cloud Run-jobb. Jobben verifiserer klassetilgang, engangskoder, statistikk, duplikater, arkskriving og sletting. Testprofiler ligger i et eget, tilfeldig Firestore-navnerom og syntetiske rader går bare til kontrollarket. Produksjonsarket kontrolleres ved å lese faner og kolonneoverskrifter. Overgangen stanser ved avvik. Oppbevar en eventuell ny administratorkode som vises i den private terminalen i skolens godkjente passordbehandler.
+
+Skriptet ruter deretter trafikk på samme adresse til en revisjon med elevmottaket pauset, tester anonyme avvisninger og verifiserer et signert Scheduler-kall. Etter bestått kontroll åpner det elevmottaket for 2AUTB og bekrefter en vellykket planlagt eksport. Eksporten kjører hvert femte minutt. Ved feil prøver skriptet å rulle tilbake sin egen trafikkendring. Når aktiveringen er bekreftet, finnes 2AUTB i læreradministrasjonen. Utsted personlige elevkoder i panelet. Andre besøkende bruker hele læringsdelen med lokal progresjon.
+
+## Tidligere oppskrift for separat Google TEST
+
+Denne oppskriften dokumenterer den tidligere, selvstendige TEST-installasjonen. For 2AUTB gjelder oppsettet i eksisterende prosjekt beskrevet over.
 
 ## Opprett isolerte miljøer
 
@@ -138,7 +154,7 @@ Skriptet sperrer produksjonsprosjektet. Det kontrollerer aktiv TEST-revisjon, pr
 3. Prøv offline i en åpen fagmodul, gjenoppnå nett og kontroller at egen kø tømmes. Sperr eleven i lærerbildet og kontroller at innsending avvises og at læringsinnholdet fortsatt er tilgjengelig. Lag en ny kode til samme profil og prøv igjen.
 4. Bestill sletting av én TEST-elev. Verifiser at profilen først sperres, at eksportarbeideren fjerner elevens rader og journal, og at den andre elevens data ligger der fortsatt. Sjekk sikkerhetskopi, arktilgang, kostnad og loggføring før eventuell produksjonsgodkjenning.
 
-I PROD oppretter læreren **2AUTB** og utsteder kodene enkeltvis. Synlige elevreferanser har uavhengig ID, også ved like initialer. Elevene får ingen tilgang til arket. Skift lærerens nøkkel ved endring av driftsansvar eller mistanke om innsyn. Distribuer ny hash og flytt trafikken til ny revisjon, slik at eldre lærerøkter avvises.
+I PROD utsteder læreren personlige koder for **2AUTB**. Synlige elevreferanser har uavhengig ID, også ved like initialer. Elevene får ingen tilgang til arket. Skift lærerens nøkkel ved endring av driftsansvar eller mistanke om innsyn. Distribuer ny hash og flytt trafikken til ny revisjon, slik at eldre lærerøkter avvises.
 
 Utviklere kan kjøre `npm run test:data` og `npm test` uten skytilgang. De bruker fiktive profiler, et lokalt HTTP-oppsett og en erstatning for Google-arket. Med Firestore Emulator på lokal port 8080 kan adapteren også prøves med `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run test:firestore`. Emulatoren er bare et testverktøy.
 

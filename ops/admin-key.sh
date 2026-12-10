@@ -5,7 +5,7 @@ umask 077
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 source ops/cloud-common.sh
 
-(( $# == 0 )) || fail 'Bruk bash ops/admin-key.sh fra utgivelsesgrenen.'
+[[ $# == 0 || ( $# == 1 && $1 == --approved ) ]] || fail 'Bruk bash ops/admin-key.sh fra utgivelsesgrenen.'
 for binary in gcloud git jq curl node; do command -v "$binary" >/dev/null || fail "Mangler $binary i Cloud Shell."; done
 [[ $(git remote get-url origin) =~ ^https://github\.com/sfunderud-oss/Autolab(\.git)?$ && -z $(git status --porcelain) ]] ||
   fail 'Bruk en ren arbeidskopi fra AutoLabs GitHub-repo.'
@@ -25,8 +25,10 @@ if jq -e 'any(.spec.containers[0].env[]; .name == "AUTOLAB_ADMIN_HASH")' <<< "$a
 fi
 
 printf '%s\n' 'Klargjør en egen administratorkode for samme lærerpanel. Elevinnsamling forblir avstengt.'
-IFS= read -r -p 'Skriv ADMIN for å bekrefte: ' answer </dev/tty
-[[ $answer == ADMIN ]] || fail 'Ingen ressurs er endret.'
+if [[ $# == 0 ]]; then
+  IFS= read -r -p 'Skriv ADMIN for å bekrefte: ' answer </dev/tty
+  [[ $answer == ADMIN ]] || fail 'Ingen ressurs er endret.'
+fi
 present=$(resource_present '.name | split("/") | last' "$cloud_admin_secret" cloud secrets list)
 if [[ $present == false ]]; then
   cloud secrets create "$cloud_admin_secret" --replication-policy=user-managed --locations="$cloud_region"

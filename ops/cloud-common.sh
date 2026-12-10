@@ -13,6 +13,10 @@ readonly cloud_image="$cloud_registry/$cloud_project/$cloud_repository/autolab"
 readonly runtime_account="autolab-runtime@$cloud_project.iam.gserviceaccount.com"
 # shellcheck disable=SC2034
 readonly deploy_account="autolab-github@$cloud_project.iam.gserviceaccount.com"
+# shellcheck disable=SC2034
+readonly report_account="autolab-pilot-sheets@$cloud_project.iam.gserviceaccount.com"
+# shellcheck disable=SC2034
+readonly scheduler_account="autolab-pilot-job@$cloud_project.iam.gserviceaccount.com"
 
 fail() { printf 'Stoppet: %s\n' "$*" >&2; exit 1; }
 cloud() { gcloud --quiet --project="$cloud_project" "$@"; }
@@ -63,8 +67,30 @@ local_config() {
       and (.AUTOLAB_TEACHER_HASH.valueFrom.secretKeyRef.key | test("^[1-9][0-9]*$"))
       and (if has("AUTOLAB_ADMIN_HASH") then .AUTOLAB_ADMIN_HASH.valueFrom.secretKeyRef.name == $admin
         and (.AUTOLAB_ADMIN_HASH.valueFrom.secretKeyRef.key | test("^[1-9][0-9]*$")) else true end)
-      and (has("AUTOLAB_SHEET_ID") or has("AUTOLAB_SHEETS_EMAIL") or has("AUTOLAB_SCHEDULER_EMAIL") | not)
+      and (has("AUTOLAB_SHEET_ID") or has("AUTOLAB_SHEETS_EMAIL") or has("AUTOLAB_SCHEDULER_EMAIL")
+        or has("AUTOLAB_RELEASE") or has("AUTOLAB_PILOT_CLASS") or has("AUTOLAB_PILOT_STATE") | not)
     ))' <<< "$config" >/dev/null || fail 'Avvik i lokal driftsmodus, adresse, kjøretidskonto eller hemmelighet.'
+}
+
+central_config() {
+  local config=$1 state=$2
+  [[ $state == paused || $state == active ]] || fail 'Ukjent pilottilstand.'
+  jq -e --arg origin "$cloud_origin" --arg project "$cloud_project" --arg database "$cloud_database" \
+    --arg runtime "$runtime_account" --arg secret "$cloud_secret" --arg admin "$cloud_admin_secret" \
+    --arg reporter "$report_account" --arg scheduler "$scheduler_account" --arg state "$state" '
+    .spec as $spec | $spec.serviceAccountName == $runtime and ($spec.containers | length) == 1
+    and ($spec.containers[0].env | map({key: .name, value: .}) | from_entries | (
+      .AUTOLAB_ENV.value == "PROD" and .AUTOLAB_AUDIENCE.value == "all" and .AUTOLAB_RELEASE.value == "approved"
+      and .AUTOLAB_PILOT_CLASS.value == "2AUTB" and .AUTOLAB_PILOT_STATE.value == $state
+      and .AUTOLAB_PROJECT_ID.value == $project and .AUTOLAB_DATABASE_ID.value == $database
+      and .AUTOLAB_ORIGIN.value == $origin and .AUTOLAB_SHEETS_EMAIL.value == $reporter
+      and .AUTOLAB_SCHEDULER_EMAIL.value == $scheduler
+      and (.AUTOLAB_SHEET_ID.value | test("^[A-Za-z0-9_-]{25,100}$"))
+      and .AUTOLAB_TEACHER_HASH.valueFrom.secretKeyRef.name == $secret
+      and (.AUTOLAB_TEACHER_HASH.valueFrom.secretKeyRef.key | test("^[1-9][0-9]*$"))
+      and .AUTOLAB_ADMIN_HASH.valueFrom.secretKeyRef.name == $admin
+      and (.AUTOLAB_ADMIN_HASH.valueFrom.secretKeyRef.key | test("^[1-9][0-9]*$"))
+    ))' <<< "$config" >/dev/null || fail 'Avvik i pilotklasse, driftsmodus, rapportkonto, database eller hemmelighet.'
 }
 
 active_revision() {
@@ -113,7 +139,7 @@ http_status() {
 }
 
 verify_public_site() {
-  local origin=$1 version=$2 page route body base="$1/Autolab/"
+  local origin=$1 version=$2 mode=${3:-LOCAL} page route body base="$1/Autolab/"
   body=$(curl -q -fsS --max-time 20 "$base") || return
   if [[ $body != *"AutoLab $version · Oppdatert "* ]]; then
     printf 'Forsiden viser ikke forventet versjon %s.\n' "$version" >&2
@@ -124,6 +150,15 @@ verify_public_site() {
   done
   http_status 401 "${base}api/teacher/session" || return
   http_status 200 "${base}laerer.html" || return
+  if [[ $mode == PROD ]]; then
+    body=$(curl -q -fsS --max-time 20 "${base}data-config.js") || return
+    [[ $body == *'"mode":"central"'* && $body == *'"environment":"PROD"'* ]] || return 1
+    for route in student/session teacher/classes teacher/export teacher/classes/2AUTB/statistics; do
+      http_status 401 "${base}api/$route" || return
+    done
+    http_status 403 "${base}api/export" --data '{}'
+    return
+  fi
   for route in events student/login teacher/classes export; do
     http_status 404 "${base}api/$route" --header "Origin: $origin" \
       --header 'Content-Type: application/json' --data '{}' || return
@@ -133,7 +168,7 @@ verify_public_site() {
 wait_public_site() {
   local attempt
   for attempt in 1 2 3 4 5; do
-    if verify_public_site "$1" "$2"; then return 0; fi
+    if verify_public_site "$@"; then return 0; fi
     if (( attempt < 5 )); then sleep 4; fi
   done
   return 1
