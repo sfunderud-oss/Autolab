@@ -2,9 +2,9 @@
 
 ## Oppstart av sentral elevinnsamling
 
-Den første Google Cloud-prøven med fiktive data bestod. Skyloggene viser at Scheduler-kallet kom etter at aktiveringsskriptet hadde rullet tilbake til lokal modus. Skriptet venter nå gjennom en hel Scheduler-syklus med margin og krever fersk eksportbekreftelse fra riktig revisjon. Ny kontroll i Cloud Shell gjenstår. Innføringen bruker lærerstyrte personlige engangslenker og elevvalgt kode. Klassens lærer kan gi ny tilgang uten tap av progresjon.
+Sentral innsamling er aktivert for **2AUTB** på den permanente adressen. Prosjekteier meldte vellykket Cloud Shell-kjøring 10. desember 2026. AutoLab `0.12.63` kjører på revisjon `autolab-pilot-active-1796935509-7868`. Aktiveringsskriptet fullførte den syntetiske Firestore- og Sheets-prøven, verifiserte det signerte Scheduler-kallet og bekreftet automatisk eksport fra den aktive revisjonen. [Lærerpanel](https://autolab-804438723447.europe-west3.run.app/Autolab/laerer.html) · [GitHub Actions](https://github.com/sfunderud-oss/Autolab/actions/runs/48641165577)
 
-Skoleeier og prosjekteier har godkjent sentral elevinnsamling for 2AUTB. Før åpning verifiserer aktiveringsskriptet den gjeldende elevinnloggingen med en privat Cloud Run-jobb og et separat kontrollark i eksisterende `autolab-517021`, fulgt av signert planlagt eksport. [Kontroll og aktivering i Cloud Shell](DRIFT.md#aktiver-2autb-i-produksjon)
+Skoleeier og prosjekteier har godkjent innsamling for 2AUTB. Læreren deler personlige engangslenker, og elevene velger egne koder. Læreren kan gi ny tilgang til samme profil og historikk. Følg opp de første rapportene etter at elevene har registrert seg og brukt klasseprofilen. [Kontroll og aktivering i Cloud Shell](DRIFT.md#aktiver-2autb-i-produksjon)
 
 ## Felles lærerpanel
 
@@ -142,4 +142,4 @@ Mobilvisningen er emulert. Fysiske telefoner, andre nettlesermotorer og elevpubl
 
 ## Neste steg
 
-Kjør produksjonskontrollen for 2AUTB og bekreft lærertilgang og planlagt eksport på den permanente adressen. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk. [Driftsveiledning](DRIFT.md#aktiver-2autb-i-produksjon) · [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)
+Følg opp de første klasseaktivitetene i 2AUTB og kontroller rapportstatus i læreradministrasjonen. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk. [Driftsveiledning](DRIFT.md#aktiver-2autb-i-produksjon) · [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)
