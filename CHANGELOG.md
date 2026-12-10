@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 2026-12-10 – 2AUTB i sentral drift
+
+- Aktiverte sentral elevinnsamling for 2AUTB på den permanente adressen i AutoLab `0.12.63`. Aktiveringskontrollen bekreftet syntetisk dataflyt og signert planlagt Sheets-eksport. [Prosjektstatus](STATUS.md#oppstart-av-sentral-elevinnsamling)
+
 ## 2026-12-10 – forsinket Scheduler-eksport
 
 - Aktiveringsskriptet venter opptil sju minutter per eksportkontroll. Det krever fersk bekreftelse fra riktig Cloud Run-revisjon og viser Scheduler-loggen før tilbakeføring ved tidsavbrudd.
