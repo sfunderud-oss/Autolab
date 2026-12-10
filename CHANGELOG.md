@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 2026-12-10 – forsinket Scheduler-eksport
+
+- Aktiveringsskriptet venter opptil sju minutter per eksportkontroll. Det krever fersk bekreftelse fra riktig Cloud Run-revisjon og viser Scheduler-loggen før tilbakeføring ved tidsavbrudd.
+
 ## 2026-12-10 – personlig elevinnlogging
 
 - Elever oppretter egen kode via en personlig engangslenke, kan logge inn igjen med elev-ID og får se egen progresjonsoppsummering. En lærer med klassetilgang kan gi ny tilgang til den samme elevprofilen. Tidligere elevkode og økter sperres ved reset, og progresjon og lærerstatistikk bevares.

@@ -2,7 +2,7 @@
 
 ## Oppstart av sentral elevinnsamling
 
-Den første Google Cloud-prøven med fiktive data bestod. Cloud Scheduler-kallet ble ikke verifisert, og trafikken ble tilbakeført til lokal modus. Utred planlagt eksport før et nytt forsøk. Innføringen bruker lærerstyrte personlige engangslenker og elevvalgt kode. Klassens lærer kan gi ny tilgang uten tap av progresjon.
+Den første Google Cloud-prøven med fiktive data bestod. Skyloggene viser at Scheduler-kallet kom etter at aktiveringsskriptet hadde rullet tilbake til lokal modus. Skriptet venter nå gjennom en hel Scheduler-syklus med margin og krever fersk eksportbekreftelse fra riktig revisjon. Ny kontroll i Cloud Shell gjenstår. Innføringen bruker lærerstyrte personlige engangslenker og elevvalgt kode. Klassens lærer kan gi ny tilgang uten tap av progresjon.
 
 Skoleeier og prosjekteier har godkjent sentral elevinnsamling for 2AUTB. Før åpning verifiserer aktiveringsskriptet den gjeldende elevinnloggingen med en privat Cloud Run-jobb og et separat kontrollark i eksisterende `autolab-517021`, fulgt av signert planlagt eksport. [Kontroll og aktivering i Cloud Shell](DRIFT.md#aktiver-2autb-i-produksjon)
 
