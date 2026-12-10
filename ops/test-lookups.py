@@ -20,6 +20,9 @@ import sys
 tool = Path(sys.argv[0]).name
 args = [a for a in sys.argv[1:] if a != '--quiet' and not a.startswith('--project=')]
 mode = os.environ.get('AUTOLAB_TEST_MODE', '')
+launch = mode.startswith('launch_')
+origin = 'https://autolab-804438723447.europe-west3.run.app'
+sha = 'a' * 40
 with open(os.environ['AUTOLAB_TEST_CALLS'], 'a') as calls:
     calls.write(json.dumps([tool, *args]) + '\n')
 
@@ -35,15 +38,34 @@ if tool == 'gcloud':
             sys.exit(1)
         print(os.environ.get('AUTOLAB_TEST_INVENTORY', '[]'))
     elif args[:3] == ['run', 'services', 'describe']:
-        print('ERROR: (gcloud.run.services.describe) Cannot find service [autolab]', file=sys.stderr)
-        sys.exit(1)
+        if not launch:
+            sys.exit('ERROR: (gcloud.run.services.describe) Cannot find service [autolab]')
+        print(json.dumps({'metadata': {'labels': {'managed-by': 'autolab'}},
+                          'status': {'traffic': [{'percent': 100, 'revisionName': 'autolab-gh-123-1'}]}}))
+    elif args[:3] == ['run', 'services', 'get-iam-policy']:
+        if mode == 'iam_denied':
+            sys.exit('ERROR: (gcloud.run.services.get-iam-policy) PERMISSION_DENIED: Permission run.services.getIamPolicy denied')
+        policy = {'bindings': [{'members': ['allUsers'], 'role': 'roles/run.invoker'}]} if launch else {}
+        print(os.environ.get('AUTOLAB_TEST_IAM', json.dumps(policy)))
+    elif args[:3] == ['run', 'revisions', 'describe'] and launch:
+        env = [{'name': key, 'value': value} for key, value in {
+            'AUTOLAB_ENV': 'LOCAL', 'AUTOLAB_AUDIENCE': 'all', 'AUTOLAB_VERSION': '0.12.30',
+            'AUTOLAB_ORIGIN': origin, 'AUTOLAB_PROJECT_ID': 'autolab-517021', 'AUTOLAB_DATABASE_ID': 'autolab',
+            'AUTOLAB_SOURCE_SHA': 'b' * 40 if mode == 'launch_stale' else sha,
+        }.items()]
+        env.append({'name': 'AUTOLAB_TEACHER_HASH',
+                    'valueFrom': {'secretKeyRef': {'name': 'autolab-teacher-hash', 'key': '1'}}})
+        print(json.dumps({'spec': {'serviceAccountName': 'autolab-runtime@autolab-517021.iam.gserviceaccount.com',
+                                  'containers': [{'env': env}]}}))
     else:
         sys.exit('Unexpected gcloud command: ' + ' '.join(args))
 elif tool == 'git':
     if args[:2] == ['remote', 'get-url']:
         print('https://github.com/sfunderud-oss/Autolab.git')
     elif args[0] == 'rev-parse':
-        print('a' * 40)
+        print(sha)
+    elif args[0] == 'ls-remote' and launch:
+        print(sha + '\trefs/heads/autolab-release')
     elif args[0] not in ['status', 'ls-remote']:
         sys.exit('Unexpected git command: ' + ' '.join(args))
 elif tool == 'gh':
@@ -54,7 +76,12 @@ elif tool == 'gh':
     elif args[0] == 'api' and args[1].endswith('/actions/permissions'):
         print('true')
     elif args[0] == 'api' and 'workflows/playwright.yml/runs?' in args[1]:
-        print(json.dumps({'workflow_runs': [{'head_sha': 'a' * 40, 'conclusion': 'success'}]}))
+        print(json.dumps({'workflow_runs': [{'id': 123, 'head_sha': sha, 'conclusion': 'success'}]}))
+    elif launch and args[:2] == ['api', 'repos/sfunderud-oss/Autolab/branches/autolab-release']:
+        print('true')
+    elif launch and args[:2] == ['api', 'repos/sfunderud-oss/Autolab/actions/runs/123/jobs']:
+        print(json.dumps({'jobs': [{'name': 'browser-tests', 'conclusion': 'success'},
+                                  {'name': 'cloud-run', 'conclusion': 'success' if mode != 'launch_skipped' else 'skipped'}]}))
     elif args[:2] == ['api', '--paginate']:
         if mode == 'github_denied':
             sys.exit('gh: Resource not accessible by personal access token (HTTP 403)')
@@ -63,6 +90,16 @@ elif tool == 'gh':
             print(json.dumps({'variables': [{'name': 'AUTOLAB_WIF_PROVIDER', 'value': 'other-provider'}]}))
     else:
         sys.exit('Unexpected gh command: ' + ' '.join(args))
+elif tool == 'curl' and launch:
+    route = args[-1].removeprefix(origin + '/Autolab/')
+    if route == '':
+        print('<footer>AutoLab 0.12.30 · Oppdatert <time>10.12.2026</time></footer>')
+    elif route == 'api/teacher/session':
+        print('401')
+    elif route == 'laerer.html' or route.startswith('api/'):
+        print('404')
+    else:
+        print('200')
 else:
     sys.exit('Unexpected tool: ' + tool)
 '''
@@ -105,7 +142,7 @@ class InstallerLookups(unittest.TestCase):
     def test_empty_project_plan_does_not_describe_the_missing_service(self):
         result = self.execute(['bash', 'ops/install-cloud.sh', '--plan'])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('Privat adresse:', result.stdout)
+        self.assertIn('Adresse:', result.stdout)
         calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
         self.assertTrue(any(args[:4] == ['gcloud', 'run', 'services', 'list'] for args in calls))
         self.assertFalse(any(args[:4] == ['gcloud', 'run', 'services', 'describe'] for args in calls))
@@ -115,14 +152,14 @@ class InstallerLookups(unittest.TestCase):
                               AUTOLAB_TEST_INVENTORY='[{"metadata":{"name":"autolab"}}]')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(SERVICE_MISSING, result.stderr)
-        self.assertNotIn('Privat adresse:', result.stdout)
+        self.assertNotIn('Adresse:', result.stdout)
 
     def test_cloud_run_network_error_stops_the_plan(self):
         message = 'ERROR: (gcloud.run.services.list) There was a problem refreshing your current auth tokens: connection timed out.'
         result = self.execute(['bash', 'ops/install-cloud.sh', '--plan'], AUTOLAB_TEST_LIST_ERROR=message)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(message, result.stderr)
-        self.assertNotIn('Privat adresse:', result.stdout)
+        self.assertNotIn('Adresse:', result.stdout)
 
     def test_inventory_uses_resource_names(self):
         for command, field, value, resource in RESOURCES:
@@ -158,13 +195,64 @@ class InstallerLookups(unittest.TestCase):
         result = self.execute(['bash', 'ops/install-cloud.sh', '--plan'], AUTOLAB_TEST_MODE='github_denied')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('HTTP 403', result.stderr)
-        self.assertNotIn('Privat adresse:', result.stdout)
+        self.assertNotIn('Adresse:', result.stdout)
 
     def test_github_variables_are_checked_across_pages(self):
         result = self.execute(['bash', 'ops/install-cloud.sh', '--plan'],
                               AUTOLAB_TEST_MODE='github_variable_on_second_page')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('GitHub-variabelen AUTOLAB_WIF_PROVIDER peker på et annet oppsett.', result.stderr)
+
+    def access(self, annotation=None, **env):
+        spec = {'metadata': {'annotations': {}}}
+        if annotation is not None:
+            spec['metadata']['annotations']['run.googleapis.com/invoker-iam-disabled'] = annotation
+        return self.execute(['bash', '-ec', 'source ops/cloud-common.sh; service_access "$1"',
+                             'test-access', json.dumps(spec)], **env)
+
+    def test_cloud_access_accepts_private_and_unconditional_public_service_invoker(self):
+        private_binding = {'role': 'roles/run.developer', 'members': ['serviceAccount:autolab-github@example.iam.gserviceaccount.com']}
+        public_binding = {'role': 'roles/run.invoker', 'members': ['allUsers']}
+        for bindings, expected in (([private_binding], 'private'), ([private_binding, public_binding], 'public')):
+            with self.subTest(expected=expected):
+                result = self.access(AUTOLAB_TEST_IAM=json.dumps({'bindings': bindings}))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), expected)
+
+    def test_cloud_access_rejects_unexpected_public_grants(self):
+        for binding in (
+            {'role': 'roles/editor', 'members': ['allUsers']},
+            {'role': 'roles/run.invoker', 'members': ['allAuthenticatedUsers']},
+            {'role': 'roles/run.invoker', 'members': ['allUsers'], 'condition': {'title': 'unapproved'}},
+        ):
+            with self.subTest(binding=binding):
+                result = self.access(AUTOLAB_TEST_IAM=json.dumps({'bindings': [binding]}))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, '')
+
+    def test_cloud_access_rejects_disabled_iam_check_and_real_lookup_errors(self):
+        self.assertNotEqual(self.access(annotation='true').returncode, 0)
+        result = self.access(AUTOLAB_TEST_MODE='iam_denied')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('PERMISSION_DENIED', result.stderr)
+        self.assertEqual(result.stdout, '')
+
+    def test_opening_rechecks_an_existing_public_release_without_writing_iam(self):
+        result = self.execute(['bash', 'ops/open-cloud.sh'], AUTOLAB_TEST_MODE='launch_ready')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Offentlig AutoLab 0.12.30', result.stdout)
+        calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
+        self.assertTrue(any(args[0] == 'curl' and args[-1].endswith('/systemer.html') for args in calls))
+        self.assertFalse(any('add-iam-policy-binding' in args for args in calls))
+
+    def test_opening_requires_deployed_sha_and_a_cloud_job_that_ran(self):
+        for mode, message in (('launch_stale', 'ikke aktiv på Cloud Run'), ('launch_skipped', 'må være fullført')):
+            with self.subTest(mode=mode):
+                result = self.execute(['bash', 'ops/open-cloud.sh'], AUTOLAB_TEST_MODE=mode)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+        calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
+        self.assertFalse(any(args[0] == 'curl' or 'add-iam-policy-binding' in args for args in calls))
 
 
 if __name__ == '__main__':

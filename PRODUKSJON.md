@@ -4,7 +4,7 @@
 
 ## Offisiell nettside
 
-AutoLab får én offisiell HTTPS-adresse på én Cloud Run-tjeneste, med GitHub som kilde for alle endringer. Den første revisjonen kjører i `LOCAL` med tilgang for lærerkollegaer. Programversjon og oppdateringsdato vises i sidene. Lærere kan sende faglige kommentarer med modul, kapittel, eventuell oppgave-ID og versjonen kommentaren gjelder. Firestore lagrer faglige kommentarer i `feedback`. Lokal profil og progresjon blir i nettleseren. I `LOCAL` er student-API, elevinnsamling og Sheets-eksport avstengt. En senere revisjon kan åpne fagmodulene for elever på samme adresse med samme lagringsnøkler.
+AutoLab har én offisiell HTTPS-adresse på Cloud Run, med GitHub som kilde for alle endringer. Læringsdelen er offentlig uten innlogging med `LOCAL` og `AUTOLAB_AUDIENCE=all`. Programversjon og oppdateringsdato vises i sidene. Lærere kan bruke AutoLabs lærerkode for å sende faglige kommentarer med modul, kapittel, eventuell oppgave-ID og programversjon. Firestore lagrer faglige kommentarer i `feedback`. Lokal profil og progresjon blir i nettleseren. I `LOCAL` er student-API, elevinnsamling, klassestatistikk og Sheets-eksport avstengt. [Åpne for offentlig læring](DRIFT.md#åpne-for-offentlig-læring)
 
 ### Valg av fast adresse
 

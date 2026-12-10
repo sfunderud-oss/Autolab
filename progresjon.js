@@ -7,7 +7,7 @@
   const initials = /^[A-ZÆØÅ]{2,4}$/u;
   const className = /^[A-ZÆØÅ0-9][A-ZÆØÅ0-9-]{1,15}$/u;
   const legacyCourse = new RegExp('^autolab\\.(?:measure\\.v02|motor\\.v01|motor\\.basic\\.v03)\\.(?:[A-ZÆØÅ]{2,4}|profil\\.' + uuid + ')$', 'u');
-  const newCourse = new RegExp('^autolab\\.(?:frekvens\\.v01|frekvens\\.v02|prosess\\.v02)(?:\\.profil\\.' + uuid + ')?$');
+  const newCourse = new RegExp('^autolab\\.(?:frekvens\\.v01|frekvens\\.v02|prosess\\.v02|systemer\\.v01)(?:\\.profil\\.' + uuid + ')?$');
   const panel = new RegExp('^autolab\\.frekvens\\.mx2\\.v01(?:\\.profil\\.' + uuid + ')?$');
   const allowed = key => key === profileKey || legacyCourse.test(key) || newCourse.test(key) || panel.test(key);
   const bad = () => { throw new Error('Kopien har et ukjent AutoLab-format eller ugyldige data.'); };

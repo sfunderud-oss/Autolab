@@ -11,17 +11,19 @@ source ops/cloud-common.sh
 [[ $(git rev-parse HEAD) == "$GITHUB_SHA" ]] || fail 'Testet commit og arbeidskopi er ulike.'
 
 spec=$(run services describe "$cloud_service" --format=json)
-private_service "$spec"
+access=$(service_access "$spec")
 [[ $(jq -r '.metadata.labels["managed-by"]' <<< "$spec") == autolab ]] || fail 'Tjenesten er ikke merket for AutoLab.'
-active=$(jq -er '[.status.traffic[]? | select(.percent == 100 and (.tag // "") == "").revisionName] | select(length == 1) | .[0]' <<< "$spec") ||
+active=$(active_revision "$spec") ||
   fail 'Tjenesten må ha én aktiv, navngitt revisjon med 100 % trafikk.'
-origin=$(jq -er '.spec.template.spec.containers[0].env[] | select(.name == "AUTOLAB_ORIGIN") | .value' <<< "$spec")
-local_config "$(jq '.spec.template' <<< "$spec")" "$origin"
+local_config "$(jq '.spec.template' <<< "$spec")" "$cloud_origin"
 active_spec=$(run revisions describe "$active" --format=json)
-local_config "$active_spec" "$origin"
-active_sha=$(jq -er '.spec.containers[0].env[] | select(.name == "AUTOLAB_SOURCE_SHA") | .value' <<< "$active_spec")
-if [[ $active_sha == "$GITHUB_SHA" ]]; then
-  printf 'Denne commiten er allerede i drift på den private tjenesten.\n'
+previous_audience=either
+if [[ $access == public ]]; then previous_audience=all; fi
+local_config "$active_spec" "$cloud_origin" "$previous_audience"
+active_sha=$(revision_value "$active_spec" AUTOLAB_SOURCE_SHA)
+if [[ $active_sha == "$GITHUB_SHA" && $(revision_value "$active_spec" AUTOLAB_AUDIENCE) == all ]]; then
+  if [[ $access == public ]]; then wait_public_site "$cloud_origin" "$(revision_value "$active_spec" AUTOLAB_VERSION)"; fi
+  printf 'Denne commiten er allerede i drift med tilgangsmodus %s.\n' "$access"
   exit 0
 fi
 base_version=$(cloud_version)
@@ -36,19 +38,28 @@ suffix="gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 image=$(push_image autolab:ci "$suffix")
 revision="$cloud_service-$suffix"
 run deploy "$cloud_service" --image="$image" --revision-suffix="$suffix" --no-traffic \
-  --update-env-vars="AUTOLAB_VERSION=$version,AUTOLAB_UPDATED=$(TZ=Europe/Oslo date +%F),AUTOLAB_SOURCE_SHA=$GITHUB_SHA"
+  --update-env-vars="AUTOLAB_AUDIENCE=all,AUTOLAB_VERSION=$version,AUTOLAB_UPDATED=$(TZ=Europe/Oslo date +%F),AUTOLAB_SOURCE_SHA=$GITHUB_SHA"
 
 candidate=$(run revisions describe "$revision" --format=json)
-local_config "$candidate" "$origin"
+local_config "$candidate" "$cloud_origin" all
+secret_reference='.spec.containers[0].env[] | select(.name == "AUTOLAB_TEACHER_HASH") | .valueFrom.secretKeyRef.key'
+[[ $(jq -er "$secret_reference" <<< "$candidate") == "$(jq -er "$secret_reference" <<< "$active_spec")" ]] ||
+  fail 'Kandidaten peker på en annen versjon av lærerhemmeligheten.'
 jq -e --arg image "$image" 'any(.status.conditions[]; .type == "Ready" and .status == "True") and .spec.containers[0].image == $image' \
   <<< "$candidate" >/dev/null || fail 'Ny revisjon er ikke klar med den testede bildedigesten.'
 current=$(git ls-remote --heads origin "refs/heads/$release_branch" | cut -f1)
 [[ $current == "$GITHUB_SHA" ]] || fail 'Utgivelsesgrenen har flyttet seg. Neste kjøring overtar.'
 current_spec=$(run services describe "$cloud_service" --format=json)
-private_service "$current_spec"
-jq -e --arg active "$active" 'any(.status.traffic[]?; .revisionName == $active and .percent == 100)' \
-  <<< "$current_spec" >/dev/null || fail 'Aktiv revisjon endret seg under kjøringen.'
+[[ $(service_access "$current_spec") == "$access" ]] || fail 'Tilgangsmodusen endret seg under kjøringen.'
+[[ $(active_revision "$current_spec") == "$active" ]] || fail 'Aktiv revisjon endret seg under kjøringen.'
 run services update-traffic "$cloud_service" --to-revisions="$revision=100"
-run services describe "$cloud_service" --format=json | jq -e --arg revision "$revision" \
-  'any(.status.traffic[]?; .revisionName == $revision and .percent == 100)' >/dev/null
-printf 'Privat AutoLab %s: %s/Autolab/\nRevisjon: %s\nForrige revisjon: %s\nBilde: %s\n' "$version" "$origin" "$revision" "$active" "$image"
+current_spec=$(run services describe "$cloud_service" --format=json)
+[[ $(active_revision "$current_spec") == "$revision" ]] || fail 'Den nye revisjonen mottar ikke all trafikk.'
+if [[ $access == public ]] && ! wait_public_site "$cloud_origin" "$version"; then
+  current_spec=$(run services describe "$cloud_service" --format=json)
+  [[ $(active_revision "$current_spec") == "$revision" ]] || fail 'Trafikken er endret. Automatisk tilbakeføring stanses.'
+  run services update-traffic "$cloud_service" --to-revisions="$active=100"
+  fail "Offentlig kontroll feilet. Trafikken er tilbakeført til $active."
+fi
+printf 'AutoLab %s: %s/Autolab/\nTilgangsmodus: %s\nRevisjon: %s\nForrige revisjon: %s\nBilde: %s\n' \
+  "$version" "$cloud_origin" "$access" "$revision" "$active" "$image"

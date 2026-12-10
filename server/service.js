@@ -128,7 +128,7 @@ function createService({ store, environment, teacherHash, now = Date.now }) {
   async function reportFeedback(token, body) {
     if (!exact(body, ['id', 'module', 'chapter', 'task', 'version', 'message'])
       || typeof body.id !== 'string' || !UUID.test(body.id)
-      || !['maaleteknikk', 'motorvern', 'frekvens', 'prosess'].includes(body.module)
+      || !['maaleteknikk', 'motorvern', 'frekvens', 'prosess', 'systemer'].includes(body.module)
       || typeof body.chapter !== 'string' || !(/^k[1-9][0-9]?$/.test(body.chapter)
         || (body.module === 'motorvern' && body.chapter === 'industri'))
       || typeof body.task !== 'string' || !/^[a-z0-9:_-]{0,96}$/i.test(body.task)

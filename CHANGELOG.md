@@ -1,5 +1,37 @@
 # Endringslogg
 
+## 2026-12-10 – Offentlig læring på den faste adressen
+
+- Klargjorde alle fagmodulene for bruk uten konto. Faglig tilbakemelding krever eksisterende AutoLab-lærerkode. Elevprogresjon lagres lokalt, og elev- og eksportruter er avstengt.
+- La til en engangskommando for å åpne den testede Cloud Run-revisjonen. GitHub Actions verifiserer offentlig tilgang på samme adresse etter fremtidige utrullinger og kan tilbakeføre trafikken ved feil. [Driftsveiledning](DRIFT.md#åpne-for-offentlig-læring)
+
+## 2026-12-10 – Samlet lærerutgave for Cloud Run
+
+- Samlet måleteknikk, motor, frekvensomformere, prosessinstrumentering med PID-lab og systemer, standarder og protokoller. Beholdt eksisterende kapittel- og oppgave-ID-er og lokal progresjon.
+- Knyttet den nye modulen til lærerinnloggingen, faglig tilbakemelding og flytting av lokal progresjon. Lærerutgaven bruker eksisterende lærerkode og kjører i lokal modus med avstengte elev- og eksportruter. [Prosjektstatus](STATUS.md#permanent-publiseringsspor)
+
+## 2026-12-10 – Systemer, standarder og protokoller på AutoLab VG2
+
+- Publiserte modulen for pedagogisk gjennomgang på den eksisterende AutoLab-adressen som Sites versjon 5 (`477616f`). Beholdt de fire etablerte fagmodulene og sanntids-PID.
+- Kjørte 142 regresjonstester og to egne tester av versjonsbyttet med lokal profil, resultater og MX2-innstillinger. Den eksisterende lokale datakonfigurasjonen følger med. [AutoLab VG2](https://autolab.s-funderud.chatgpt.site)
+
+## 2026-12-09 – Systemer, standarder og protokoller på faggren
+
+- La til ni VG2-kapitler fra lærebokas kapittel 18, med selvstendige forklaringer, henvisning til trykte sider og en virtuell tappelinje som gjennomgående industrioppdrag.
+- La til 54 øvingsoppgaver, 135 mestringsspørsmål og ni interaktive kapitler. Prøver dekker kabling, IPv4, Modbus TCP og RTU, registertolking, protokollvalg, dataflyt, alarm og idriftsettelse.
+- Knyttet modulen til AutoLabs navigasjon, elevprofil og lokale progresjon. Verifiserte at progresjon kan flyttes, og at lærerkommentarer kan kobles til oppgave og programversjon. [Faglig kartlegging og overlevering](SYSTEMER.md)
+
+## 2026-12-08 – PID i sanntid
+
+- La til start, pause og trendkurve i PID-kapitlet. Justering av P-, I- og D-ledd, last og målestøy virker under kjøring.
+- La til referanseforsøk og måltall for sammenligning under like forhold. Playwright dekker tidssteg, pausa, parameterendring og navigasjon på desktop og emulert mobil.
+
+## 2026-12-08 – komplett prosessinstrumentering og regulering for lærergjennomgang
+
+- Utvidet `prosess-data.js` og `prosess-modell.js` fra fire pilotkapitler til tretten kapitler med simulatorer, arbeidsoppdrag, mestring og kilder. Avsluttet med en funksjonsprøve av en buffertank ved to laster.
+- Oppdatert kapittelnavigasjon og forside. Beholdt k1–k4 og lokal resultatnøkkel. Nye kapittel-ID-er bruker lokal mestringslagring fram til resultatmottakene kan utvides.
+- Utvidet Playwright for beregninger, elevflyt, tidligere resultater og sluttoppgaven på desktop og emulert mobil. [Prosessmodulens gjennomgang](PROSESS.md) · [Prosjektstatus](STATUS.md#prosessinstrumentering-og-test-lagring-på-develop)
+
 ## 2026-12-08 – verifisering av permanent TEST-oppsett
 
 - La til en kontrollkommando for lærerens egne TEST-tjeneste. Den sjekker riktig ark, tre hendelsestyper, engangskode, elevrolle, duplikater og sperring før verifisering av arkeksport.

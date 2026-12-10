@@ -9,7 +9,7 @@ Denne veiledningen bruker én skolegodkjent Google Cloud-konto som læreren elle
 Bruk [Cloud Shell for autolab-517021](https://console.cloud.google.com/cloudshell/editor?project=autolab-517021) med en konto som kan administrere ressursene i prosjektet. Bruk en GitHub-konto med administratortilgang til AutoLab-repoet. Skriptet åpner GitHubs innlogging hvis den trengs. Kjør denne ene kommandoen fra en katalog der `AutoLab-install` kan opprettes.
 
 ```sh
-git clone --single-branch --branch codex/permanent-cloud-run https://github.com/sfunderud-oss/Autolab.git AutoLab-install && bash AutoLab-install/ops/install-cloud.sh
+git clone --single-branch --branch autolab-release https://github.com/sfunderud-oss/Autolab.git AutoLab-install && bash AutoLab-install/ops/install-cloud.sh
 ```
 
 Skriptet viser prosjekt, region, nettadresse, nødvendige API-er, kostnader og rettigheter før du skriver `INSTALLER`. Bruk `bash AutoLab-install/ops/install-cloud.sh --plan` for en skrivebeskyttet kontroll av forutsetningene. Kjør `bash AutoLab-install/ops/install-cloud.sh` igjen etter en korrigerbar feil. Eksisterende ressurser med forventet oppsett gjenbrukes, og avvik gir stopp før de erstattes. Eksisterende bilder, Firestore-data og aktiv revisjon bevares ved omkjøring.
@@ -24,9 +24,9 @@ Skriptet avgjør om ressurser finnes ut fra vellykkede, strukturerte lister i ri
 
 Integrer godkjente arbeidsgrener i `develop`. For utgivelse åpnes en PR mot den beskyttede grenen `autolab-release`. GitHub krever grønn kontroll og en PR også for administrator. Ved sammenslåing tester GitHub Actions den nye commiten, bygger og prøver containeren, og sender det testede bildet videre til utrullingsjobben. Jobben autentiserer med Workload Identity Federation, oppretter en revisjon uten trafikk og flytter trafikken når Cloud Run bekrefter at revisjonen er klar. Versjonsnummeret bruker hoved- og minorversjonen fra `package.json` og arbeidsflytens kjøringsnummer. Tidligere GitHub Pages og Sites berøres ikke av denne grenen.
 
-Ved første oppsett konfigureres automatisk utrulling for fremtidige utgivelsescommits. Første kjøring på en ny utgivelsescommit bekrefter den fødererte tilgangen ende til ende. GitHub Actions viser utgivelsesdato, adresse, ny og forrige revisjon og containerdigest. Tjenesten forblir privat med lokal progresjon. Prosjekteier godkjenner eventuell åpning for lærere og elever separat. Før en slik overgang oppdateres utrullingsreglene til den godkjente tilgangsmodellen.
+GitHub Actions viser versjon, adresse, tilgangsmodus, ny og forrige revisjon og containerdigest ved utrulling. Forsiden viser versjon og oppdateringsdato. Etter offentlig åpning kontrollerer utrullingsjobben den faste adressen uten identitetstoken. Testen sjekker forside, versjon, alle fagmoduler, lærerøkt og stengte elev- og eksportruter. Ved feil flytter jobben trafikken tilbake til den forrige revisjonen dersom den nye fortsatt mottar all trafikk.
 
-Eksempel på trafikkbytte etter godkjenning. Bruk forrige fungerende revisjon i samme kommando for å rulle tilbake. Oppgi verifisert prosjekt, region, tjeneste og revisjonsnavn.
+Eksempel på trafikkbytte etter godkjenning. Bruk forrige fungerende revisjon i samme kommando for å rulle tilbake. På en offentlig tjeneste skal revisjonen bruke `LOCAL` og `AUTOLAB_AUDIENCE=all`. Oppgi verifisert prosjekt, region, tjeneste og revisjonsnavn.
 
 ```sh
 gcloud run services update-traffic "$AUTOLAB_SERVICE" \
@@ -35,6 +35,16 @@ gcloud run services update-traffic "$AUTOLAB_SERVICE" \
 ```
 
 Ved overgang fra `LOCAL` til sentral modus må driftsansvarlig først bekrefte elevdataflyten i isolert TEST, godkjenningene, videreføring av tilbakemeldingsfunksjonen og lese-/skrivekompatibiliteten ved tilbakeføring. Unngå å gjenbruke lærerutprøvingens delte tilgangskode som administratorkode for elevdata.
+
+### Åpne for offentlig læring
+
+Etter grønn utrulling fra `autolab-release` kjøres følgende engangskommando i Cloud Shell med en driftskonto som kan endre IAM på AutoLab-tjenesten. Skriptet kontrollerer aktiv commit, revisjon og driftskonfigurasjon før det ber om bekreftelse. Det gir `allUsers` rollen `roles/run.invoker` på bare AutoLab-tjenesten. Ved mislykket HTTP-kontroll fjernes den nye tillatelsen.
+
+```sh
+(set -e; autolab_checkout=$(mktemp -d); trap 'rm -rf -- "$autolab_checkout"' EXIT; git clone --quiet --depth 1 --single-branch --branch autolab-release https://github.com/sfunderud-oss/Autolab.git "$autolab_checkout"; bash "$autolab_checkout/ops/open-cloud.sh")
+```
+
+Del den permanente adressen etter bekreftet åpning. Alle kan åpne fagmodulene uten innlogging. Lærere bruker eksisterende lærerkode når de velger «Gi faglig tilbakemelding». Utlever koden gjennom skolens godkjente kanal, og be om faglige kommentarer uten personopplysninger. Elevinnsamling, klassestatistikk og Sheets-eksport er avstengt i `LOCAL`. [Permanent adresse](https://autolab-804438723447.europe-west3.run.app/Autolab/)
 
 ## Flytt lokal progresjon
 
