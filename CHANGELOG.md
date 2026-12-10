@@ -1,5 +1,21 @@
 # Endringslogg
 
+## 2026-12-10 – Samlet lærerutgave for Cloud Run
+
+- Samlet måleteknikk, motor, frekvensomformere, prosessinstrumentering med PID-lab og systemer, standarder og protokoller. Beholdt eksisterende kapittel- og oppgave-ID-er og lokal progresjon.
+- Knyttet den nye modulen til lærerinnloggingen, faglig tilbakemelding og flytting av lokal progresjon. Lærerutgaven bruker eksisterende lærerkode og kjører i lokal modus med avstengte elev- og eksportruter. [Prosjektstatus](STATUS.md#permanent-publiseringsspor)
+
+## 2026-12-10 – Systemer, standarder og protokoller på AutoLab VG2
+
+- Publiserte modulen for pedagogisk gjennomgang på den eksisterende AutoLab-adressen som Sites versjon 5 (`477616f`). Beholdt de fire etablerte fagmodulene og sanntids-PID.
+- Kjørte 142 regresjonstester og to egne tester av versjonsbyttet med lokal profil, resultater og MX2-innstillinger. Den eksisterende lokale datakonfigurasjonen følger med. [AutoLab VG2](https://autolab.s-funderud.chatgpt.site)
+
+## 2026-12-09 – Systemer, standarder og protokoller på faggren
+
+- La til ni VG2-kapitler fra lærebokas kapittel 18, med selvstendige forklaringer, henvisning til trykte sider og en virtuell tappelinje som gjennomgående industrioppdrag.
+- La til 54 øvingsoppgaver, 135 mestringsspørsmål og ni interaktive kapitler. Prøver dekker kabling, IPv4, Modbus TCP og RTU, registertolking, protokollvalg, dataflyt, alarm og idriftsettelse.
+- Knyttet modulen til AutoLabs navigasjon, elevprofil og lokale progresjon. Verifiserte at progresjon kan flyttes, og at lærerkommentarer kan kobles til oppgave og programversjon. [Faglig kartlegging og overlevering](SYSTEMER.md)
+
 ## 2026-12-08 – PID i sanntid
 
 - La til start, pause og trendkurve i PID-kapitlet. Justering av P-, I- og D-ledd, last og målestøy virker under kjøring.

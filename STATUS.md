@@ -1,16 +1,24 @@
-# Status – 2026-12-09
+# Status – 2026-12-10
+
+## Pedagogisk gjennomgang på eksisterende AutoLab VG2
+
+Sites versjon 5 (`477616f`) er publisert på samme adresse som versjon 4 (`2acfb6b`). Forsiden har nå fem fagmoduler, inkludert «Systemer, standarder og protokoller». Den statiske utgaven beholder prosessmodulen, PID-laben, elevprofilen og de lokale lagringsnøklene. Sentral innsamling er avstengt, og driftsoppsettet og GitHub Pages er uendret. Den permanente integrasjonen følges i PR #4. [AutoLab VG2](https://autolab.s-funderud.chatgpt.site) · [PR #4](https://github.com/sfunderud-oss/Autolab/pull/4)
+
+142 regresjonstester bestod mot den statiske pakken på PC og emulert mobil. To separate tester av overgangen fra versjon 4 til 5 bekreftet at lokal profil, progresjon og lagrede MX2-innstillinger ble bevart på samme adresse. Sites bekreftet publiseringen. Nettleserens nettverk hindret kontroll direkte mot den publiserte adressen i dette arbeidsmiljøet.
 
 ## Permanent publiseringsspor
 
 Cloud Run er valgt som eneste offisielle publiseringsplattform. Kandidaten har en lokal modus for lærerutprøving, versjonsnummer og oppdateringsdato, faglig tilbakemelding og filbasert flytting av lokal progresjon. Tilbakemeldinger kobles til programversjon, modul, kapittel og oppgave-ID når oppgaven vises. Lærerutprøving bruker en egen tilgangskode, og elevinnsamling, klasser og Sheets-eksport er avstengt i denne modusen.
 
-Prosjekteier har bekreftet tilgang fra Cloud Shell til `autolab-517021`, aktiv fakturering, budsjettvarsling på 50 NOK og aktivt Cloud Run API. Ifølge kontrollen fantes ingen tjenester i `europe-west3` og ingen Firestore-database. Cloud Shell-installasjonen er klargjort som ett skript i PR #3. En privat revisjon og føderert utrulling må bekreftes i den faktiske skyen. De to eksisterende elevadressene brukes fram til prosjekteier godkjenner den verifiserte overgangen. [Cloud Shell-oppsett](DRIFT.md#installer-privat-fra-cloud-shell)
+Prosjekteier har bekreftet at AutoLab er installert privat i `autolab-517021` i `europe-west3`. Kontrollkjøringen på den beskyttede grenen `autolab-release` autentiserte seg nøkkelfritt og bekreftet at installasjonscommiten allerede var aktiv på den private tjenesten. Lærerutgaven bruker eksisterende lærerkode og lokal progresjon. GitHub Pages og Sites fortsetter å være tilgjengelige i overgangsperioden. [Permanent adresse](https://autolab-804438723447.europe-west3.run.app/Autolab/) · [Kontrollkjøring](https://github.com/sfunderud-oss/Autolab/actions/runs/48485595454/attempts/2)
 
-Første forsøk med `--plan` stoppet i Cloud Shell fordi `gcloud run services describe` svarte `Cannot find service [autolab]`. Skriptet bruker nå vellykkede lister for å avgjøre om ressursene finnes. Regresjonstestene dekker tomt prosjekt og at manglende rettigheter, nettverksfeil og feil på en ressurs som var listet, gir stopp. Neste kontroll er å kjøre `--plan` fra den oppdaterte arbeidskopien i Cloud Shell.
+Første forsøk med `--plan` stoppet i Cloud Shell fordi `gcloud run services describe` svarte `Cannot find service [autolab]`. Skriptet bruker nå vellykkede lister for å avgjøre om ressursene finnes. Regresjonstestene dekker tomt prosjekt og at manglende rettigheter, nettverksfeil og feil på en ressurs som var listet, gir stopp. Prosjekteier har siden bekreftet fullført Cloud Shell-installasjon med den oppdaterte løsningen.
 
-Faginnhold utvikler også kapittel 18, «Systemer, standarder og protokoller», i eget fagspor. Utgivelsesgrenen mottar godkjente moduler etter integrasjon i `develop`. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse)
+Lærerutgaven samler fem fagmoduler. Prosessinstrumentering har 13 kapitler og den oppdaterte PID-labben. «Systemer, standarder og protokoller» fra kapittel 18 har ni kapitler, lokal mestring og faglig tilbakemelding. Utgivelsen går via `develop` og deretter `autolab-release`. Det separate pedagogiske PID-pilotkapitlet følges opp etter gjennomgang mot gjeldende simulator og oppgavevisning. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse)
 
-PR #2 med interaktiv PID-lab bygger på PR #1. Gjennomgå dem i den rekkefølgen. Arbeidet med pedagogisk pilotkapittel kan fortsette parallelt, med ny kontroll av `learn-quiz.js` før integrasjon dersom begge leveranser endrer oppgavevisningen. [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) · [PR #2](https://github.com/sfunderud-oss/Autolab/pull/2)
+Den samlede versjonen bestod 168 nettlesertester på desktop og emulert mobil, 12 server- og mottakstester og åtte installasjonstester. Testene dekker blant annet simuleringene, direktelenker, lokal progresjon ved versjonsbytte og tilbakeføring, lærerinnlogging, faglig tilbakemelding og de stengte elev- og eksportrutene. Oppdateringer og revisjonsbytter dokumenteres i [GitHub Actions for utgivelsesgrenen](https://github.com/sfunderud-oss/Autolab/actions/workflows/playwright.yml?query=branch%3Aautolab-release+event%3Apush).
+
+Før deling med lærerkollegaer skal privat Google-pålogging kontrolleres med avtalte skolekontoer på den permanente adressen. Driftsveiledningen beskriver tilgang og faglig tilbakemelding. Sentral elevinnsamling forblir deaktivert. [Tilgang for lærerkollegaer](DRIFT.md#tilgang-for-lærerkollegaer)
 
 Overføringen er øvd lokalt med de publiserte kilderevisjonene og fiktive profiler. Fra Pages `6ab832b` ble testresultatene i måleteknikk og begge motornivåer gjenfunnet i kandidaten. Fra Sites versjon 4 (`2acfb6b`) ble profilen, testresultater fra prosess k5 og frekvens k2 og en lagret MX2-innstilling gjenfunnet. Sites-prøven brukte Cloud Run-kandidaten kombinert med PID-lab `8240e4d`, slik at k5 var tilgjengelig. Eksport på de gamle offentlige adressene og import på den permanente adressen gjenstår til den godkjente overgangen. [Flytting av lokal progresjon](DRIFT.md#flytt-lokal-progresjon)
 
@@ -20,6 +28,15 @@ Stabil elevversjon på `main` er commit `6ab832b91216772938edcd2c44f546be5cff884
 - Måleteknikk V0.3.1 har åtte kapitler med én simulator per kapittel.
 - Lokal progresjon bruker de eksisterende, separate lagringsnøklene for måleteknikk og begge motornivåer.
 - Elevversjonen ligger på [GitHub Pages](https://sfunderud-oss.github.io/Autolab/).
+
+## Systemer, standarder og protokoller til gjennomgang
+
+- Ni kapitler følger en virtuell tappelinje fra signal, nett og register til dataflyt, alarm og idriftsettelse. Hvert kapittel har bokhenvisninger, læringsmål, utforsking, arbeidsoppdrag og de tre visningene Lær, Øv og Mestringstest.
+- Oppgavebanken har 54 øvingsoppgaver og 135 mestringsspørsmål. Hver test trekker ti fra fem faggrupper. Alle testresultater lagres lokalt per profil. Eksport og import inkluderer modulens progresjon, og lærerkommentarer bærer versjon, modul, kapittel og oppgave-ID.
+- Nettlesersuiten bestod med 144 tester. De 12 server- og mottakstestene bestod. Modbus-tabeller og øvingsvisning er kontrollert visuelt på desktop og i mobilvisning ned til 320 CSS-piksler.
+- Gjenværende fagkontroll gjelder direkte kontroll av Udirs ordlyd og produkt- og installasjonsdata for skolebenken. Dagens sjekk inkluderer WAGOs produsentdokumentasjon og en åpen tredjepartsdriver for MX2. Før verkstedbruk må korrekt produktmanual og installert konfigurasjon kontrolleres.
+
+[Faglig kartlegging, verifisering og overlevering](SYSTEMER.md) · [Kompetansematrise](KOMPETANSEMATRISE.md)
 
 ## Publisering og utviklingsarbeid per 8. desember 2026
 

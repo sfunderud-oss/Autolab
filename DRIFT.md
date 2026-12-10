@@ -9,7 +9,7 @@ Denne veiledningen bruker én skolegodkjent Google Cloud-konto som læreren elle
 Bruk [Cloud Shell for autolab-517021](https://console.cloud.google.com/cloudshell/editor?project=autolab-517021) med en konto som kan administrere ressursene i prosjektet. Bruk en GitHub-konto med administratortilgang til AutoLab-repoet. Skriptet åpner GitHubs innlogging hvis den trengs. Kjør denne ene kommandoen fra en katalog der `AutoLab-install` kan opprettes.
 
 ```sh
-git clone --single-branch --branch codex/permanent-cloud-run https://github.com/sfunderud-oss/Autolab.git AutoLab-install && bash AutoLab-install/ops/install-cloud.sh
+git clone --single-branch --branch autolab-release https://github.com/sfunderud-oss/Autolab.git AutoLab-install && bash AutoLab-install/ops/install-cloud.sh
 ```
 
 Skriptet viser prosjekt, region, nettadresse, nødvendige API-er, kostnader og rettigheter før du skriver `INSTALLER`. Bruk `bash AutoLab-install/ops/install-cloud.sh --plan` for en skrivebeskyttet kontroll av forutsetningene. Kjør `bash AutoLab-install/ops/install-cloud.sh` igjen etter en korrigerbar feil. Eksisterende ressurser med forventet oppsett gjenbrukes, og avvik gir stopp før de erstattes. Eksisterende bilder, Firestore-data og aktiv revisjon bevares ved omkjøring.
@@ -24,7 +24,7 @@ Skriptet avgjør om ressurser finnes ut fra vellykkede, strukturerte lister i ri
 
 Integrer godkjente arbeidsgrener i `develop`. For utgivelse åpnes en PR mot den beskyttede grenen `autolab-release`. GitHub krever grønn kontroll og en PR også for administrator. Ved sammenslåing tester GitHub Actions den nye commiten, bygger og prøver containeren, og sender det testede bildet videre til utrullingsjobben. Jobben autentiserer med Workload Identity Federation, oppretter en revisjon uten trafikk og flytter trafikken når Cloud Run bekrefter at revisjonen er klar. Versjonsnummeret bruker hoved- og minorversjonen fra `package.json` og arbeidsflytens kjøringsnummer. Tidligere GitHub Pages og Sites berøres ikke av denne grenen.
 
-Ved første oppsett konfigureres automatisk utrulling for fremtidige utgivelsescommits. Første kjøring på en ny utgivelsescommit bekrefter den fødererte tilgangen ende til ende. GitHub Actions viser utgivelsesdato, adresse, ny og forrige revisjon og containerdigest. Tjenesten forblir privat med lokal progresjon. Prosjekteier godkjenner eventuell åpning for lærere og elever separat. Før en slik overgang oppdateres utrullingsreglene til den godkjente tilgangsmodellen.
+GitHub Actions viser versjon, adresse, ny og forrige revisjon og containerdigest ved utrulling. Forsiden viser versjon og oppdateringsdato. Tjenesten beholder privat tilgang, eksisterende lærerkode og lokal progresjon.
 
 Eksempel på trafikkbytte etter godkjenning. Bruk forrige fungerende revisjon i samme kommando for å rulle tilbake. Oppgi verifisert prosjekt, region, tjeneste og revisjonsnavn.
 
@@ -35,6 +35,12 @@ gcloud run services update-traffic "$AUTOLAB_SERVICE" \
 ```
 
 Ved overgang fra `LOCAL` til sentral modus må driftsansvarlig først bekrefte elevdataflyten i isolert TEST, godkjenningene, videreføring av tilbakemeldingsfunksjonen og lese-/skrivekompatibiliteten ved tilbakeføring. Unngå å gjenbruke lærerutprøvingens delte tilgangskode som administratorkode for elevdata.
+
+### Tilgang for lærerkollegaer
+
+Del [den permanente adressen](https://autolab-804438723447.europe-west3.run.app/Autolab/) med lærere etter at de har fått privat nettlesertilgang. Lærerne autentiserer seg først med en skolegodkjent Google-konto ved inngangen og bruker deretter eksisterende lærerkode i AutoLab. Utlever koden gjennom skolens godkjente kanal.
+
+Driftsansvarlig avklarer hvilke Google-kontoer eller hvilken Google-gruppe som skal ha tilgang. Bruk Google-pålogging via [Identity-Aware Proxy på Cloud Run](https://cloud.google.com/run/docs/securing/identity-aware-proxy-cloud-run) på samme tjeneste. Kontroller først at skolens kontoer og Google Cloud-prosjektet støtter dette oppsettet. Gi bare den avtalte gruppen eller kontoene adgang. Prøv innlogging med én autorisert og én uautorisert konto før deling, og bekreft at den eksisterende lærerkoden fortsatt kreves. Lærere kan bruke «Gi faglig tilbakemelding» fra et kapittel eller en oppgave. Test med en faglig kommentar uten personopplysninger.
 
 ## Flytt lokal progresjon
 

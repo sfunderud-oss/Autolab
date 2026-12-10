@@ -30,7 +30,7 @@
   const field = name => form.elements.namedItem(name);
   const params = new URLSearchParams(location.search);
   const resume = params.get('fortsett');
-  const courseLink = /^(maaleteknikk|motorvern|frekvens|prosess)\.html$/.test(resume ?? '')
+  const courseLink = /^(maaleteknikk|motorvern|frekvens|prosess|systemer)\.html$/.test(resume ?? '')
     ? new URL(resume, location.href) : null;
   if (courseLink) courseLink.hash = location.hash;
   field('module').value = params.get('modul') ?? '';
