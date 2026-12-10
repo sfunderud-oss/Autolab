@@ -8,11 +8,15 @@ const { exact } = require('./schema');
 
 const base = '/Autolab/';
 const api = base + 'api/';
+const courses = new Set(['maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html', 'systemer.html']);
+const publicationFiles = new Set(['tilbakemelding.html', 'publisering.js', 'progresjon.html', 'progresjon.js']);
+const reviewRoutes = new Set(['teacher/session', 'teacher/login', 'teacher/logout', 'teacher/feedback']);
 const files = new Set([
   'index.html', 'maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html',
   'learn.css', 'feedback.css', 'learn-ui.js', 'learn-questions.js', 'learn-quiz.js', 'learn-store.js', 'learn-lesson.js',
   'profile.js', 'profile.css', 'telemetry.js', 'frekvens.css', 'frekvens.js', 'frekvens-data.js', 'frekvens-modell.js',
   'mx2-panel.js', 'drive-extra.js', 'drive-lab.js', 'prosess-data.js', 'prosess-modell.js', 'laerer.html', 'laerer.js', 'laerer.css',
+  'systemer.html', 'systemer.css', 'systemer.js', 'systemer-data.js', 'systemer-bank.js', 'systemer-modell.js',
 ]);
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 
@@ -37,21 +41,28 @@ async function jsonBody(request) {
   catch { throw new HttpError(400, 'Forespørselen kan ikke leses.'); }
 }
 
-function createApp({ service, exporter, authorizeExport, origin, environment, sheetUrl, appVersion = '0.11.0' }) {
+function createApp({ service, exporter, authorizeExport, origin, environment, sheetUrl, appVersion = '0.11.0', publication }) {
   const secure = origin.startsWith('https://');
   const cookieName = role => (secure ? '__Host-' : '') + 'autolab-' + role;
   const cache = new Map();
   const root = join(__dirname, '..');
 
   function setCookie(response, role, token = '', life = 0) {
-    const path = secure ? '/' : (role === 'teacher' ? api + 'teacher' : base);
+    const path = secure ? '/' : (role === 'teacher' && !publication ? api + 'teacher' : base);
     response.setHeader('Set-Cookie', cookieName(role) + '=' + token + '; Path=' + path
       + '; Max-Age=' + Math.floor(life / 1000) + '; HttpOnly; SameSite=Strict' + (secure ? '; Secure' : ''));
   }
 
   async function file(name) {
     if (!cache.has(name)) {
-      const body = await readFile(join(root, name), 'utf8');
+      let body = await readFile(join(root, name), 'utf8');
+      if (publication && name.endsWith('.html')) {
+        body = body.replace('</body>', '<footer id="autolab-release" style="padding:1rem;text-align:center">AutoLab ' + publication.version
+          + ' · Oppdatert <time datetime="' + publication.date + '">' + publication.date.split('-').reverse().join('.') + '</time>'
+          + (publicationFiles.has(name) ? '' : ' · <a id="fagmelding" href="tilbakemelding.html">Gi faglig tilbakemelding</a>')
+          + (name === 'index.html' ? ' · <a href="progresjon.html">Flytt lokal progresjon</a>' : '')
+          + '</footer>' + (name === 'progresjon.html' ? '' : '<script src="./publisering.js"></script>') + '</body>');
+      }
       const scripts = name.endsWith('.html')
         ? [...body.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].filter(item => item[1].trim())
           .map(item => "'sha256-" + createHash('sha256').update(item[1]).digest('base64') + "'")
@@ -71,6 +82,8 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
     try {
       const url = new URL(request.url, origin);
       const path = url.pathname;
+      const cookieJar = cookies(request);
+      const teacher = cookieJar.get(cookieName('teacher'));
       if (request.method === 'GET' && (path === '/' || path === '/Autolab')) {
         return response.writeHead(302, { Location: base }).end();
       }
@@ -78,13 +91,27 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
         if (!['GET', 'HEAD'].includes(request.method)) return reply(405, { error: 'Metoden er ikke støttet.' });
         const name = path === base ? 'index.html' : path.startsWith(base) ? path.slice(base.length) : '';
         if (name === 'data-config.js') {
-          const config = { mode: 'central', api, appVersion, environment };
+          const config = publication
+            ? { mode: 'local', api, endpoint: '', appVersion: publication.version }
+            : { mode: 'central', api, appVersion, environment };
           return response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' })
             .end(request.method === 'HEAD' ? '' : 'const AutoLabDataConfig = Object.freeze(' + JSON.stringify(config) + ');');
         }
-        if (!files.has(name)) return reply(404, { error: 'Siden finnes ikke.' });
-        if (['maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html'].includes(name)) {
-          try { await service.studentSession(cookies(request).get(cookieName('student'))); }
+        if (publication ? name === 'laerer.html' || (!files.has(name) && !publicationFiles.has(name)) : !files.has(name)) {
+          return reply(404, { error: 'Siden finnes ikke.' });
+        }
+        if (publication?.teachersOnly && (name === 'index.html' || courses.has(name))) {
+          try { await service.teacherSession(teacher); }
+          catch (error) {
+            if (error instanceof HttpError && error.status === 401) {
+              const signIn = base + 'tilbakemelding.html';
+              return response.writeHead(302, { Location: courses.has(name) ? signIn + '?fortsett=' + name : signIn }).end();
+            }
+            throw error;
+          }
+        }
+        if (!publication && courses.has(name)) {
+          try { await service.studentSession(cookieJar.get(cookieName('student'))); }
           catch (error) {
             if (error instanceof HttpError && error.status === 401) return response.writeHead(302, { Location: base }).end();
             throw error;
@@ -98,23 +125,22 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
           .end(request.method === 'HEAD' ? '' : body);
       }
 
-      if (request.method === 'POST' && path === api + 'export') {
+      const route = path.slice(api.length);
+      if (publication && !reviewRoutes.has(route)) return reply(404, { error: 'Ingen slik tjeneste.' });
+      if (request.method === 'POST' && route === 'export') {
         if (!await authorizeExport(request.headers.authorization)) throw new HttpError(403, 'Eksport krever tjenestetilgang.');
         return reply(200, await exporter.run());
       }
       if (request.method === 'POST' && request.headers.origin !== origin) throw new HttpError(403, 'Ugyldig opphav.');
       if (!['GET', 'POST'].includes(request.method)) return reply(405, { error: 'Metoden er ikke støttet.' });
-      const cookieJar = cookies(request);
       const student = cookieJar.get(cookieName('student'));
-      const teacher = cookieJar.get(cookieName('teacher'));
-      const route = path.slice(api.length);
       const [area, group, id, action, extra] = route.split('/');
 
       if (request.method === 'GET') {
         if (route === 'student/session') return reply(200, await service.studentSession(student));
         if (route === 'teacher/session') {
           await service.teacherSession(teacher);
-          return reply(200, { authenticated: true, sheetUrl, environment });
+          return reply(200, publication ? { authenticated: true } : { authenticated: true, sheetUrl, environment });
         }
         if (route === 'teacher/classes') return reply(200, await service.classes(teacher));
         if (route === 'teacher/export') return reply(200, await service.reportStatus(teacher));
@@ -133,8 +159,9 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
       if (route === 'teacher/login') {
         const auth = await service.teacherLogin(body, teacher);
         setCookie(response, 'teacher', auth.token, auth.lifetime);
-        return reply(200, { authenticated: true, sheetUrl, environment });
+        return reply(200, publication ? { authenticated: true } : { authenticated: true, sheetUrl, environment });
       }
+      if (publication && route === 'teacher/feedback') return reply(201, await service.reportFeedback(teacher, body));
       if (route === 'student/logout' || route === 'teacher/logout') {
         if (!exact(body, [])) throw new HttpError(400, 'Ugyldig forespørsel.');
         await service.logout(area === 'student' ? student : teacher);

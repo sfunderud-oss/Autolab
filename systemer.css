@@ -1,0 +1,34 @@
+.systemer .network-panel { background: #f5f9fb; border: 1px solid var(--border); border-radius: 10px; padding: clamp(10px, 2vw, 18px); }
+.systemer .network-panel .lab-row { margin: 12px 0; }
+.systemer .net-result:empty { display: none; }
+.systemer .model-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.systemer .model-control input:not([type="range"]) { border: 1px solid #9db1bf; border-radius: 8px; min-height: 44px; padding: 7px; }
+.systemer .model-control { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.systemer :is(.model-control select, .model-control input) { width: 100%; }
+.systemer .network-steps { list-style: none; display: flex; gap: 22px; flex-wrap: wrap; margin: 0 0 14px; padding: 0; }
+.systemer .network-steps li { margin: 0 !important; border: 1px solid #9ebbc6; border-radius: 7px; padding: 7px 10px; position: relative; background: white; }
+.systemer .network-steps li + li::before { content: "→"; left: -18px; position: absolute; color: #006c62; font-weight: 700; }
+.systemer .network-steps [data-active="true"] { background: #d7f0e9; outline: 2px solid #16746a; outline-offset: 1px; }
+.systemer .network-steps [data-fault="true"] { background: #fde9df; outline: 2px solid #a04429; outline-offset: 1px; }
+.systemer .network-figure { margin: 14px 0; }
+.systemer .network-figure figcaption { font-weight: 700; margin-bottom: 7px; }
+.systemer .net-table { width: 100%; table-layout: fixed; font-size: .93rem; border-collapse: collapse; margin-block: 10px; overflow-wrap: anywhere; }
+.systemer .net-table caption { text-align: left; font-weight: 700; margin-bottom: 5px; }
+.systemer .net-table td, .systemer .net-table th { text-align: left; padding: 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.systemer .net-table thead { background: #e4f1f4; }
+.systemer .net-table-label { display: none; }
+.systemer .net-result { font-weight: 650; border-left: 4px solid #398d83; padding: 10px; background: #eef7f5; overflow-wrap: anywhere; }
+.systemer .net-observation { list-style: none; margin: 10px 0; padding: 0; }
+.systemer .net-observation li { padding-block: 5px; border-bottom: 1px solid var(--border); }
+.systemer #questionContext:empty { display: none; }
+.systemer .lesson-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+@media (max-width: 520px) {
+  .systemer .network-steps { flex-direction: column; align-items: flex-start; gap: 18px; padding-inline-start: 6px; }
+  .systemer .network-steps li + li::before { content: "↓"; top: -20px; left: 12px; }
+  .systemer .net-table-stack, .systemer .net-table-stack :is(caption, tbody, tr, td) { display: block; }
+  .systemer .net-table-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .systemer .net-table-stack tbody tr { border: 1px solid var(--border); border-radius: 6px; margin-block: 8px; }
+  .systemer .net-table-stack td { padding: 6px 8px; }
+  .systemer .net-table-stack td:last-child { border-bottom: 0; }
+  .systemer .net-table-label { display: block; font-weight: 700; color: #183849; }
+}

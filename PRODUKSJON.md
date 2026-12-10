@@ -2,7 +2,18 @@
 
 **Premisser for første utprøving · 2AUTB · 7. desember 2026**
 
-## Valg av løsning
+## Offisiell nettside
+
+AutoLab har én offisiell HTTPS-adresse på Cloud Run, med GitHub som kilde for alle endringer. Læringsdelen er offentlig uten innlogging med `LOCAL` og `AUTOLAB_AUDIENCE=all`. Programversjon og oppdateringsdato vises i sidene. Lærere kan bruke AutoLabs lærerkode for å sende faglige kommentarer med modul, kapittel, eventuell oppgave-ID og programversjon. Firestore lagrer faglige kommentarer i `feedback`. Lokal profil og progresjon blir i nettleseren. I `LOCAL` er student-API, elevinnsamling, klassestatistikk og Sheets-eksport avstengt. [Åpne for offentlig læring](DRIFT.md#åpne-for-offentlig-læring)
+
+### Valg av fast adresse
+
+- **Cloud Run-adressen** er klar når tjenesten er opprettet, uten domenekjøp. Velg den som fast adresse dersom et eget navn ikke blir valgt før deling.
+- **Eget HTTPS-navn** kan knyttes til Cloud Run. Bruk et underdomene på et eksisterende domene dersom eier kan godkjenne DNS-endringer, eller registrer et eget `.no`-domene etter godkjent navn og pris. Et eksternt HTTPS-lastbalanseringsoppsett med administrert sertifikat kan peke på Cloud Run og avgrense andre innganger. Direkte Cloud Run-domenekobling må vurderes mot valgt region, funksjonsstatus og krav til stabil drift. Verifiser eierskap, DNS, sertifikat, kanonisk adresse og løpende kostnad før lenken deles. [Google om egne domener](https://cloud.google.com/run/docs/mapping-custom-domains) · [Norid om domeneregistrering](https://www.norid.no/no/nytt-domenenavn/)
+
+Ved revisjonsbytte på samme adresse bevarer nettleseren progresjon så lenge lagringsnøklene og lesingen av gamle formater beholdes. GitHub Pages og Sites har hver sin origin. Overgang derfra krever eksport og import i samme nettleser før de gamle adressene avvikles. Kontroller reell flytting etter en prøve med fiktive data, og avvikle først etter prosjekteiers godkjenning. [Driftsveiledning](DRIFT.md#flytt-lokal-progresjon)
+
+## Sentral tjeneste etter godkjenning
 
 AutoLab leveres som én Cloud Run-tjeneste. Den serverer de eksisterende læringssidene, elevinnloggingen, læreradministrasjonen og resultat-API-et fra samme HTTPS-adresse. Firestore fører mottaksjournalen. En planlagt jobb eksporterer til de eksisterende fanene i Google Sheets. Læreren har eget administrasjonsgrensesnitt og eier driftsoppsettet. Tjenesten kan skalere til null. Feide, Entra og andre skolekontoer inngår ikke i løsningen. [Stegvis driftsoppsett](DRIFT.md)
 

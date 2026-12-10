@@ -125,6 +125,28 @@ function createService({ store, environment, teacherHash, now = Date.now }) {
     return { lastSuccess: status?.lastSuccess ?? null, waiting: pending.length };
   }
 
+  async function reportFeedback(token, body) {
+    if (!exact(body, ['id', 'module', 'chapter', 'task', 'version', 'message'])
+      || typeof body.id !== 'string' || !UUID.test(body.id)
+      || !['maaleteknikk', 'motorvern', 'frekvens', 'prosess', 'systemer'].includes(body.module)
+      || typeof body.chapter !== 'string' || !(/^k[1-9][0-9]?$/.test(body.chapter)
+        || (body.module === 'motorvern' && body.chapter === 'industri'))
+      || typeof body.task !== 'string' || !/^[a-z0-9:_-]{0,96}$/i.test(body.task)
+      || typeof body.version !== 'string' || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(body.version)
+      || typeof body.message !== 'string' || body.message.length > 2000 || !body.message.trim()) invalid();
+    const { id, module, chapter, task, version } = body;
+    const feedback = { module, chapter, task, version, message: body.message.trim() };
+    return store.run(async tx => {
+      await check(tx, token, 'teacher');
+      const existing = await tx.get('feedback', id);
+      if (existing && Object.entries(feedback).some(([key, value]) => existing[key] !== value)) {
+        fail(409, 'Tilbakemeldingen er allerede registrert med et annet innhold.');
+      }
+      if (!existing) tx.put('feedback', id, { ...feedback, receivedAt: new Date(now()).toISOString() });
+      return { id };
+    });
+  }
+
   async function issueCode(token, className, studentId) {
     if (!studentClass(className) || (studentId !== undefined && !UUID.test(studentId))) invalid();
     const code = invitation(), codeKey = invitationKey(code), codeUntil = now() + codeLife;
@@ -199,7 +221,7 @@ function createService({ store, environment, teacherHash, now = Date.now }) {
   }
 
   return {
-    studentLogin, teacherLogin, logout, createClass, classes, students, reportStatus, issueCode, changeStudent, receive,
+    studentLogin, teacherLogin, logout, createClass, classes, students, reportStatus, reportFeedback, issueCode, changeStudent, receive,
     studentSession: async token => studentView(await check(store, token, 'student')),
     teacherSession: async token => { await check(store, token, 'teacher'); return { authenticated: true }; },
   };

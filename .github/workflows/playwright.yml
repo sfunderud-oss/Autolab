@@ -2,12 +2,16 @@ name: Playwright
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, autolab-release]
   pull_request:
-    branches: [develop, main]
+    branches: [develop, main, autolab-release]
 
 permissions:
   contents: read
+
+concurrency:
+  group: autolab-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/autolab-release' }}
 
 jobs:
   browser-tests:
@@ -21,6 +25,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: for script in ops/*.sh; do bash -n "$script" || exit; done
+      - run: python3 ops/test-lookups.py
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:data
@@ -28,14 +34,45 @@ jobs:
       - name: Bygg og kontroller produksjonsbildet
         run: |
           docker build -t autolab:ci .
-          if output=$(docker run --rm --network none -e AUTOLAB_ENV=PROD autolab:ci 2>&1); then
-            exit 1
-          fi
-          printf '%s\n' "$output"
-          [[ "$output" == *"AutoLab kunne ikke starte."* ]]
+          bash ops/check-image.sh autolab:ci
+      - name: Lagre det testede bildet for utrulling
+        if: github.event_name == 'push' && github.ref == 'refs/heads/autolab-release' && vars.AUTOLAB_CLOUD_READY == 'true'
+        run: docker save autolab:ci | gzip -1 > autolab-image.tar.gz
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'push' && github.ref == 'refs/heads/autolab-release' && vars.AUTOLAB_CLOUD_READY == 'true'
+        with:
+          name: autolab-image
+          path: autolab-image.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+
+  cloud-run:
+    if: github.repository == 'sfunderud-oss/Autolab' && github.event_name == 'push' && github.ref == 'refs/heads/autolab-release' && vars.AUTOLAB_CLOUD_READY == 'true'
+    needs: browser-tests
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: autolab-image
+      - run: docker load --input autolab-image.tar.gz
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: autolab-517021
+          workload_identity_provider: ${{ vars.AUTOLAB_WIF_PROVIDER }}
+          service_account: ${{ vars.AUTOLAB_DEPLOY_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - run: bash ops/deploy-cloud.sh

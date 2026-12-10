@@ -42,6 +42,7 @@ const AutoLabQuiz = (() => {
       const practice = position === null;
       const numeric = question.choices === null;
       writePrompt(byId('prompt'), question.prompt);
+      byId('prompt').dataset.questionId = question.id ?? '';
       byId('counter').textContent = practice ? 'Øvingsoppgave' : 'Spørsmål ' + position.number + ' av ' + position.size;
       byId('unit').textContent = question.unit;
       feedback('feedback', '');
