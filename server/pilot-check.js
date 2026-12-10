@@ -53,7 +53,8 @@ async function checkRecords({ db, report, spreadsheetId, version }, runId) {
   await scope.create({ synthetic: true });
   const store = documentStore(db, scope);
   const adminKey = freshToken(), colleagueKey = freshToken();
-  const service = createService({ store, environment: 'TEST', adminHash: teacherHash(adminKey), teacherHash: teacherHash(colleagueKey) });
+  const service = createService({ store, environment: 'TEST', personalLogin: true,
+    adminHash: teacherHash(adminKey), teacherHash: teacherHash(colleagueKey) });
   const exporter = createExporter({ store, report, spreadsheetId });
   const admin = (await service.teacherLogin({ key: adminKey })).token;
   const colleague = (await service.teacherLogin({ key: colleagueKey })).token;
@@ -66,8 +67,11 @@ async function checkRecords({ db, report, spreadsheetId, version }, runId) {
   await assert.rejects(service.statistics(assigned, other, new URLSearchParams()), { status: 403 });
   await assert.rejects(service.statistics(colleague, klasse, new URLSearchParams()), { status: 403 });
   const { code } = await service.issueCode(assigned, klasse);
-  const { auth, profile } = await service.studentLogin({ initialer: 'QX', klasse, code });
-  await assert.rejects(service.studentLogin({ initialer: 'QX', klasse, code }), { status: 401 });
+  const pin = freshToken();
+  const enrollment = { initialer: 'QX', invite: code, pin };
+  const { profile } = await service.studentLogin(enrollment);
+  await assert.rejects(service.studentLogin(enrollment), { status: 401 });
+  const { auth } = await service.studentLogin({ id: profile.id, pin });
 
   stage = 'progresjon, feilanalyse og duplikatvern';
   const base = { tid_utc: new Date().toISOString(), modul_id: 'systemer', kapittel_id: 'k9', appversjon: version };

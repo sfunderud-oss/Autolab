@@ -70,13 +70,13 @@ function fakeReport() {
   };
 }
 
-function fixture() {
+function fixture({ personalLogin = false } = {}) {
   const store = memoryStore(), report = fakeReport();
   let time = Date.now();
   const now = () => time;
-  const service = createService({ store, environment: 'TEST', teacherHash: feedbackHash, adminHash: hash, now });
+  const service = createService({ store, environment: 'TEST', teacherHash: feedbackHash, adminHash: hash, now, personalLogin });
   const exporter = createExporter({ store, report, spreadsheetId: 'syntetisk-bok', now });
-  return { store, report, service, exporter, now, advance: ms => { time += ms; } };
+  return { store, report, service, exporter, personalLogin, now, advance: ms => { time += ms; } };
 }
 
 function event(now, overrides = {}) {
@@ -92,10 +92,13 @@ async function listening(context = fixture(), configuredOrigin, sheetUrl, public
   const setPublication = config => {
     app = createApp({ service: context.service, exporter: context.exporter,
       authorizeExport: value => value === 'Bearer syntetisk-eksport', origin: configuredOrigin ?? origin,
-      environment: 'TEST', sheetUrl, publication: config });
+      environment: 'TEST', sheetUrl, publication: config, personalLogin: context.personalLogin });
   };
   setPublication(publication);
-  return { ...context, origin, setPublication, close: () => new Promise(resolve => server.close(resolve)) };
+  return { ...context, origin, setPublication, close: () => new Promise(resolve => {
+    server.close(resolve);
+    server.closeAllConnections();
+  }) };
 }
 
 module.exports = { fixture, fakeReport, memoryStore, listening, event, teacherKey, feedbackKey };
