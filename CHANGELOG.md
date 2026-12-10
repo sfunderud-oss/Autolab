@@ -16,6 +16,20 @@
 - La til en kontrollkommando for lærerens egne TEST-tjeneste. Den sjekker riktig ark, tre hendelsestyper, engangskode, elevrolle, duplikater og sperring før verifisering av arkeksport.
 - Utvidet Firestore-emulatortesten til å omfatte ny eksport etter tapt kvittering og sletting av den fiktive elevens journal og rapportrad. [TEST-kontroll](DRIFT.md#sjekk-i-faktisk-test-før-2autb)
 
+## 2026-12-08 – samlet prosjektplan og publiseringsstatus
+
+- Oppdaterte [prosjektplanen](ROADMAP.md) med ansvarsområder, avhengigheter og godkjenningsløp. Kartla de to offentlige elevversjonene, den åpne prosess-PR-en og gjenstående Cloud TEST i [prosjektstatusen](STATUS.md).
+- Kontrollerte at dokumentasjonen kunne kombineres med PR #1 uten Git-konflikt. Den kombinerte revisjonen bestod 140 nettleserkjøringer på desktop og emulert mobil, samt 12 mottaks- og servertester med fiktive data.
+
+### Oppfølging 2026-12-09 – kandidat for permanent publisering
+
+- Klargjorde Cloud Run-modus for lærerutprøving med versjonsnummer, oppdateringsdato og kapittel- og oppgavespesifikk faglig tilbakemelding. Elevprofil og progresjon blir i nettleseren. [Driftsveiledning](DRIFT.md#publiser-den-offisielle-nettsiden)
+- La til filbasert eksport og import av eksisterende lokal progresjon uten overføring til server. Testet med fiktive profiler og eldre lagringsnøkler. Avvikling av tidligere nettsider forutsetter verifisert overgang og godkjenning.
+- Den kombinerte kandidaten med PID-lab `3d702da` bestod 146 nettleserkjøringer og 12 mottaks- og servertester. Sammen med den reviderte PID-labben `ccfdbb6` bestod 26 målrettede nettleserkjøringer. Containerkontrollen verifiserte oppstart i lærermodus og stengte elev- og eksportruter.
+- Bevarte kapittellenken gjennom lærerinnlogging og kontrollerte den på desktop og emulert mobil. Prøvde lokal overføring med fiktive profiler fra Pages og Sites versjon 4. [Prosjektstatus](STATUS.md#permanent-publiseringsspor)
+- La til ett Cloud Shell-skript for privat installasjon med Firestore, tjenestekontoer, hemmelighet og containerregister. GitHub Actions kan rulle ut den testede containeren fra den beskyttede `autolab-release`-grenen med Workload Identity Federation. Planen samordner også fagmodulen om systemer, standarder og protokoller. [Driftsveiledning](DRIFT.md#installer-privat-fra-cloud-shell)
+- Rettet førstegangsoppslag i Cloud Shell. Planen godtar at en strukturert ressursliste er tom, og skriptet stopper ved feil i gcloud- eller GitHub-oppslag. CI kjører regresjonsprøver for tomt prosjekt, feilmeldingen `Cannot find service [autolab]`, tilgangsfeil og nettverksfeil.
+
 ## 2026-12-07 – permanent læreradministrert AutoLab på develop
 
 - La til lærerinnlogging, klasser, personlige elevkoder, gjenopptakbar elevøkt, sperring og sletting.

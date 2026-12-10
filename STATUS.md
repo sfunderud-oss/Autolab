@@ -1,4 +1,18 @@
-# Status – 2026-12-08
+# Status – 2026-12-09
+
+## Permanent publiseringsspor
+
+Cloud Run er valgt som eneste offisielle publiseringsplattform. Kandidaten har en lokal modus for lærerutprøving, versjonsnummer og oppdateringsdato, faglig tilbakemelding og filbasert flytting av lokal progresjon. Tilbakemeldinger kobles til programversjon, modul, kapittel og oppgave-ID når oppgaven vises. Lærerutprøving bruker en egen tilgangskode, og elevinnsamling, klasser og Sheets-eksport er avstengt i denne modusen.
+
+Prosjekteier har bekreftet tilgang fra Cloud Shell til `autolab-517021`, aktiv fakturering, budsjettvarsling på 50 NOK og aktivt Cloud Run API. Ifølge kontrollen fantes ingen tjenester i `europe-west3` og ingen Firestore-database. Cloud Shell-installasjonen er klargjort som ett skript i PR #3. En privat revisjon og føderert utrulling må bekreftes i den faktiske skyen. De to eksisterende elevadressene brukes fram til prosjekteier godkjenner den verifiserte overgangen. [Cloud Shell-oppsett](DRIFT.md#installer-privat-fra-cloud-shell)
+
+Første forsøk med `--plan` stoppet i Cloud Shell fordi `gcloud run services describe` svarte `Cannot find service [autolab]`. Skriptet bruker nå vellykkede lister for å avgjøre om ressursene finnes. Regresjonstestene dekker tomt prosjekt og at manglende rettigheter, nettverksfeil og feil på en ressurs som var listet, gir stopp. Neste kontroll er å kjøre `--plan` fra den oppdaterte arbeidskopien i Cloud Shell.
+
+Faginnhold utvikler også kapittel 18, «Systemer, standarder og protokoller», i eget fagspor. Utgivelsesgrenen mottar godkjente moduler etter integrasjon i `develop`. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse)
+
+PR #2 med interaktiv PID-lab bygger på PR #1. Gjennomgå dem i den rekkefølgen. Arbeidet med pedagogisk pilotkapittel kan fortsette parallelt, med ny kontroll av `learn-quiz.js` før integrasjon dersom begge leveranser endrer oppgavevisningen. [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) · [PR #2](https://github.com/sfunderud-oss/Autolab/pull/2)
+
+Overføringen er øvd lokalt med de publiserte kilderevisjonene og fiktive profiler. Fra Pages `6ab832b` ble testresultatene i måleteknikk og begge motornivåer gjenfunnet i kandidaten. Fra Sites versjon 4 (`2acfb6b`) ble profilen, testresultater fra prosess k5 og frekvens k2 og en lagret MX2-innstilling gjenfunnet. Sites-prøven brukte Cloud Run-kandidaten kombinert med PID-lab `8240e4d`, slik at k5 var tilgjengelig. Eksport på de gamle offentlige adressene og import på den permanente adressen gjenstår til den godkjente overgangen. [Flytting av lokal progresjon](DRIFT.md#flytt-lokal-progresjon)
 
 Stabil elevversjon på `main` er commit `6ab832b91216772938edcd2c44f546be5cff884e`.
 
@@ -6,6 +20,19 @@ Stabil elevversjon på `main` er commit `6ab832b91216772938edcd2c44f546be5cff884
 - Måleteknikk V0.3.1 har åtte kapitler med én simulator per kapittel.
 - Lokal progresjon bruker de eksisterende, separate lagringsnøklene for måleteknikk og begge motornivåer.
 - Elevversjonen ligger på [GitHub Pages](https://sfunderud-oss.github.io/Autolab/).
+
+## Publisering og utviklingsarbeid per 8. desember 2026
+
+| Kanal eller gren | Bekreftet status |
+| --- | --- |
+| GitHub Pages og `main` | Siste Pages-bygg er `6ab832b` fra roten av `main`, med Måleteknikk V0.3.1 og Motor, kabel og vern V0.9.1. [Pages](https://sfunderud-oss.github.io/Autolab/) |
+| Sites | AutoLab VG2 versjon 2 er publisert med offentlig tilgang. Den statiske utgaven har fire fagmoduler, tretten prosesskapitler og sanntids-PID. Klassekode og initialer brukes til en lokal nettleserprofil. Sites-versjonen bruker en separat kildecommit (`4ea1449`). [AutoLab VG2](https://autolab.s-funderud.chatgpt.site/) |
+| `develop` · `4211366` | Felles læringsmotor og profil, tolv frekvenskapitler, fire prosesskapitler og Cloud Run-kode med lærerportal, elevkoder, Firestore-journal og Sheets-eksport. Gjeldende GitHub Actions-kjøring er grønn. [CI på develop](https://github.com/sfunderud-oss/Autolab/actions/runs/47992391708) |
+| `codex/vg2-prosessinstrumentering` · `f2c9c7f` | Åpen PR mot `develop`, med tretten prosesskapitler, sanntids-PID og avsluttende arbeidsoppdrag. Siste CI bestod 140 nettleserkjøringer, mottakstestene og containerkontrollen. Lærergjennomgang gjenstår. [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) · [CI på PR #1](https://github.com/sfunderud-oss/Autolab/actions/runs/48156857794) |
+
+Dette var de tre GitHub-grenene og den eneste åpne PR-en ved kartleggingen. GitHub rapporterer `main` som ubeskyttet. Publiseringsgodkjenning følger prosjektinstruksen. Cloud Run-utrulling og ende-til-ende-test i skolens isolerte Google-oppsett gjenstår å bekrefte. GitHub og Sites bekreftet publiseringsstatus, mens arbeidsmiljøets nettverk blokkerte direkte prøving av de offentlige adressene.
+
+For k5–k13 i PR #1 lagres mestring lokalt. Både Cloud Run-skjemaet og Apps Script TEST-mottaket støtter foreløpig k1–k4, og prosessmodulen sender derfor ingen hendelser for de nye kapitlene. Den [samlede prosjektplanen](ROADMAP.md) angir ansvar og rekkefølge for faglig kontroll, integrasjon og publisering.
 
 ## Felles læringsmotor på develop
 

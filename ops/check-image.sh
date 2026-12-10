@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+image=${1:?Oppgi et AutoLab-containerbilde.}
+if output=$(docker run --rm --network none -e AUTOLAB_ENV=PROD "$image" 2>&1); then
+  printf '%s\n' 'Produksjonsmodus startet uten godkjenning eller innstillinger.' >&2
+  exit 1
+fi
+[[ "$output" == *"AutoLab kunne ikke starte."* ]]
+docker run --rm -i --network none "$image" node - <<'NODE'
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { setTimeout: delay } = require('node:timers/promises');
+const { teacherHash } = require('./server/credentials');
+const app = spawn(process.execPath, ['server/start.js'], { stdio: 'inherit', env: {
+  ...process.env, AUTOLAB_ENV: 'LOCAL', AUTOLAB_AUDIENCE: 'teachers', AUTOLAB_VERSION: '0.12.0',
+  AUTOLAB_UPDATED: '2026-12-09', AUTOLAB_ORIGIN: 'https://autolab.example', AUTOLAB_PROJECT_ID: 'demo-autolab',
+  AUTOLAB_TEACHER_HASH: teacherHash('syntetisk-lærerkode-uten-tilgang'),
+} });
+async function smoke() {
+  const base = 'http://127.0.0.1:8080/Autolab/';
+  try {
+    let response;
+    for (let attempt = 0; attempt < 30 && !response && app.exitCode === null; attempt++) {
+      try { response = await fetch(base + 'tilbakemelding.html'); }
+      catch { await delay(200); }
+    }
+    assert.equal(response?.status, 200, 'Lærerutgaven skal starte uten Google-nettverk.');
+    assert.match(await response.text(), /AutoLab 0\.12\.0 · Oppdatert/);
+    assert.equal((await fetch(base + 'prosess.html', { redirect: 'manual' })).status, 302);
+    for (const endpoint of ['events', 'student/login', 'export']) {
+      assert.equal((await fetch(base + 'api/' + endpoint, { method: 'POST' })).status, 404);
+    }
+  } finally { app.kill(); }
+}
+smoke().catch(error => { console.error(error); process.exitCode = 1; });
+NODE

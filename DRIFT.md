@@ -2,6 +2,50 @@
 
 Denne veiledningen bruker én skolegodkjent Google Cloud-konto som læreren eller den utpekte driftsansvarlige administrerer. Læreren kan gjøre engangsoppsettet i Google Cloud Console eller Cloud Shell. Den løpende driften krever bare nettleser og skytjenesten.
 
+## Publiser den offisielle nettsiden
+
+### Installer privat fra Cloud Shell
+
+Bruk [Cloud Shell for autolab-517021](https://console.cloud.google.com/cloudshell/editor?project=autolab-517021) med en konto som kan administrere ressursene i prosjektet. Bruk en GitHub-konto med administratortilgang til AutoLab-repoet. Skriptet åpner GitHubs innlogging hvis den trengs. Kjør denne ene kommandoen fra en katalog der `AutoLab-install` kan opprettes.
+
+```sh
+git clone --single-branch --branch codex/permanent-cloud-run https://github.com/sfunderud-oss/Autolab.git AutoLab-install && bash AutoLab-install/ops/install-cloud.sh
+```
+
+Skriptet viser prosjekt, region, nettadresse, nødvendige API-er, kostnader og rettigheter før du skriver `INSTALLER`. Bruk `bash AutoLab-install/ops/install-cloud.sh --plan` for en skrivebeskyttet kontroll av forutsetningene. Kjør `bash AutoLab-install/ops/install-cloud.sh` igjen etter en korrigerbar feil. Eksisterende ressurser med forventet oppsett gjenbrukes, og avvik gir stopp før de erstattes. Eksisterende bilder, Firestore-data og aktiv revisjon bevares ved omkjøring.
+
+Skriptet avgjør om ressurser finnes ut fra vellykkede, strukturerte lister i riktig prosjekt og region. Et tomt Cloud Run-prosjekt kan derfor kjøre `--plan`. Feil fra et oppslag, for eksempel ved manglende rettigheter, nettverksproblemer eller en ressurs som forsvinner under kjøringen, stopper skriptet.
+
+- Oppsettet bruker `europe-west3`, den navngitte Firestore-databasen `autolab` med slettingsvern, en privat Cloud Run-tjeneste `autolab` og ett register med uforanderlige bildetagger. Cloud Run skalerer til null og har maksimalt én instans per revisjon. Eksisterende budsjettvarsling på 50 NOK er et varsel. Bilder og data kan gi løpende kostnader.
+- Skriptet krever grønn CI for første kildecommit, bygger og kontrollerer containeren, og installerer med bildedigest. Bruk den utskrevne Cloud Run-adressen som fast adresse. Skriptet verifiserer IAM-kravet, lærersiden og stengte elev- og eksportruter mot denne adressen. Ved første installasjon genereres en lærerkode i Cloud Shell som lagres i passordbehandleren. Bare hashen lagres i Secret Manager. Innlogging og utlogging prøves mot den private tjenesten.
+- Kjøretidskontoen får Firestore-tilgang avgrenset til AutoLab-databasen og lesetilgang til lærerhemmeligheten. GitHub får nøkkelfri autentisering til en egen tjenestekonto med tilgang til bare containerregisteret, kjøretidskontoen og AutoLab-tjenesten. Workload Identity Federation godtar bare riktig GitHub-eier, repo, utgivelsesgren og arbeidsflyt. Ingen tjenestekontonøkler lagres.
+
+### Fortløpende utgivelser og tilbakeføring
+
+Integrer godkjente arbeidsgrener i `develop`. For utgivelse åpnes en PR mot den beskyttede grenen `autolab-release`. GitHub krever grønn kontroll og en PR også for administrator. Ved sammenslåing tester GitHub Actions den nye commiten, bygger og prøver containeren, og sender det testede bildet videre til utrullingsjobben. Jobben autentiserer med Workload Identity Federation, oppretter en revisjon uten trafikk og flytter trafikken når Cloud Run bekrefter at revisjonen er klar. Versjonsnummeret bruker hoved- og minorversjonen fra `package.json` og arbeidsflytens kjøringsnummer. Tidligere GitHub Pages og Sites berøres ikke av denne grenen.
+
+Ved første oppsett konfigureres automatisk utrulling for fremtidige utgivelsescommits. Første kjøring på en ny utgivelsescommit bekrefter den fødererte tilgangen ende til ende. GitHub Actions viser utgivelsesdato, adresse, ny og forrige revisjon og containerdigest. Tjenesten forblir privat med lokal progresjon. Prosjekteier godkjenner eventuell åpning for lærere og elever separat. Før en slik overgang oppdateres utrullingsreglene til den godkjente tilgangsmodellen.
+
+Eksempel på trafikkbytte etter godkjenning. Bruk forrige fungerende revisjon i samme kommando for å rulle tilbake. Oppgi verifisert prosjekt, region, tjeneste og revisjonsnavn.
+
+```sh
+gcloud run services update-traffic "$AUTOLAB_SERVICE" \
+  --project "$AUTOLAB_PROJECT" --region "$AUTOLAB_REGION" \
+  --to-revisions "$AUTOLAB_REVISION=100"
+```
+
+Ved overgang fra `LOCAL` til sentral modus må driftsansvarlig først bekrefte elevdataflyten i isolert TEST, godkjenningene, videreføring av tilbakemeldingsfunksjonen og lese-/skrivekompatibiliteten ved tilbakeføring. Unngå å gjenbruke lærerutprøvingens delte tilgangskode som administratorkode for elevdata.
+
+## Flytt lokal progresjon
+
+`progresjon.html` og `progresjon.js` fungerer sammen på en statisk versjon og kan leveres som et lite tillegg på den nøyaktige origin der dataene ligger. Klargjør dette på GitHub Pages og Sites som del av den godkjente overgangen. Kontroller først med fiktive data fra begge kildene at eldre måle- og motorresultater, profiler, nyere kapittelresultater og fri MX2-øving blir med. En annen nettadresse kan ikke lese disse dataene direkte.
+
+Brukeren laster ned sin lokale kopi på gammel adresse og importerer den på Cloud Run via «Flytt lokal progresjon». Kopien inneholder bare støttede profiler, progresjon og MX2-innstillinger. Importen sender ingen filer eller data over nett. Den gjentar en identisk import uten duplikater og stanser før overskriving hvis en progresjonsnøkkel har motstridende verdier. Ved konflikt beholdes kopiene og saken avklares før den gamle adressen avvikles. Vis progresjonen i fagmodulen og bekreft at den fortsatt vises etter revisjonsbytte på samme origin. Kopier fra delt utstyr kan inneholde flere lokale profiler og må oppbevares privat.
+
+For en eldre Pages-kopi oppretter brukeren etter import en lokal profil med samme initialer som i Pages. Da kan måleteknikk og begge motornivåene hente de gamle resultatene. Ved import av en Sites-kopi kan brukeren velge den overførte profilen via «Bytt profil». En eksisterende aktiv profil forblir aktiv til brukeren velger en annen.
+
+## Isolert Google TEST og eventuell sentral produksjon
+
 ## Opprett isolerte miljøer
 
 1. Opprett et separat prosjekt med aktiv fakturering for TEST og et annet for eventuell PROD. Velg en europeisk region som skolen har godkjent. Opprett en Firestore Native-database i hvert prosjekt. Opprett først TEST.
