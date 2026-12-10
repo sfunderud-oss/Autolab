@@ -32,7 +32,7 @@
     .pid-scope .model-metric { min-width: 0; padding: 9px; margin: 0; background: #203d4f; border-color: #3b5667; }
     .pid-scope .model-metric dt { color: #c2d5df; font-size: .75rem; }
     .pid-scope .model-metric dd { color: #fff; font-size: 1rem; font-weight: 750; margin-top: 2px; }
-    .pid-plot { margin-top: 14px; }
+    .pid-plot .lab-chart { margin-top: 8px; }
     .pid-scope .lab-chart { height: clamp(210px, 31vw, 330px); background: #102635; border-color: #3b5667; }
     .pid-legend { display: flex; gap: 5px 15px; flex-wrap: wrap; font-size: .81rem; }
     .pid-legend span::before { content: ''; display: inline-block; width: 17px; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
@@ -55,8 +55,25 @@
     .pid-panel .model-control select { max-width: 100%; }
     .pid-parameter-help { grid-column: 1 / -1; color: #385162; font-size: .82rem; font-weight: 400; line-height: 1.35; }
     .pid-panel .model-explanation { font-size: .84rem; margin: 14px 0 0; }
+    .pid-scope .pid-transport { margin: 8px 0 0; }
+    .pid-tuning { padding: 10px; }
+    .pid-gains { display: grid; gap: 6px; margin-top: 7px; }
+    .pid-gain { display: grid; grid-template-columns: minmax(0, 1fr) 88px; align-items: center; column-gap: 8px; min-width: 0; padding: 5px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+    .pid-gain .model-control { gap: 2px; }
+    .pid-gain .control-value { font-size: .78rem; white-space: normal; text-align: right; }
+    .pid-gain input { min-height: 20px; }
+    .pid-step-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+    .drive-page .pid-step-buttons button { min-height: 44px; padding: 0; font-size: 1.13rem; }
+    .pid-field-help { grid-column: 1 / -1; font-size: .77rem; margin-top: 3px; color: #385162; }
+    .pid-field-help summary { padding-block: 3px; }
+    .pid-field-help small { font-size: inherit; }
     @media (max-width: 760px) {
-      .pid-lab { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .pid-lab { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .pid-scope { padding: 9px; }
+      .pid-scope .lab-chart { height: clamp(165px, 50vw, 230px); }
+      .pid-gains { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .pid-gain { display: block; }
+      .pid-gain .model-control { grid-template-columns: minmax(0, 1fr) auto; }
       .pid-panel .model-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr)); }
     }
     @media (max-width: 520px) {

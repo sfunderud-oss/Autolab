@@ -402,7 +402,9 @@ const ProcessModels = (() => {
       reference = { ...trial, seconds, points: [...points] };
       updateTrial();
     });
-    liveControls.append(...ui.buttons.children, status);
+    const transport = node('div', '', 'lab-row pid-transport');
+    transport.append(runButton, status);
+    liveControls.append(...ui.buttons.children);
 
     const presets = { p: [2, .2, 0], pi: [1.2, .3, 0], pid: [2, .2, 1] };
     preset.input.addEventListener('input', () => {
@@ -433,7 +435,11 @@ const ProcessModels = (() => {
     }
     legend.append(referenceKey);
     plot.append(legend, canvas);
-    scope.append(ui.results, plot, liveControls, comparison, referenceSummary, comparisonHelp, history);
+    scope.append(plot, transport);
+    const readouts = node('div', '', 'pid-scope pid-readouts');
+    readouts.append(ui.results, liveControls, comparison, referenceSummary, comparisonHelp, history);
+    const tuningPanel = node('div', '', 'pid-panel pid-tuning');
+    const tuningControls = node('div', '', 'pid-gains');
     const panel = node('div', '', 'pid-panel');
     const trialControls = node('div', '', 'model-controls');
     for (const [key, control, description] of [
@@ -455,10 +461,39 @@ const ProcessModels = (() => {
       control.input.setAttribute('aria-describedby', help.id);
       control.field.append(help);
     }
-    trialControls.append(experiment.field, duration.field, speed.field);
-    ui.controls.prepend(preset.field);
-    panel.append(node('h4', 'Forsøk'), trialControls, node('h4', 'Regulator og prosess'), ui.controls, ui.explanation);
-    lab.append(scope, panel);
+    const modeHelp = node('details', '', 'pid-field-help');
+    modeHelp.append(node('summary', 'Hjelp til modus'), mode.field.querySelector('small'));
+    for (const [letter, control] of [['P', gain], ['I', rate], ['D', derivativeGain]]) {
+      const label = control.field;
+      const help = node('details', '', 'pid-field-help');
+      help.append(node('summary', 'Hjelp'), label.querySelector('small'));
+      help.querySelector('summary').setAttribute('aria-label', 'Hjelp til ' + letter + '-leddet');
+      label.firstElementChild.textContent = letter;
+      const steps = node('div', '', 'pid-step-buttons');
+      for (const [caption, direction] of [['−', 'Senk'], ['+', 'Øk']]) {
+        const button = node('button', caption, 'secondary');
+        button.type = 'button';
+        button.setAttribute('aria-label', direction + ' ' + letter);
+        button.addEventListener('click', () => {
+          const previous = control.input.value;
+          if (direction === 'Øk') control.input.stepUp();
+          else control.input.stepDown();
+          if (control.input.value !== previous) control.input.dispatchEvent(new Event('input', { bubbles: true }));
+        }, { signal });
+        steps.append(button);
+      }
+      const group = node('div', '', 'pid-gain');
+      group.hidden = label.hidden;
+      label.hidden = false;
+      group.append(label, steps, help);
+      control.field = group;
+      tuningControls.append(group);
+    }
+    tuningPanel.append(node('h4', 'Regulatorjustering'), mode.field, modeHelp, tuningControls);
+    trialControls.append(experiment.field, duration.field, speed.field, preset.field);
+    panel.append(node('h4', 'Forsøksinnstillinger'), trialControls,
+      node('h4', 'Prosessinnstillinger'), ui.controls, ui.explanation);
+    lab.append(scope, tuningPanel, readouts, panel);
     host.replaceChildren(lab);
     const resize = new ResizeObserver(draw);
     resize.observe(canvas);

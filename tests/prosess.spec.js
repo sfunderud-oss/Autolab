@@ -476,3 +476,41 @@ test('PID-kapitlet forklarer regulatorvalget før forsøket og gir hjelp ved inn
   await expect(page.locator('#controlPhysical')).toHaveText('40 %');
   await expectNoOverflow(page);
 });
+
+test('PID kan finjusteres mens grafen er synlig og simuleringen kjører', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T11:59:59Z') });
+  await page.clock.pauseAt(new Date('2026-12-08T12:00:00Z'));
+  await page.goto(processPage + '#kapittel-3');
+  const mode = page.getByRole('combobox', { name: 'Reguleringsmodus', exact: true });
+  const button = name => page.getByRole('button', { name, exact: true });
+  const p = page.getByRole('slider', { name: 'Proporsjonalforsterkning' });
+  const i = page.getByRole('slider', { name: 'Integralleddets forsterkning' });
+  const d = page.getByRole('slider', { name: 'Derivatforsterkning' });
+  await mode.selectOption('p');
+  await expect(button('Øk P')).toBeVisible();
+  await expect(button('Øk I')).toBeHidden();
+  await mode.selectOption('pi');
+  await expect(button('Øk I')).toBeVisible();
+  await expect(button('Øk D')).toBeHidden();
+  await mode.selectOption('pid');
+
+  await page.locator('.pid-lab').evaluate(lab => lab.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  const canvas = page.locator('.pid-plot canvas');
+  await expect(canvas).toBeInViewport({ ratio: 1 });
+  await expect(button('Start sanntid')).toBeInViewport({ ratio: 1 });
+  await expect(button('Øk D')).toBeInViewport({ ratio: 1 });
+  await button('Start sanntid').click();
+  await button('Øk P').click();
+  await button('Senk I').press('Enter');
+  await button('Øk D').click();
+  await expect(p).toHaveValue('2.1');
+  await expect(i).toHaveValue('0.1');
+  await expect(d).toHaveValue('1.1');
+  await expect(button('Pause sanntid')).toBeVisible();
+  await page.clock.runFor(1000);
+  await expect(page.locator('#controlTime')).toHaveText('1 s');
+  await expect(canvas).toBeInViewport({ ratio: 1 });
+  await page.getByText('Hjelp', { exact: true }).last().click();
+  await expect(page.getByText(/Kd avgjør/)).toBeVisible();
+  await expectNoOverflow(page);
+});

@@ -1,8 +1,8 @@
 # PID-lab i prosessinstrumentering
 
-Åpne kapittel 10 via `prosess.html#kapittel-3`. Trendpanelet viser børverdi, prosessverdi, pådrag og en eventuell lagret prosesskurve. På mobil ligger regulatorinnstillingene under trendpanelet.
+Åpne kapittel 10 via `prosess.html#kapittel-3`. Trendpanelet viser børverdi, prosessverdi, pådrag og en eventuell lagret prosesskurve. På mobil ligger Start/Pause, reguleringsmodus og aktive P-, I- og D-ledd rett under trendgrafen. På større skjermer ligger leddene ved siden av grafen. Bruk pluss og minus for å justere én tidel av gangen, eller skyveknappen for større endringer. Forsøks- og prosessinnstillinger ligger lenger ned.
 
-Les innføringen om P, I og D, regulatorvalg og målestøy før øvingen. Simulatoren har hjelpetekst ved hvert felt. I P-, PI- og PID-modus vises bare innstillinger for ledd som er i bruk. Slå på målestøy for å se både målt og faktisk prosessverdi.
+Les innføringen om P, I og D, regulatorvalg og målestøy før øvingen. Simulatoren har hjelpetekst ved hvert felt. Åpne Hjelp på det aktive regulatorleddet for å lese forklaringen. I P-, PI- og PID-modus vises bare innstillinger for ledd som er i bruk. Slå på målestøy for å se både målt og faktisk prosessverdi.
 
 ## Gjennomfør et forsøk
 
