@@ -200,7 +200,11 @@ const ProcessModels = (() => {
     const derivativeGain = range('Derivatforsterkning', 0, 5, 1, 's');
     derivativeGain.input.step = '.1';
     const noise = pick('Målestøy', onOff, 'off');
-    const experiment = pick('Forsøkstype', [['steady', 'Børverdiprøve'], ['step', 'Lastsprang etter 10 s']], 'steady');
+    const experiment = pick('Forsøkstype', [
+      ['steady', 'Fast last · børverdiprøve'],
+      ['step', 'Lastsprang etter 10 s'],
+      ['varying', 'Varierende last'],
+    ], 'steady');
     const duration = pick('Forsøkslengde', [['0', 'Fri kjøring'], ['30', '30 s'], ['60', '60 s']], '0');
     const speed = pick('Avspillingsfart', [['1', '1× sanntid'], ['2', '2×'], ['5', '5×']], '1');
     const preset = pick('Regulatoroppsett', [['custom', 'Egne innstillinger'], ['p', 'P · grunnforsøk'],
@@ -219,7 +223,14 @@ const ProcessModels = (() => {
     let y = 40, output = 40, integral = 0, seconds = 0, d = 0, previousPV = null;
     const pv = (level = y) => clamp(level + (noise.input.value === 'on' ? (seconds % 2 ? 2 : -2) : 0), 0, 100);
     const deviation = () => Number(setpoint.input.value) - pv();
-    const currentLoad = () => clamp(Number(demand.input.value) + (tuning && experiment.input.value === 'step' && seconds >= 10 ? 10 : 0), 0, 40);
+    function currentLoad() {
+      const base = Number(demand.input.value);
+      if (!tuning) return base;
+      const scenario = experiment.input.value;
+      const change = scenario === 'varying' ? 8 * Math.sin(2 * Math.PI * seconds / 20)
+        : scenario === 'step' && seconds >= 10 ? 10 : 0;
+      return clamp(base + change, 0, 40);
+    }
     const populate = () => {
       const selected = mode.input.value;
       manual.field.hidden = selected !== 'manual';
@@ -341,7 +352,7 @@ const ProcessModels = (() => {
     }
 
     const ui = mount(host, signal, [mode, setpoint, manual, gain, rate, derivativeGain, demand, noise],
-      [measured, error, effort, elapsed, derivative, physical, ...(tuning ? [load] : [])], populate, [
+      [measured, error, effort, elapsed, derivative, physical], populate, [
       ['Gå 1 s frem', () => { frame = 0; advance(); if (tuning) updateTrial(); }],
       ['Nullstill reguleringen', () => {
         if (tuning) pause();
@@ -434,7 +445,9 @@ const ProcessModels = (() => {
       legend.append(node('span', label, className));
     }
     legend.append(referenceKey);
-    plot.append(legend, canvas);
+    const loadDisplay = node('dl', '', 'pid-current-load');
+    loadDisplay.append(load.cell);
+    plot.append(legend, canvas, loadDisplay);
     scope.append(plot, transport);
     const readouts = node('div', '', 'pid-scope pid-readouts');
     readouts.append(ui.results, liveControls, comparison, referenceSummary, comparisonHelp, history);
@@ -443,7 +456,7 @@ const ProcessModels = (() => {
     const panel = node('div', '', 'pid-panel');
     const trialControls = node('div', '', 'model-controls');
     for (const [key, control, description] of [
-      ['experiment', experiment, 'Børverdiprøven starter på 40 % prosessverdi. Lastspranget øker lasten med opptil 10 prosentpoeng etter 10 s. Et nytt valg starter forsøket på nytt.'],
+      ['experiment', experiment, 'Ved fast last velger du lastnivået selv. Lastspranget øker lasten etter 10 s. Varierende last svinger opptil 8 prosentpoeng på hver side av grunnlasten, med en periode på 20 s. Et nytt valg starter forsøket på nytt.'],
       ['duration', duration, 'Velg fri kjøring eller automatisk stopp ved 30 eller 60 simulerte sekunder. Et nytt valg starter forsøket på nytt.'],
       ['speed', speed, 'Velg hvor fort forsøket spilles av. Modellen beregner fortsatt ett regulatorsteg per simulert sekund.'],
       ['preset', preset, 'Fyller inn startverdier for P, PI eller PID og starter et nytt forsøk. Juster videre under Egne innstillinger.'],
@@ -453,7 +466,7 @@ const ProcessModels = (() => {
       ['gain', gain, 'Kp avgjør hvor kraftig regulatoren reagerer på avviket akkurat nå. En høy verdi kan gi oversving.'],
       ['rate', rate, 'Ki avgjør hvor fort korreksjonen bygges opp mens avviket varer. 0 per sekund kobler ut I-leddet i et nytt forsøk.'],
       ['derivative', derivativeGain, 'Kd avgjør hvor sterkt raske måleendringer påvirker pådraget. Høy verdi kan gi mer urolig pådrag ved støy.'],
-      ['disturbance', demand, 'Belastning på selve prosessen. Øk den for å etterligne at varmeveksleren må varme opp mer kaldt produkt.'],
+      ['disturbance', demand, 'Grunnlast for forsøket. Se aktuell last ved grafen. En høyere last kan representere mer kaldt produkt inn i varmeveksleren.'],
       ['noise', noise, 'Legger vekselvis ±2 prosentpoeng på målingen. Sammenlign målt og faktisk prosessverdi over grafen.'],
     ]) {
       const help = node('small', description, 'pid-parameter-help');
@@ -463,17 +476,17 @@ const ProcessModels = (() => {
     }
     const modeHelp = node('details', '', 'pid-field-help');
     modeHelp.append(node('summary', 'Hjelp til modus'), mode.field.querySelector('small'));
-    for (const [letter, control] of [['P', gain], ['I', rate], ['D', derivativeGain]]) {
+    for (const [name, control] of [['Børverdi', setpoint], ['P', gain], ['I', rate], ['D', derivativeGain]]) {
       const label = control.field;
       const help = node('details', '', 'pid-field-help');
       help.append(node('summary', 'Hjelp'), label.querySelector('small'));
-      help.querySelector('summary').setAttribute('aria-label', 'Hjelp til ' + letter + '-leddet');
-      label.firstElementChild.textContent = letter;
+      help.querySelector('summary').setAttribute('aria-label', control === setpoint ? 'Hjelp til børverdi' : 'Hjelp til ' + name + '-leddet');
+      label.firstElementChild.textContent = name;
       const steps = node('div', '', 'pid-step-buttons');
       for (const [caption, direction] of [['−', 'Senk'], ['+', 'Øk']]) {
         const button = node('button', caption, 'secondary');
         button.type = 'button';
-        button.setAttribute('aria-label', direction + ' ' + letter);
+        button.setAttribute('aria-label', direction + ' ' + name);
         button.addEventListener('click', () => {
           const previous = control.input.value;
           if (direction === 'Øk') control.input.stepUp();
