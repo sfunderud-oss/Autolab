@@ -300,7 +300,8 @@ test('Nye mestringsresultater lagres lokalt uten å flytte pilotens resultater',
 });
 
 test('PID i sanntid deler tidssteg, støtter sammenligning og stopper ved navigasjon', async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: new Date('2026-12-08T11:59:59Z') });
+  await page.clock.pauseAt(new Date('2026-12-08T12:00:00Z'));
   await page.goto(processPage + '#kapittel-3');
   const button = name => page.getByRole('button', { name, exact: true });
   const time = page.locator('#controlTime');
@@ -340,5 +341,176 @@ test('PID i sanntid deler tidssteg, støtter sammenligning og stopper ved naviga
   await expect(button('Start sanntid')).toHaveCount(0);
   await page.locator('[data-chapter="3"]').click();
   await expect(time).toHaveText('0 s');
+  await expectNoOverflow(page);
+});
+
+test('PID-laben gjentar et lastsprang og stopper ved valgt tid', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T11:59:59Z') });
+  await page.clock.pauseAt(new Date('2026-12-08T12:00:00Z'));
+  await page.goto(processPage + '#kapittel-3');
+  const button = name => page.getByRole('button', { name, exact: true });
+  const select = name => page.getByRole('combobox', { name, exact: true });
+  const time = page.locator('#controlTime');
+  const load = page.locator('#controlLoad');
+  await select('Regulatoroppsett').selectOption('pi');
+  await expect(select('Reguleringsmodus')).toHaveValue('pi');
+  await expect(page.getByRole('slider', { name: 'Proporsjonalforsterkning' })).toHaveValue('1.2');
+  await select('Forsøkstype').selectOption('step');
+  await select('Forsøkslengde').selectOption('30');
+  await select('Avspillingsfart').selectOption('5');
+  await button('Start sanntid').click();
+  await page.clock.runFor(1800);
+  await expect(time).toHaveText('9 s');
+  await expect(load).toHaveText('10 %');
+  await page.clock.runFor(200);
+  await expect(time).toHaveText('10 s');
+  await expect(load).toHaveText('20 %');
+  await page.clock.runFor(4500);
+  await expect(time).toHaveText('30 s');
+  await expect(button('Start sanntid')).toBeDisabled();
+  await expect(button('Gå 1 s frem')).toBeDisabled();
+  await button('Lagre som referanse').click();
+  await expect(page.getByText('Referansekurve', { exact: true })).toBeVisible();
+  await button('Start nytt forsøk').click();
+  await expect(time).toHaveText('0 s');
+  await expect(load).toHaveText('10 %');
+  await expect(page.getByText('Referansekurve', { exact: true })).toBeVisible();
+  await select('Regulatoroppsett').selectOption('pid');
+  await button('Start sanntid').click();
+  await page.clock.runFor(6500);
+  await expect(time).toHaveText('30 s');
+  await expect(page.getByText(/Forsøkene har samme startverdi/)).toBeVisible();
+  await expectNoOverflow(page);
+});
+
+test('PID-grafen oppdateres mellom målepunkt og står stille ved pause', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T11:59:59Z') });
+  await page.clock.pauseAt(new Date('2026-12-08T12:00:00Z'));
+  await page.goto(processPage + '#kapittel-3');
+  const button = name => page.getByRole('button', { name, exact: true });
+  const chart = page.locator('.pid-plot canvas');
+  const frame = () => chart.evaluate(canvas => canvas.toDataURL());
+  const time = page.locator('#controlTime');
+  await button('Start sanntid').click();
+  await page.clock.runFor(200);
+  const early = await frame();
+  await page.clock.runFor(500);
+  const middle = await frame();
+  expect(middle).not.toBe(early);
+  await expect(time).toHaveText('0 s');
+  await expect(page.locator('#controlMeasured')).toHaveText('40 %');
+  await button('Pause sanntid').click();
+  await page.clock.runFor(1500);
+  expect(await frame()).toBe(middle);
+  await button('Start sanntid').click();
+  await page.clock.runFor(300);
+  await expect(time).toHaveText('1 s');
+  await expect(page.locator('#controlMeasured')).toHaveText('38 %');
+});
+
+test('PID-grafen ruller med samme fart på hver side av hele sekunder', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T11:59:59Z') });
+  await page.clock.pauseAt(new Date('2026-12-08T12:00:00Z'));
+  await page.goto(processPage + '#kapittel-3');
+  const chart = page.locator('.pid-plot canvas');
+  await chart.evaluate(canvas => {
+    const ctx = canvas.getContext('2d');
+    const fillText = ctx.fillText;
+    ctx.fillText = function (label, x, ...rest) {
+      if (label === '20 s') canvas.dataset.tickX = x;
+      return fillText.call(this, label, x, ...rest);
+    };
+  });
+  const tickX = async () => Number(await chart.getAttribute('data-tick-x'));
+  await page.getByRole('button', { name: 'Start sanntid', exact: true }).click();
+  await page.clock.runFor(30000);
+  const atEdge = await tickX();
+  await page.clock.runFor(100);
+  const pastEdge = await tickX();
+  await page.clock.runFor(800);
+  const beforeSecond = await tickX();
+  await page.clock.runFor(100);
+  const atSecond = await tickX();
+  await page.clock.runFor(100);
+  const afterSecond = await tickX();
+  const distance = atEdge - pastEdge;
+  expect(distance).toBeGreaterThan(0);
+  expect(beforeSecond - atSecond).toBeCloseTo(distance, 6);
+  expect(atSecond - afterSecond).toBeCloseTo(distance, 6);
+});
+
+test('PID-kapitlet forklarer regulatorvalget før forsøket og gir hjelp ved innstillingene', async ({ page }) => {
+  await page.goto(processPage + '#kapittel-3');
+  const intro = page.getByRole('heading', { name: 'Slik virker P, I og D' });
+  await expect(intro).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Når velger vi P, PI eller PID?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Målestøy og lastendring' })).toBeVisible();
+  expect(await intro.evaluate(heading => Boolean(
+    heading.compareDocumentPosition(document.querySelector('.pid-lab')) & Node.DOCUMENT_POSITION_FOLLOWING
+  ))).toBe(true);
+
+  const settings = page.locator('.pid-panel').locator('input, select');
+  await expect(settings).toHaveCount(12);
+  expect(await settings.evaluateAll(fields => fields.every(field => {
+    const help = document.getElementById(field.getAttribute('aria-describedby'));
+    return help?.classList.contains('pid-parameter-help') && help.textContent.length > 10;
+  }))).toBe(true);
+
+  const mode = page.getByRole('combobox', { name: 'Reguleringsmodus', exact: true });
+  const p = page.getByRole('slider', { name: 'Proporsjonalforsterkning' });
+  const i = page.getByRole('slider', { name: 'Integralleddets forsterkning' });
+  const d = page.getByRole('slider', { name: 'Derivatforsterkning' });
+  await expect(page.getByRole('slider', { name: 'Manuelt pådrag' })).toHaveAccessibleDescription(/Bestemmer pådraget direkte/);
+  await mode.selectOption('p');
+  await expect(p).toHaveAccessibleDescription(/Kp avgjør/);
+  await expect(i).toBeHidden();
+  await mode.selectOption('pi');
+  await expect(i).toHaveAccessibleDescription(/Ki avgjør/);
+  await expect(d).toBeHidden();
+  await mode.selectOption('pid');
+  await expect(d).toHaveAccessibleDescription(/Kd avgjør/);
+  const noise = page.getByRole('combobox', { name: 'Målestøy', exact: true });
+  await expect(noise).toHaveAccessibleDescription(/±2 prosentpoeng på målingen/);
+  await noise.selectOption('on');
+  await expect(page.locator('#controlMeasured')).toHaveText('38 %');
+  await expect(page.locator('#controlPhysical')).toHaveText('40 %');
+  await expectNoOverflow(page);
+});
+
+test('PID kan finjusteres mens grafen er synlig og simuleringen kjører', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T11:59:59Z') });
+  await page.clock.pauseAt(new Date('2026-12-08T12:00:00Z'));
+  await page.goto(processPage + '#kapittel-3');
+  const mode = page.getByRole('combobox', { name: 'Reguleringsmodus', exact: true });
+  const button = name => page.getByRole('button', { name, exact: true });
+  const p = page.getByRole('slider', { name: 'Proporsjonalforsterkning' });
+  const i = page.getByRole('slider', { name: 'Integralleddets forsterkning' });
+  const d = page.getByRole('slider', { name: 'Derivatforsterkning' });
+  await mode.selectOption('p');
+  await expect(button('Øk P')).toBeVisible();
+  await expect(button('Øk I')).toBeHidden();
+  await mode.selectOption('pi');
+  await expect(button('Øk I')).toBeVisible();
+  await expect(button('Øk D')).toBeHidden();
+  await mode.selectOption('pid');
+
+  await page.locator('.pid-lab').evaluate(lab => lab.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  const canvas = page.locator('.pid-plot canvas');
+  await expect(canvas).toBeInViewport({ ratio: 1 });
+  await expect(button('Start sanntid')).toBeInViewport({ ratio: 1 });
+  await expect(button('Øk D')).toBeInViewport({ ratio: 1 });
+  await button('Start sanntid').click();
+  await button('Øk P').click();
+  await button('Senk I').press('Enter');
+  await button('Øk D').click();
+  await expect(p).toHaveValue('2.1');
+  await expect(i).toHaveValue('0.1');
+  await expect(d).toHaveValue('1.1');
+  await expect(button('Pause sanntid')).toBeVisible();
+  await page.clock.runFor(1000);
+  await expect(page.locator('#controlTime')).toHaveText('1 s');
+  await expect(canvas).toBeInViewport({ ratio: 1 });
+  await page.getByText('Hjelp', { exact: true }).last().click();
+  await expect(page.getByText(/Kd avgjør/)).toBeVisible();
   await expectNoOverflow(page);
 });

@@ -66,7 +66,7 @@ const ProcessModels = (() => {
       buttons.append(button);
     }
     render();
-    return { render, buttons };
+    return { render, buttons, controls, results, explanation };
   }
 
   function measurement(host, { signal }) {
@@ -117,47 +117,72 @@ const ProcessModels = (() => {
     host.querySelector('dl').after(fill);
   }
 
-  function drawControlTrend(canvas, points) {
+  function drawControlTrend(canvas, points, reference, duration) {
+    const bounds = canvas.getBoundingClientRect();
+    const width = Math.max(240, Math.round(bounds.width));
+    const height = Math.max(180, Math.round(bounds.height));
+    const ratio = window.devicePixelRatio || 1;
+    const pixelWidth = Math.round(width * ratio);
+    const pixelHeight = Math.round(height * ratio);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
     const ctx = canvas.getContext('2d');
-    const width = canvas.width, height = canvas.height;
-    const left = 40, right = width - 16, top = 16, bottom = height - 27;
-    const start = points[0].seconds;
-    const end = Math.max(start + 10, points.at(-1).seconds);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const left = 37, right = width - 20, top = 18, bottom = height - 29;
+    const windowSeconds = duration || 30;
+    const end = duration || Math.max(windowSeconds, points.at(-1).seconds);
+    const start = end - windowSeconds;
     const x = time => left + (time - start) / (end - start) * (right - left);
     const y = percent => bottom - percent / 100 * (bottom - top);
     ctx.clearRect(0, 0, width, height);
-    ctx.font = '16px system-ui';
-    ctx.fillStyle = '#294459';
-    ctx.strokeStyle = '#cbdbe5';
+    ctx.font = '12px system-ui';
+    ctx.fillStyle = '#c2d5df';
+    ctx.strokeStyle = '#334c5c';
     ctx.lineWidth = 1;
     for (const tick of [0, 25, 50, 75, 100]) {
-      ctx.fillText(String(tick), 5, y(tick) + 5);
+      ctx.fillText(tick + ' %', 3, y(tick) + 4);
       ctx.beginPath();
       ctx.moveTo(left, y(tick));
       ctx.lineTo(right, y(tick));
       ctx.stroke();
     }
-    ctx.fillText(start + ' s', left, height - 6);
-    ctx.textAlign = 'right';
-    ctx.fillText(end + ' s', right, height - 6);
+    ctx.textAlign = 'center';
+    const tickInterval = windowSeconds / 3;
+    for (let tick = Math.ceil(start / tickInterval) * tickInterval; tick <= end; tick += tickInterval) {
+      ctx.fillText(AutoLabUI.formatNumber(tick) + ' s', x(tick), height - 8);
+      ctx.beginPath();
+      ctx.moveTo(x(tick), top);
+      ctx.lineTo(x(tick), bottom);
+      ctx.stroke();
+    }
     ctx.textAlign = 'left';
-    for (const [key, color, dash] of [
-      ['setpoint', '#604498', [8, 5]], ['pv', '#006c62', []], ['output', '#9b5009', [3, 4]],
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, top - 5, right - left + 4, bottom - top + 10);
+    ctx.clip();
+    for (const [series, key, color, dash] of [
+      [reference, 'pv', '#bdb1f2', [3, 5]],
+      [points, 'setpoint', '#81c5ff', [8, 5]],
+      [points, 'output', '#ffc27b', [3, 4]],
+      [points, 'pv', '#6de3ba', []],
     ]) {
+      if (!series?.length) continue;
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.setLineDash(dash);
       ctx.beginPath();
-      ctx.moveTo(x(start), y(points[0][key]));
-      for (const point of points.slice(1)) ctx.lineTo(x(point.seconds), y(point[key]));
+      ctx.moveTo(x(series[0].seconds), y(series[0][key]));
+      for (const point of series.slice(1)) ctx.lineTo(x(point.seconds), y(point[key]));
       ctx.stroke();
-      const last = points.at(-1);
+      const last = series.at(-1);
       ctx.beginPath();
       ctx.arc(x(last.seconds), y(last[key]), 3, 0, 2 * Math.PI);
       ctx.fill();
     }
-    ctx.setLineDash([]);
+    ctx.restore();
   }
 
   function control(host, { signal, config }) {
@@ -175,7 +200,13 @@ const ProcessModels = (() => {
     const derivativeGain = range('Derivatforsterkning', 0, 5, 1, 's');
     derivativeGain.input.step = '.1';
     const noise = pick('Målestøy', onOff, 'off');
+    const experiment = pick('Forsøkstype', [['steady', 'Børverdiprøve'], ['step', 'Lastsprang etter 10 s']], 'steady');
+    const duration = pick('Forsøkslengde', [['0', 'Fri kjøring'], ['30', '30 s'], ['60', '60 s']], '0');
+    const speed = pick('Avspillingsfart', [['1', '1× sanntid'], ['2', '2×'], ['5', '5×']], '1');
+    const preset = pick('Regulatoroppsett', [['custom', 'Egne innstillinger'], ['p', 'P · grunnforsøk'],
+      ['pi', 'PI · rolig'], ['pid', 'PID · med D-ledd']], 'custom');
     const demand = range('Forstyrrelse', 0, 40, 10, '%');
+    const load = metric('Aktuell last', 'controlLoad');
     const measured = metric('Prosessverdi', 'controlMeasured');
     const error = metric('Avvik', 'controlError');
     const effort = metric('Pådrag i siste steg', 'controlEffort');
@@ -186,8 +217,9 @@ const ProcessModels = (() => {
     const history = node('details');
     history.append(node('summary', 'Trend · fire siste steg'), trend);
     let y = 40, output = 40, integral = 0, seconds = 0, d = 0, previousPV = null;
-    const pv = () => clamp(y + (noise.input.value === 'on' ? (seconds % 2 ? 2 : -2) : 0), 0, 100);
+    const pv = (level = y) => clamp(level + (noise.input.value === 'on' ? (seconds % 2 ? 2 : -2) : 0), 0, 100);
     const deviation = () => Number(setpoint.input.value) - pv();
+    const currentLoad = () => clamp(Number(demand.input.value) + (tuning && experiment.input.value === 'step' && seconds >= 10 ? 10 : 0), 0, 40);
     const populate = () => {
       const selected = mode.input.value;
       manual.field.hidden = selected !== 'manual';
@@ -198,7 +230,7 @@ const ProcessModels = (() => {
       derivative.cell.hidden = selected !== 'pid';
       physical.cell.hidden = noise.input.value !== 'on';
       setReadings([[measured, pv(), '%'], [error, deviation(), 'prosentpoeng'], [effort, output, '%'],
-        [elapsed, seconds, 's'], [derivative, d, 'prosentpoeng'], [physical, y, '%']]);
+        [elapsed, seconds, 's'], [derivative, d, 'prosentpoeng'], [physical, y, '%'], [load, currentLoad(), '%']]);
       if (seconds && (output === 0 || output === 100)) return 'Pådraget er ved en fysisk grense. Et vedvarende avvik kan skyldes for stort prosessbehov.';
       if (selected === 'pid') return 'D-bidraget motvirker rask endring i målingen. Målestøy kan derfor gi store pådragsendringer.';
       if (selected === 'pi') return 'PI bruker avviket nå og avviket som har samlet seg over tid. Gå ett steg frem for å følge virkningen.';
@@ -216,11 +248,10 @@ const ProcessModels = (() => {
       if (tuning && seconds) trial.changed = true;
     }, { signal });
     const canvas = node('canvas', '', 'lab-chart');
-    canvas.width = 540;
-    canvas.height = 205;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Trend i prosent. Børverdi er stiplet lilla, målt prosessverdi er heltrukken grønn, og pådrag er prikket oransje. Siste målinger finnes i trendloggen.');
+    canvas.setAttribute('aria-label', 'Trend i prosent. Børverdi er stiplet blå, målt prosessverdi er heltrukken grønn, pådrag er prikket oransje og lagret prosessverdi er prikket lilla. Siste målinger finnes i trendloggen.');
     const comparison = node('p', '', 'model-note');
+    const referenceSummary = node('p', '', 'model-note');
     const sample = () => ({ seconds, pv: pv(), setpoint: Number(setpoint.input.value), output });
     let points = [sample()];
     const emptyTrial = () => ({ sumError: 0, above: 0, saturated: 0, conditions: null, settings: null, changed: false });
@@ -228,44 +259,68 @@ const ProcessModels = (() => {
     const status = node('span', 'Pauset', 'model-note');
     status.setAttribute('role', 'status');
     let runButton, saveButton;
+    const framesPerStep = 40;
+    let frame = 0;
+    function draw() {
+      let visiblePoints = points;
+      if (frame) {
+        const progress = frame / framesPerStep;
+        const upcoming = nextControlStep();
+        const level = y + progress * (upcoming.level - y);
+        visiblePoints = [...points, { ...sample(), seconds: seconds + progress, pv: pv(level), output: upcoming.output }];
+      }
+      drawControlTrend(canvas, visiblePoints, reference?.points, Number(duration.input.value));
+    }
+    const comparisonHelp = node('p', '', 'pid-comparison-help');
+    const referenceKey = node('span', 'Referansekurve', 'pid-reference-key');
     const describe = run => 'Snittavvik ' + value(run.sumError / run.seconds, 'prosentpoeng') +
       ' · største overskridelse ' + value(run.above, 'prosentpoeng') + ' · metning ' + value(run.saturated, 's');
     function updateTrial() {
-      drawControlTrend(canvas, points);
+      draw();
+      referenceKey.hidden = !reference;
       const now = seconds ? describe({ ...trial, seconds }) : 'Kjør et forsøk for å få målinger.';
-      const saved = reference ? ' Referanse (' + reference.seconds + ' s): ' + describe(reference) + '.' : '';
+      referenceSummary.hidden = !reference;
+      referenceSummary.textContent = reference ? 'Referanse (' + reference.seconds + ' s): ' + describe(reference) + '.' : '';
       const equal = reference && seconds === reference.seconds && trial.conditions === reference.conditions &&
         !trial.changed && !reference.changed;
-      const guidance = equal ? ' Forsøkene har samme startverdi, børverdi, last, støy og varighet. Sammenlign snittavvik, overskridelse og metning.'
+      const guidance = equal ? ' Forsøkene har samme startverdi, børverdi, lastforløp, støy og varighet. Sammenlign snittavvik, overskridelse og metning.'
         : reference ? ' Bruk samme børverdi, last, støy og antall sekunder. Hold regulatorinnstillingene faste innenfor hvert forsøk.' : '';
-      const summary = 'Dette forsøket (' + seconds + ' s): ' + now + saved + guidance;
+      const summary = 'Dette forsøket (' + seconds + ' s): ' + now;
+      comparisonHelp.textContent = guidance.trim();
       if (comparison.textContent !== summary) comparison.textContent = summary;
       saveButton.disabled = !seconds || trial.changed || timer !== null;
+      const atEnd = Number(duration.input.value) > 0 && seconds >= Number(duration.input.value);
+      runButton.disabled = atEnd;
+      stepButton.disabled = atEnd || timer !== null;
+    }
+
+    function nextControlStep() {
+      const selected = mode.input.value;
+      const measurement = pv();
+      const e = deviation();
+      const derivative = selected === 'pid' && previousPV !== null
+        ? -Number(derivativeGain.input.value) * (measurement - previousPV) : 0;
+      const basis = 40 + Number(gain.input.value) * e + derivative;
+      const accumulated = selected === 'pi' || selected === 'pid'
+        ? integrate(integral, Number(rate.input.value) * e, basis, e) : integral;
+      const effort = selected === 'manual' ? Number(manual.input.value) : clamp(basis + accumulated, 0, 100);
+      const level = clamp(y + (effort - currentLoad() - y) / 5, 0, 100);
+      return { selected, measurement, derivative, integral: accumulated, output: effort, level };
     }
 
     function advance() {
       if (tuning && !seconds) points[0] = sample();
-      const selected = mode.input.value;
-      const measurement = pv();
-      const e = deviation();
-      d = selected === 'pid' && previousPV !== null
-        ? -Number(derivativeGain.input.value) * (measurement - previousPV) : 0;
-      previousPV = measurement;
-      const basis = 40 + Number(gain.input.value) * e + d;
-      if (selected === 'pi' || selected === 'pid') {
-        integral = integrate(integral, Number(rate.input.value) * e, basis, e);
-      }
-      output = selected === 'manual' ? Number(manual.input.value) : clamp(basis + integral, 0, 100);
-      y = clamp(y + (output - Number(demand.input.value) - y) / 5, 0, 100);
+      const step = nextControlStep();
+      ({ derivative: d, measurement: previousPV, integral, output, level: y } = step);
       seconds++;
       const point = sample();
       trend.append(node('li', value(seconds, 's') + ' · SP ' + value(point.setpoint, '%') + ' · PV ' + value(point.pv, '%') +
         ' · avvik ' + value(deviation(), 'prosentpoeng') + ' · pådrag ' + value(output, '%')));
       if (trend.children.length > 4) trend.firstElementChild.remove();
       if (!tuning) return;
-      const conditions = [point.setpoint, demand.input.value, noise.input.value].join('/');
-      const parameters = { manual: [manual], p: [gain], pi: [gain, rate], pid: [gain, rate, derivativeGain] }[selected];
-      const settings = [selected, ...parameters.map(parameter => parameter.input.value)].join('/');
+      const conditions = [point.setpoint, demand.input.value, noise.input.value, experiment.input.value].join('/');
+      const parameters = { manual: [manual], p: [gain], pi: [gain, rate], pid: [gain, rate, derivativeGain] }[step.selected];
+      const settings = [step.selected, ...parameters.map(parameter => parameter.input.value)].join('/');
       trial.conditions ??= conditions;
       trial.settings ??= settings;
       trial.changed ||= trial.conditions !== conditions || trial.settings !== settings;
@@ -278,7 +333,7 @@ const ProcessModels = (() => {
 
     function resetTrial() {
       y = output = 40;
-      integral = seconds = d = 0;
+      integral = seconds = d = frame = 0;
       previousPV = null;
       trend.replaceChildren();
       trial = emptyTrial();
@@ -286,13 +341,14 @@ const ProcessModels = (() => {
     }
 
     const ui = mount(host, signal, [mode, setpoint, manual, gain, rate, derivativeGain, demand, noise],
-      [measured, error, effort, elapsed, derivative, physical], populate, [
-      ['Gå 1 s frem', () => { advance(); if (tuning) updateTrial(); }],
+      [measured, error, effort, elapsed, derivative, physical, ...(tuning ? [load] : [])], populate, [
+      ['Gå 1 s frem', () => { frame = 0; advance(); if (tuning) updateTrial(); }],
       ['Nullstill reguleringen', () => {
         if (tuning) pause();
         mode.input.value = 'manual'; setpoint.input.value = 60; manual.input.value = 40;
         gain.input.value = 2; rate.input.value = '.2'; derivativeGain.input.value = 1;
         demand.input.value = 10; noise.input.value = 'off';
+        experiment.input.value = 'steady'; duration.input.value = '0'; speed.input.value = '1'; preset.input.value = 'custom';
         reference = null;
         resetTrial();
         if (tuning) updateTrial();
@@ -300,13 +356,14 @@ const ProcessModels = (() => {
     ]);
     host.append(history);
     if (!tuning) return;
+    const stepButton = ui.buttons.firstElementChild;
 
     function pause() {
       clearInterval(timer);
       timer = null;
       runButton.textContent = 'Start sanntid';
       status.textContent = 'Pauset';
-      ui.buttons.firstElementChild.disabled = false;
+      stepButton.disabled = false;
       updateTrial();
     }
 
@@ -318,31 +375,135 @@ const ProcessModels = (() => {
       liveControls.append(button);
       return button;
     }
-    runButton = action('Start sanntid', () => {
-      if (timer !== null) { pause(); return; }
+    function schedule() {
+      clearInterval(timer);
       timer = setInterval(() => {
+        frame += Number(speed.input.value);
+        if (frame < framesPerStep) { draw(); return; }
+        frame -= framesPerStep;
         advance();
         ui.render();
-        updateTrial();
-      }, 1000);
+        if (seconds === Number(duration.input.value)) { frame = 0; pause(); }
+        else updateTrial();
+      }, 1000 / framesPerStep);
+      status.textContent = speed.input.value === '1' ? 'Kjører · sanntid' : 'Kjører · ' + speed.input.value + '× fart';
+    }
+    runButton = action('Start sanntid', () => {
+      if (timer !== null) { pause(); return; }
+      schedule();
       runButton.textContent = 'Pause sanntid';
-      status.textContent = 'Kjører · 1 steg per sekund';
-      ui.buttons.firstElementChild.disabled = true;
+      stepButton.disabled = true;
       saveButton.disabled = true;
     });
-    action('Start nytt forsøk', () => { pause(); resetTrial(); ui.render(); updateTrial(); });
-    saveButton = action('Lagre som referanse', () => { reference = { ...trial, seconds }; updateTrial(); });
-    liveControls.append(status);
-    const legend = node('p', 'Prosent · Stiplet lilla: børverdi · Heltrukken grønn: målt prosessverdi · Prikket oransje: pådrag', 'model-note');
-    ui.buttons.before(liveControls);
-    ui.buttons.after(canvas, legend, comparison);
+    runButton.className = 'pid-run';
+    const newTrial = () => { pause(); resetTrial(); ui.render(); updateTrial(); };
+    action('Start nytt forsøk', newTrial);
+    saveButton = action('Lagre som referanse', () => {
+      reference = { ...trial, seconds, points: [...points] };
+      updateTrial();
+    });
+    const transport = node('div', '', 'lab-row pid-transport');
+    transport.append(runButton, status);
+    liveControls.append(...ui.buttons.children);
+
+    const presets = { p: [2, .2, 0], pi: [1.2, .3, 0], pid: [2, .2, 1] };
+    preset.input.addEventListener('input', () => {
+      const selected = preset.input.value;
+      if (selected === 'custom') return;
+      const [kp, ki, kd] = presets[selected];
+      mode.input.value = selected;
+      gain.input.value = kp;
+      rate.input.value = ki;
+      derivativeGain.input.value = kd;
+      newTrial();
+    }, { signal });
+    for (const parameter of [mode, gain, rate, derivativeGain, manual]) {
+      parameter.input.addEventListener('input', () => { preset.input.value = 'custom'; }, { signal });
+    }
+    for (const setting of [experiment, duration]) setting.input.addEventListener('input', newTrial, { signal });
+    speed.input.addEventListener('input', () => { if (timer !== null) schedule(); }, { signal });
+    for (const setting of [setpoint, noise, demand]) setting.input.addEventListener('input', () => {
+      if (!seconds) { points[0] = sample(); updateTrial(); }
+    }, { signal });
+
+    const lab = node('div', '', 'pid-lab');
+    const scope = node('div', '', 'pid-scope');
+    const plot = node('div', '', 'pid-plot');
+    const legend = node('div', '', 'pid-legend');
+    for (const [label, className] of [['Børverdi', 'pid-sp-key'], ['Prosessverdi', 'pid-pv-key'], ['Pådrag', 'pid-output-key']]) {
+      legend.append(node('span', label, className));
+    }
+    legend.append(referenceKey);
+    plot.append(legend, canvas);
+    scope.append(plot, transport);
+    const readouts = node('div', '', 'pid-scope pid-readouts');
+    readouts.append(ui.results, liveControls, comparison, referenceSummary, comparisonHelp, history);
+    const tuningPanel = node('div', '', 'pid-panel pid-tuning');
+    const tuningControls = node('div', '', 'pid-gains');
+    const panel = node('div', '', 'pid-panel');
+    const trialControls = node('div', '', 'model-controls');
+    for (const [key, control, description] of [
+      ['experiment', experiment, 'Børverdiprøven starter på 40 % prosessverdi. Lastspranget øker lasten med opptil 10 prosentpoeng etter 10 s. Et nytt valg starter forsøket på nytt.'],
+      ['duration', duration, 'Velg fri kjøring eller automatisk stopp ved 30 eller 60 simulerte sekunder. Et nytt valg starter forsøket på nytt.'],
+      ['speed', speed, 'Velg hvor fort forsøket spilles av. Modellen beregner fortsatt ett regulatorsteg per simulert sekund.'],
+      ['preset', preset, 'Fyller inn startverdier for P, PI eller PID og starter et nytt forsøk. Juster videre under Egne innstillinger.'],
+      ['mode', mode, 'Velg fast manuelt pådrag eller hvilke ledd som styrer automatisk. P bruker avviket nå, PI legger til I, og PID legger til D.'],
+      ['setpoint', setpoint, 'Målet regulatoren forsøker å nå. Avviket er børverdi minus målt prosessverdi.'],
+      ['manual', manual, 'Bestemmer pådraget direkte i manuell modus. Pådraget følger den verdien du velger.'],
+      ['gain', gain, 'Kp avgjør hvor kraftig regulatoren reagerer på avviket akkurat nå. En høy verdi kan gi oversving.'],
+      ['rate', rate, 'Ki avgjør hvor fort korreksjonen bygges opp mens avviket varer. 0 per sekund kobler ut I-leddet i et nytt forsøk.'],
+      ['derivative', derivativeGain, 'Kd avgjør hvor sterkt raske måleendringer påvirker pådraget. Høy verdi kan gi mer urolig pådrag ved støy.'],
+      ['disturbance', demand, 'Belastning på selve prosessen. Øk den for å etterligne at varmeveksleren må varme opp mer kaldt produkt.'],
+      ['noise', noise, 'Legger vekselvis ±2 prosentpoeng på målingen. Sammenlign målt og faktisk prosessverdi over grafen.'],
+    ]) {
+      const help = node('small', description, 'pid-parameter-help');
+      help.id = 'pid-help-' + key;
+      control.input.setAttribute('aria-describedby', help.id);
+      control.field.append(help);
+    }
+    const modeHelp = node('details', '', 'pid-field-help');
+    modeHelp.append(node('summary', 'Hjelp til modus'), mode.field.querySelector('small'));
+    for (const [letter, control] of [['P', gain], ['I', rate], ['D', derivativeGain]]) {
+      const label = control.field;
+      const help = node('details', '', 'pid-field-help');
+      help.append(node('summary', 'Hjelp'), label.querySelector('small'));
+      help.querySelector('summary').setAttribute('aria-label', 'Hjelp til ' + letter + '-leddet');
+      label.firstElementChild.textContent = letter;
+      const steps = node('div', '', 'pid-step-buttons');
+      for (const [caption, direction] of [['−', 'Senk'], ['+', 'Øk']]) {
+        const button = node('button', caption, 'secondary');
+        button.type = 'button';
+        button.setAttribute('aria-label', direction + ' ' + letter);
+        button.addEventListener('click', () => {
+          const previous = control.input.value;
+          if (direction === 'Øk') control.input.stepUp();
+          else control.input.stepDown();
+          if (control.input.value !== previous) control.input.dispatchEvent(new Event('input', { bubbles: true }));
+        }, { signal });
+        steps.append(button);
+      }
+      const group = node('div', '', 'pid-gain');
+      group.hidden = label.hidden;
+      label.hidden = false;
+      group.append(label, steps, help);
+      control.field = group;
+      tuningControls.append(group);
+    }
+    tuningPanel.append(node('h4', 'Regulatorjustering'), mode.field, modeHelp, tuningControls);
+    trialControls.append(experiment.field, duration.field, speed.field, preset.field);
+    panel.append(node('h4', 'Forsøksinnstillinger'), trialControls,
+      node('h4', 'Prosessinnstillinger'), ui.controls, ui.explanation);
+    lab.append(scope, tuningPanel, readouts, panel);
+    host.replaceChildren(lab);
+    const resize = new ResizeObserver(draw);
+    resize.observe(canvas);
     updateTrial();
 
     const article = host.closest('#learn');
     const visibility = new MutationObserver(() => { if (article.hidden && timer !== null) pause(); });
     if (article) visibility.observe(article, { attributes: true, attributeFilter: ['hidden'] });
     document.addEventListener('visibilitychange', () => { if (document.hidden && timer !== null) pause(); }, { signal });
-    return () => { clearInterval(timer); visibility.disconnect(); };
+    return () => { clearInterval(timer); visibility.disconnect(); resize.disconnect(); };
   }
 
   function diagnosis(host, { signal }) {
