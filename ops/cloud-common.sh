@@ -73,6 +73,22 @@ revision_value() {
   jq -er --arg name "$2" '.spec.containers[0].env[] | select(.name == $name) | .value' <<< "$1"
 }
 
+registry_runtime_image() {
+  local image=$1 manifest=$2 digest
+  digest=$(jq -er --arg published "${image##*@}" '
+    if .schemaVersion != 2 then error("Ukjent manifestversjon")
+    elif .mediaType == "application/vnd.oci.image.index.v1+json"
+      or .mediaType == "application/vnd.docker.distribution.manifest.list.v2+json" then
+      [.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64") | .digest]
+      | if length == 1 then .[0] else error("Bildeindeksen må ha ett linux/amd64-bilde") end
+    elif .mediaType == "application/vnd.oci.image.manifest.v1+json"
+      or .mediaType == "application/vnd.docker.distribution.manifest.v2+json" then $published
+    else error("Ukjent type containermanifest") end
+    | select(type == "string" and test("^sha256:[0-9a-f]{64}$"))
+  ' <<< "$manifest") || return
+  printf '%s@%s\n' "${image%@*}" "$digest"
+}
+
 revision_has_image() {
   local config=$1 image=$2
   jq -e --arg digest "${image##*@}" '
