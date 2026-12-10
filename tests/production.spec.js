@@ -22,6 +22,7 @@ test('Lærer gir personlig kode, eleven fortsetter etter omlasting, læreren ser
     await expect(page.locator('#student')).toHaveText('QX');
     await page.getByRole('link', { name: 'Åpne prosessinstrumentering →' }).click();
     await expect(page.locator('#student')).toHaveText('QX');
+    await page.locator('[data-chapter="1"]').click();
     await page.reload();
     await expect(page.locator('#student')).toHaveText('QX');
     await expectNoOverflow(page);
@@ -35,6 +36,14 @@ test('Lærer gir personlig kode, eleven fortsetter etter omlasting, læreren ser
     }
     await expect(page.locator('#result')).toBeVisible();
     await expect.poll(() => backend.store.list('events').length).toBeGreaterThanOrEqual(5);
+    await page.goto(url + 'prosess.html#kapittel-5');
+    await expect(page.locator('#progress')).toContainText('Kun lokal egenvurdering');
+    await page.getByRole('button', { name: 'Øv', exact: true }).click();
+    await page.locator('#driveAnswer').fill('80');
+    await page.locator('#submit').click();
+    await expect(page.locator('#feedback')).toContainText('Riktig svar');
+    expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('autolab.central.queue.'))
+      .map(key => JSON.parse(localStorage.getItem(key)).data.kapittel_id))).not.toContain('k5');
     for (const item of backend.store.list('events')) expect(item.row.at(-1)).toBe('TEST');
     expect((await page.context().cookies()).find(cookie => cookie.name === 'autolab-student').httpOnly).toBe(true);
     await page.goto(url + 'laerer.html');
@@ -63,7 +72,7 @@ test('En offline-kø leveres bare når riktig elev logger inn igjen', async ({ p
     await page.goto(url);
     await login(page, first.code, 'TEST-2AUTB');
     await expect(page.locator('#student')).toHaveText('QX');
-    await page.goto(url + 'prosess.html');
+    await page.goto(url + 'prosess.html#kapittel-1');
     await page.getByRole('button', { name: 'Marker utforskingen som fullført' }).click();
     await expect(page.locator('[data-sync-status]')).toContainText('lokal kø');
     await page.getByRole('button', { name: 'Logg ut elev' }).click();
@@ -71,7 +80,7 @@ test('En offline-kø leveres bare når riktig elev logger inn igjen', async ({ p
     unavailable = false;
     await login(page, second.code, 'TEST-2AUTB', 'ZX');
     await expect(page.locator('#student')).toHaveText('ZX');
-    await page.goto(url + 'prosess.html');
+    await page.goto(url + 'prosess.html#kapittel-1');
     await page.getByRole('button', { name: 'Marker utforskingen som fullført' }).click();
     await expect.poll(() => backend.store.list('events').length).toBe(1);
     expect(backend.store.list('events')[0].studentId).toBe(second.id);
