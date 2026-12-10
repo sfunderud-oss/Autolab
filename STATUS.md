@@ -2,13 +2,13 @@
 
 ## Oppstart av sentral elevinnsamling
 
-Prosjekteier ønsker å starte piloten i 2AUTB. AutoLab `0.12.48` er verifisert i offentlig lokalmodus. Lærerpanelet og statistikken er prøvd med syntetiske profiler og Firestore Emulator. Det separate TEST-arket har de tre eksportfanene og bare kolonneoverskrifter. Det faktiske Google-miljøet må fortsatt verifiseres med dette arket, inkludert eksport, klasseskille og sletting. Skoleeiers godkjenning av behandling og oppbevaring dokumenteres før sentral innsamling aktiveres. [Kontroll i Cloud Shell](DRIFT.md#sjekk-i-faktisk-test-før-2autb)
+Skoleeier og prosjekteier har godkjent sentral elevinnsamling for 2AUTB. Siste bekreftede offentlige modus er `LOCAL`. Aktiveringsskriptet bruker eksisterende `autolab-517021`, en midlertidig privat Cloud Run-jobb, et isolert Firestore-navnerom og et separat syntetisk ark. Etter bestått kontroll verifiserer skriptet signert planlagt eksport før elevmottaket åpnes for 2AUTB. [Kontroll og aktivering i Cloud Shell](DRIFT.md#aktiver-2autb-i-produksjon)
 
 ## Felles lærerpanel
 
 Forsiden har én inngang til lærerfunksjonene. Lærere bruker samme økt til faglig tilbakemelding og tilgjengelige klassefunksjoner. Den delte koden gir tilgang til å sende tilbakemeldinger. Personlige lærerkoder avgrenses til tildelte klasser. Administratoren forvalter lærertilganger, leser faglige tilbakemeldinger og disponerer global Sheets-eksport når sentral drift er godkjent.
 
-I sentral TEST kan en lærer filtrere progresjon, testforsøk og feilanalyse på klasse, elev, fagmodul og periode. Klassekobling med engangskode er valgfri for læring. Rapportene bruker hendelser fra alle fem fagmoduler, inkludert prosess k5–k13 og systemer k1–k9. Den offentlige tjenesten bruker lokal progresjon. Godkjenning av reell sentral elevinnsamling og verifisering mot isolert Google TEST gjenstår. [Driftsveiledning](DRIFT.md#lærerpanel-og-administratorkode)
+Lærere med klassetilgang kan filtrere sentral progresjon, testforsøk og feilanalyse på klasse, elev, fagmodul og periode. Klassekobling med engangskode er valgfri for læring. Rapportene bruker hendelser fra alle fem fagmoduler, inkludert prosess k5–k13 og systemer k1–k9. Verifisering av signert eksport, syntetisk dataflyt og aktivering for 2AUTB gjenstår i Google Cloud. [Driftsveiledning](DRIFT.md#lærerpanel-og-administratorkode)
 
 ## Pedagogisk gjennomgang på eksisterende AutoLab VG2
 
@@ -102,7 +102,7 @@ Fire mottakstester og tolv nye Playwright-kjøringer passerte lokalt. Playwright
 
 Cloud Run-versjonen samler læringssidene, læreradministrasjonen og resultat-API-et under samme adresse. Læreren kan opprette klasser, utstede personlige koder, se progresjon, sperre profiler og bestille sletting. Elevens nettleser husker en verifisert økt. Tjenesten lagrer hendelser i Firestore og eksporterer med faste radnumre til eksisterende Sheets-faner. Løsningen er bygget for 2AUTB som første klasse, med flere klasser i samme installasjon. Repositoryets lokale utgave og gamle TEST-mottak er beholdt. [Produksjonsarkitektur](PRODUKSJON.md) · [Oppsett og drift](DRIFT.md)
 
-Tolv servertester passerte lokalt med fiktive profiler. Firestore Emulator bestod testen av engangskode, omlevering etter tapt ark-kvittering og sletting i den lokale journalen. Den siste verifiserte produksjonskoden passerte også 126 nettleserkjøringer og containerkontroll i GitHub Actions. Den faktiske Google-prøven krever lærerens isolerte TEST-oppsett med Cloud Run, Firestore og arktilgang. [Kontrollkommando og godkjenningssjekk](DRIFT.md#sjekk-i-faktisk-test-før-2autb)
+Tolv servertester passerte lokalt med fiktive profiler i denne utviklingsleveransen. Firestore Emulator bestod testen av engangskode, omlevering etter tapt ark-kvittering og sletting i den lokale journalen. Utgivelsen passerte også 126 nettleserkjøringer og containerkontroll i GitHub Actions. [Gjeldende kontroll i Google Cloud](DRIFT.md#aktiver-2autb-i-produksjon)
 
 ## Regresjonstest på develop
 
@@ -140,4 +140,4 @@ Mobilvisningen er emulert. Fysiske telefoner, andre nettlesermotorer og elevpubl
 
 ## Neste steg
 
-Verifiser den nye tjenesten mot et isolert TEST-ark i lærerens skyoppsett. Gjennomgå deretter tilgang, sletting, sikkerhetskopi og undervisningsflyt før eventuell godkjenning for 2AUTB. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk. [Driftsveiledning](DRIFT.md) · [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)
+Kjør produksjonskontrollen for 2AUTB og bekreft lærertilgang og planlagt eksport på den permanente adressen. Sammenlign skolens MX2-typeskilt, frontpanel og manual med treningsmodellen før verkstedbruk. [Driftsveiledning](DRIFT.md#aktiver-2autb-i-produksjon) · [Forslag til lærergjennomgang](EVALUERING.md#forslag-til-lærerens-gjennomgang)

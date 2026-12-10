@@ -61,6 +61,9 @@ function fakeReport() {
       for (const { target, table, row } of events) rows.set(table + '/' + target, copy(row));
       if (lose) { lose = false; throw new Error('Ambiguous response'); }
     },
+    async publishedRows(events) {
+      return events.map(({ table, target }) => copy(rows.get(table + '/' + target) ?? []));
+    },
     async clear(events) {
       for (const { table, target } of events) rows.delete(table + '/' + target);
     },

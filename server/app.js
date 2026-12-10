@@ -41,12 +41,13 @@ async function jsonBody(request) {
   catch { throw new HttpError(400, 'Forespørselen kan ikke leses.'); }
 }
 
-function createApp({ service, exporter, authorizeExport, origin, environment, sheetUrl, appVersion = '0.11.0', publication }) {
+function createApp({ service, exporter, authorizeExport, origin, environment, sheetUrl, appVersion = '0.11.0', appUpdated, publication }) {
   const secure = origin.startsWith('https://');
   const cookieName = role => (secure ? '__Host-' : '') + 'autolab-' + role;
   const cache = new Map();
   const root = join(__dirname, '..');
   const visibleVersion = publication?.version ?? appVersion;
+  const update = publication?.date ?? appUpdated;
 
   async function teacherView(token) {
     const session = await service.teacherSession(token);
@@ -65,7 +66,7 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
       let body = await readFile(join(root, name), 'utf8');
       if (name.endsWith('.html')) {
         body = body.replace('</body>', '<footer id="autolab-release" style="padding:1rem;text-align:center">AutoLab ' + visibleVersion
-          + (publication ? ' · Oppdatert <time datetime="' + publication.date + '">' + publication.date.split('-').reverse().join('.') + '</time>' : '')
+          + (update ? ' · Oppdatert <time datetime="' + update + '">' + update.split('-').reverse().join('.') + '</time>' : '')
           + (courses.has(name) ? ' · <a id="fagmelding" href="laerer.html#tilbakemelding">Gi faglig tilbakemelding</a>' : '')
           + (name === 'index.html' ? ' · <a href="progresjon.html">Flytt lokal progresjon</a>' : '')
           + '</footer>' + (name === 'index.html' || courses.has(name) ? '<script src="./publisering.js"></script>' : '') + '</body>');

@@ -1,6 +1,15 @@
 'use strict';
 
 const { SCHEMA } = require('./schema');
+const { GoogleAuth, Impersonated } = require('google-auth-library');
+
+async function reportClient(reporter) {
+  const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/cloud-platform'] });
+  return new Impersonated({
+    sourceClient: await auth.getClient(), targetPrincipal: reporter,
+    targetScopes: ['https://www.googleapis.com/auth/spreadsheets'], lifetime: 900,
+  });
+}
 
 const endColumn = table => String.fromCharCode(64 + SCHEMA[table].length);
 const address = ({ table, target }, column = 'A') => "'" + table + "'!A" + target + ':' + column + target;
@@ -69,6 +78,9 @@ function sheetsReport({ client, spreadsheetId }) {
 
   return {
     inspect,
+    async publishedRows(entries) {
+      return (await read(entries.map(entry => address(entry, endColumn(entry.table))))).map(rows => rows[0] ?? []);
+    },
     async write(entries, tables) {
       await ensureCapacity(entries, tables);
       await verifyRows(entries);
@@ -86,4 +98,4 @@ function sheetsReport({ client, spreadsheetId }) {
   };
 }
 
-module.exports = { sheetsReport };
+module.exports = { reportClient, sheetsReport };
