@@ -41,7 +41,8 @@ async function jsonBody(request) {
   catch { throw new HttpError(400, 'Forespørselen kan ikke leses.'); }
 }
 
-function createApp({ service, exporter, authorizeExport, origin, environment, sheetUrl, appVersion = '0.11.0', appUpdated, publication }) {
+function createApp({ service, exporter, authorizeExport, origin, environment, sheetUrl, appVersion = '0.11.0', appUpdated,
+  publication, personalLogin = environment === 'PROD' }) {
   const secure = origin.startsWith('https://');
   const cookieName = role => (secure ? '__Host-' : '') + 'autolab-' + role;
   const cache = new Map();
@@ -101,7 +102,7 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
         if (name === 'data-config.js') {
           const config = publication
             ? { mode: 'local', api, endpoint: '', appVersion: visibleVersion, teacherPanel: true }
-            : { mode: 'central', api, appVersion, environment, teacherPanel: true };
+            : { mode: 'central', api, appVersion, environment, teacherPanel: true, personalLogin };
           return response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' })
             .end(request.method === 'HEAD' ? '' : 'const AutoLabDataConfig = Object.freeze(' + JSON.stringify(config) + ');');
         }

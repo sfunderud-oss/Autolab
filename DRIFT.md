@@ -78,7 +78,7 @@ bash ops/start-pilot.sh "$AUTOLAB_PRODUCTION_SHEET" "$AUTOLAB_SYNTHETIC_SHEET"
 
 Skriptet bruker det testede produksjonsbildet til en midlertidig privat Cloud Run-jobb. Jobben verifiserer klassetilgang, engangskoder, statistikk, duplikater, arkskriving og sletting. Testprofiler ligger i et eget, tilfeldig Firestore-navnerom og syntetiske rader går bare til kontrollarket. Produksjonsarket kontrolleres ved å lese faner og kolonneoverskrifter. Overgangen stanser ved avvik. Oppbevar en eventuell ny administratorkode som vises i den private terminalen i skolens godkjente passordbehandler.
 
-Skriptet ruter deretter trafikk på samme adresse til en revisjon med elevmottaket pauset, tester anonyme avvisninger og verifiserer et signert Scheduler-kall. Etter bestått kontroll åpner det elevmottaket for 2AUTB og bekrefter en vellykket planlagt eksport. Eksporten kjører hvert femte minutt. Ved feil prøver skriptet å rulle tilbake sin egen trafikkendring. Når aktiveringen er bekreftet, finnes 2AUTB i læreradministrasjonen. Utsted personlige elevkoder i panelet. Andre besøkende bruker hele læringsdelen med lokal progresjon.
+Skriptet ruter deretter trafikk på samme adresse til en revisjon med elevmottaket pauset, tester anonyme avvisninger og verifiserer et signert Scheduler-kall. Etter bestått kontroll åpner det elevmottaket for 2AUTB og bekrefter en vellykket planlagt eksport. Eksporten kjører hvert femte minutt. Ved feil prøver skriptet å rulle tilbake sin egen trafikkendring. Når aktiveringen er bekreftet, finnes 2AUTB i læreradministrasjonen. Del personlige engangslenker direkte med hver elev. Ved glemt kode kan en lærer med klassetilgang velge «Gi ny tilgang». Den nye lenken lar eleven velge kode for samme profil. Andre besøkende bruker hele læringsdelen med lokal progresjon.
 
 ## Tidligere oppskrift for separat Google TEST
 
@@ -154,7 +154,7 @@ Skriptet sperrer produksjonsprosjektet. Det kontrollerer aktiv TEST-revisjon, pr
 3. Prøv offline i en åpen fagmodul, gjenoppnå nett og kontroller at egen kø tømmes. Sperr eleven i lærerbildet og kontroller at innsending avvises og at læringsinnholdet fortsatt er tilgjengelig. Lag en ny kode til samme profil og prøv igjen.
 4. Bestill sletting av én TEST-elev. Verifiser at profilen først sperres, at eksportarbeideren fjerner elevens rader og journal, og at den andre elevens data ligger der fortsatt. Sjekk sikkerhetskopi, arktilgang, kostnad og loggføring før eventuell produksjonsgodkjenning.
 
-I PROD utsteder læreren personlige koder for **2AUTB**. Synlige elevreferanser har uavhengig ID, også ved like initialer. Elevene får ingen tilgang til arket. Skift lærerens nøkkel ved endring av driftsansvar eller mistanke om innsyn. Distribuer ny hash og flytt trafikken til ny revisjon, slik at eldre lærerøkter avvises.
+I PROD opprettes personlig elevkode fra en engangslenke for **2AUTB**. Synlige elevreferanser har uavhengig ID, også ved like initialer. Elevene får ingen tilgang til arket. Skift lærerens nøkkel ved endring av driftsansvar eller mistanke om innsyn. Distribuer ny hash og flytt trafikken til ny revisjon, slik at eldre lærerøkter avvises.
 
 Utviklere kan kjøre `npm run test:data` og `npm test` uten skytilgang. De bruker fiktive profiler, et lokalt HTTP-oppsett og en erstatning for Google-arket. Med Firestore Emulator på lokal port 8080 kan adapteren også prøves med `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run test:firestore`. Emulatoren er bare et testverktøy.
 

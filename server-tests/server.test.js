@@ -28,14 +28,37 @@ test('Produksjonspiloten godtar bare 2AUTB, og pause avviser også eksisterende 
   await assert.rejects(active.createClass(admin, { klasse: '2AUTA' }), isStatus(403));
   await active.createClass(admin, { klasse: '2AUTB' });
   const { code } = await active.issueCode(admin, '2AUTB');
-  await assert.rejects(signIn(active, code, '2AUTA'), isStatus(403));
-  const { auth, profile } = await signIn(active, code, '2AUTB');
+  await assert.rejects(signIn(active, code, '2AUTA'), isStatus(400));
+  const { auth, profile } = await active.studentLogin({ invite: code, initialer: 'QX', pin: 'syntetisk-pilotkode' });
   const paused = createService({ ...config, enrollmentOpen: false });
   const body = { profile: profile.id, events: [event(Date.now())] };
   await assert.rejects(paused.receive(auth.token, body), isStatus(403));
   await assert.rejects(paused.issueCode(admin, '2AUTB'), isStatus(403));
   assert.equal((await active.receive(auth.token, body)).accepted.length, 1);
   assert.equal((await paused.statistics(admin, '2AUTB', new URLSearchParams())).average, 2 / 3);
+});
+
+test('Personlig elevkode kan erstattes av klassens lærer uten tap av historikk', async () => {
+  const { service, store, now } = fixture({ personalLogin: true });
+  const admin = await accounts(service);
+  const membership = await service.addStaff(admin, { label: 'Annen klasse', classes: ['TEST-2AUTA'] });
+  const other = (await service.teacherLogin({ key: membership.code })).token;
+  const { id, code } = await service.issueCode(admin, 'TEST-2AUTB');
+  const body = { invite: code, initialer: 'QX', pin: 'første-syntetiske-kode' };
+  const first = await service.studentLogin(body);
+  await assert.rejects(service.studentLogin(body), isStatus(401));
+  assert.notEqual((await store.get('students', id)).pinHash, body.pin);
+  assert.equal((await service.studentLogin({ id, pin: body.pin })).profile.id, id);
+  await service.receive(first.auth.token, { profile: id, events: [event(now())] });
+  await assert.rejects(service.issueCode(other, 'TEST-2AUTB', id), isStatus(403));
+  const reset = await service.issueCode(admin, 'TEST-2AUTB', id);
+  await assert.rejects(service.studentSession(first.auth.token), isStatus(401));
+  await assert.rejects(service.studentLogin({ id, pin: body.pin }), isStatus(401));
+  const second = await service.studentLogin({ ...body, invite: reset.code, pin: 'andre-syntetiske-kode' });
+  assert.equal(second.profile.id, id);
+  assert.equal(second.profile.progress.tests, 1);
+  assert.equal(Object.hasOwn(second.profile, 'pinHash'), false);
+  assert.equal(Object.hasOwn((await service.students(admin, 'TEST-2AUTB'))[0], 'pinHash'), false);
 });
 
 test('Felles lærerøkt avgrenser klasser, statistikk, tilbakemeldinger og Sheets', async () => {

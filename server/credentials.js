@@ -1,6 +1,7 @@
 'use strict';
 
-const { createHash, randomBytes, scryptSync, timingSafeEqual } = require('node:crypto');
+const { createHash, randomBytes, scrypt, scryptSync, timingSafeEqual } = require('node:crypto');
+const derive = require('node:util').promisify(scrypt);
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const freshToken = () => randomBytes(32).toString('base64url');
@@ -16,6 +17,15 @@ function invitationKey(value) {
 }
 
 const validTeacherHash = value => typeof value === 'string' && /^[a-f0-9]{32}:[a-f0-9]{128}$/.test(value);
+const validStudentPin = value => typeof value === 'string' && value.length >= 10 && value.length <= 80 && value === value.trim();
+
+async function studentPinHash(pin, salt = randomBytes(16).toString('hex')) {
+  return salt + ':' + (await derive(pin, salt, 64)).toString('hex');
+}
+
+async function matchesStudentPin(pin, hash) {
+  return validTeacherHash(hash) && timingSafeEqual(Buffer.from(await studentPinHash(pin, hash.slice(0, 32))), Buffer.from(hash));
+}
 
 function teacherHash(key, salt = randomBytes(16).toString('hex')) {
   return salt + ':' + scryptSync(key, salt, 64).toString('hex');
@@ -33,4 +43,5 @@ if (require.main === module) {
     + '\n\nAUTOLAB_TEACHER_HASH (lagres i Secret Manager)\n' + teacherHash(key) + '\n');
 }
 
-module.exports = { digest, freshToken, invitation, invitationKey, validTeacherHash, teacherHash, matchesTeacher };
+module.exports = { digest, freshToken, invitation, invitationKey, validTeacherHash, teacherHash, matchesTeacher,
+  validStudentPin, studentPinHash, matchesStudentPin };

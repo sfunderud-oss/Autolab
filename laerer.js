@@ -5,6 +5,12 @@
   const login = find('teacher-login'), panel = find('teacher-panel'), status = find('teacher-status');
   const list = find('class-list'), roster = find('student-list'), members = find('members-panel');
   const codeBox = find('code-panel'), codeInput = find('issued-code');
+  const personal = AutoLabDataConfig.personalLogin === true;
+  if (personal) {
+    find('issue-code').textContent = 'Lag personlig elevlenke';
+    find('copy-code').textContent = 'Kopier lenke';
+    codeBox.querySelector('label').textContent = 'Personlig engangslenke';
+  }
   const statistics = find('statistics-form'), results = find('statistics-result');
   const feedback = find('feedback-form'), feedbackField = key => feedback.elements.namedItem(key);
   const params = new URLSearchParams(location.search);
@@ -81,12 +87,12 @@
     if (student.state === 'blocked') return 'Sperret';
     if (student.state === 'deleting') return 'Avventer sletting';
     if (student.state === 'active') return 'Aktiv';
-    if (student.codeUntil < Date.now()) return 'Koden er utløpt';
-    return 'Kode utstedt';
+    if (student.codeUntil < Date.now()) return personal ? 'Lenken er utløpt' : 'Koden er utløpt';
+    return personal ? 'Lenke utstedt' : 'Kode utstedt';
   }
 
   function showCode(result) {
-    codeInput.value = result.code;
+    codeInput.value = personal ? new URL('./#elevlenke=' + encodeURIComponent(result.code), location.href).href : result.code;
     codeBox.hidden = false;
     codeInput.focus();
     codeInput.select();
@@ -105,7 +111,7 @@
     roster.replaceChildren();
     if (!students.length) {
       const item = document.createElement('li');
-      item.textContent = 'Klassen har ingen registrerte elevkoder.';
+      item.textContent = personal ? 'Klassen har ingen registrerte elever.' : 'Klassen har ingen registrerte elevkoder.';
       roster.append(item);
     }
     for (const student of students) {
@@ -132,8 +138,9 @@
           action(control, task);
           actions.append(control);
         }
-        button('Erstatt kode', async () => {
-          if (!confirm('Tidligere koder og økter sperres. Vil du lage en ny kode?')) return;
+        button(personal ? 'Gi ny tilgang' : 'Erstatt kode', async () => {
+          if (!confirm(personal ? 'Sperre tidligere innlogging og lage en ny lenke? Resultatene beholdes.'
+            : 'Tidligere koder og økter sperres. Vil du lage en ny kode?')) return;
           const result = await request('classes/' + encodeURIComponent(selected) + '/codes', { studentId: student.id });
           await loadStudents();
           if (selected === list.value) showCode(result);
@@ -248,7 +255,7 @@
   });
   action(find('copy-code'), async () => {
     codeInput.select();
-    try { await navigator.clipboard.writeText(codeInput.value); display('Koden er kopiert.'); }
+    try { await navigator.clipboard.writeText(codeInput.value); display(personal ? 'Lenken er kopiert.' : 'Koden er kopiert.'); }
     catch { display('Koden er markert. Kopier den fra feltet.'); }
   });
   find('hide-code').onclick = clearCode;

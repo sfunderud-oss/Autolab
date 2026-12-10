@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 2026-12-10 – personlig elevinnlogging
+
+- Elever oppretter egen kode via en personlig engangslenke, kan logge inn igjen med elev-ID og får se egen progresjonsoppsummering. En lærer med klassetilgang kan gi ny tilgang til den samme elevprofilen. Tidligere elevkode og økter sperres ved reset, og progresjon og lærerstatistikk bevares.
+
 ## 2026-12-10 – klargjøring for sentral elevinnsamling i 2AUTB
 
 - La til klassesperre og av/på-tilstand for elevmottaket. Vanlige Cloud Run-utrullinger viderefører aktiv konfigurasjon og samme reportrutine.
