@@ -25,7 +25,7 @@
     .process-path [data-tag="LIC-101"] { border: 3px double currentColor; }
     .process-path [data-tag="LV-101"] .valve-symbol { font-size: 1.18rem; line-height: 1; }
     .process-path .selected { color: #004e46; background: #c1ece4; outline: 2px solid currentColor; outline-offset: 2px; }
-    .pid-lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(194px, 29%); gap: 16px; align-items: start; }
+    .pid-lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(224px, 35%); gap: 16px; align-items: start; }
     .pid-scope, .pid-panel { min-width: 0; border-radius: 14px; }
     .pid-scope { padding: 14px; background: #132c3c; color: #edf6fb; }
     .pid-scope .model-metrics { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 7px; margin: 0; }
@@ -57,23 +57,27 @@
     .pid-panel .model-explanation { font-size: .84rem; margin: 14px 0 0; }
     .pid-scope .pid-transport { margin: 8px 0 0; }
     .pid-tuning { padding: 10px; }
-    .pid-gains { display: grid; gap: 6px; margin-top: 7px; }
-    .pid-gain { display: grid; grid-template-columns: minmax(0, 1fr) 88px; align-items: center; column-gap: 8px; min-width: 0; padding: 5px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
-    .pid-gain .model-control { gap: 2px; }
-    .pid-gain .control-value { font-size: .78rem; white-space: normal; text-align: right; }
+    .pid-current-load { margin: 4px 0 0; color: #c2d5df; font-size: .8rem; }
+    .pid-current-load .model-metric { display: flex; gap: 6px; align-items: baseline; padding: 0; border: 0; background: transparent; }
+    .pid-current-load .model-metric dd { font-size: .8rem; margin: 0; }
+    .pid-gains { display: grid; grid-auto-flow: column; grid-template-columns: minmax(0, 1.2fr); grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: 7px; }
+    .pid-gain { min-width: 0; padding: 4px 3px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+    .pid-gain .model-control { grid-template-columns: minmax(0, 1fr); gap: 1px; font-size: .75rem; letter-spacing: -.02em; }
+    .pid-gain .control-value { font-size: .71rem; text-align: left; }
     .pid-gain input { min-height: 20px; }
-    .pid-step-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+    .pid-step-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
     .drive-page .pid-step-buttons button { min-height: 44px; padding: 0; font-size: 1.13rem; }
     .pid-field-help { grid-column: 1 / -1; font-size: .77rem; margin-top: 3px; color: #385162; }
     .pid-field-help summary { padding-block: 3px; }
+    .pid-gain .pid-field-help summary { list-style: none; }
+    .pid-gain .pid-field-help summary::-webkit-details-marker { display: none; }
+    .pid-gain .pid-field-help summary::before { content: '›'; margin-right: 3px; }
+    .pid-gain .pid-field-help[open] summary::before { content: '⌄'; }
     .pid-field-help small { font-size: inherit; }
     @media (max-width: 760px) {
       .pid-lab { grid-template-columns: minmax(0, 1fr); gap: 8px; }
       .pid-scope { padding: 9px; }
       .pid-scope .lab-chart { height: clamp(165px, 50vw, 230px); }
-      .pid-gains { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .pid-gain { display: block; }
-      .pid-gain .model-control { grid-template-columns: minmax(0, 1fr) auto; }
       .pid-panel .model-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr)); }
     }
     @media (max-width: 520px) {

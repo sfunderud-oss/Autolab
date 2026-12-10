@@ -514,3 +514,46 @@ test('PID kan finjusteres mens grafen er synlig og simuleringen kjører', async 
   await expect(page.getByText(/Kd avgjør/)).toBeVisible();
   await expectNoOverflow(page);
 });
+
+test('Børverdi ligger på samme rad som P, I og D, og variabel last kan gjentas', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T11:59:59Z') });
+  await page.clock.pauseAt(new Date('2026-12-08T12:00:00Z'));
+  await page.goto(processPage + '#kapittel-3');
+  const button = name => page.getByRole('button', { name, exact: true });
+  const mode = page.getByRole('combobox', { name: 'Reguleringsmodus', exact: true });
+  const setpoint = page.getByRole('slider', { name: 'Børverdi', exact: true });
+  await mode.selectOption('pid');
+  await page.locator('.pid-lab').evaluate(lab => lab.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  const group = page.locator('.pid-gains');
+  const positions = await group.locator('input').evaluateAll(sliders => sliders.map(slider => {
+    const { top, left } = slider.closest('.pid-gain').getBoundingClientRect();
+    return { top, left };
+  }));
+  expect(positions).toHaveLength(4);
+  expect(new Set(positions.map(({ top }) => top)).size).toBe(1);
+  expect(positions.map(({ left }) => left)).toEqual(positions.map(({ left }) => left).sort((a, b) => a - b));
+  await expect(button('Øk Børverdi')).toBeInViewport({ ratio: 1 });
+  await button('Øk Børverdi').click();
+  await expect(setpoint).toHaveValue('61');
+
+  await mode.selectOption('manual');
+  await page.getByRole('combobox', { name: 'Forsøkstype', exact: true }).selectOption('varying');
+  const load = page.locator('.pid-plot #controlLoad');
+  await expect(load).toHaveText('10 %');
+  await button('Start sanntid').click();
+  await page.clock.runFor(2000);
+  await expect(page.locator('#controlMeasured')).toHaveText('35,91 %');
+  await page.clock.runFor(3000);
+  await expect(load).toHaveText('18 %');
+  await page.clock.runFor(5000);
+  await expect(load).toHaveText('10 %');
+  await page.clock.runFor(5000);
+  await expect(load).toHaveText('2 %');
+  await button('Start nytt forsøk').click();
+  await expect(load).toHaveText('10 %');
+  await button('Start sanntid').click();
+  await page.clock.runFor(5000);
+  await expect(load).toHaveText('18 %');
+  await expect(setpoint).toHaveValue('61');
+  await expectNoOverflow(page);
+});
