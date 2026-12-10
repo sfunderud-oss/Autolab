@@ -1,5 +1,10 @@
 # Endringslogg
 
+## 2026-12-10 – Systemer, standarder og protokoller på AutoLab VG2
+
+- Publiserte modulen for pedagogisk gjennomgang på den eksisterende AutoLab-adressen som Sites versjon 5 (`477616f`). Beholdt de fire etablerte fagmodulene og sanntids-PID.
+- Kjørte 142 regresjonstester og to egne tester av versjonsbyttet med lokal profil, resultater og MX2-innstillinger. Den eksisterende lokale datakonfigurasjonen følger med. [AutoLab VG2](https://autolab.s-funderud.chatgpt.site)
+
 ## 2026-12-09 – Systemer, standarder og protokoller på faggren
 
 - La til ni VG2-kapitler fra lærebokas kapittel 18, med selvstendige forklaringer, henvisning til trykte sider og en virtuell tappelinje som gjennomgående industrioppdrag.

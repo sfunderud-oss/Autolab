@@ -1,4 +1,10 @@
-# Status – 2026-12-09
+# Status – 2026-12-10
+
+## Pedagogisk gjennomgang på eksisterende AutoLab VG2
+
+Sites versjon 5 (`477616f`) er publisert på samme adresse som versjon 4 (`2acfb6b`). Forsiden har nå fem fagmoduler, inkludert «Systemer, standarder og protokoller». Den statiske utgaven beholder prosessmodulen, PID-laben, elevprofilen og de lokale lagringsnøklene. Sentral innsamling er avstengt, og driftsoppsettet og GitHub Pages er uendret. Den permanente integrasjonen følges i PR #4. [AutoLab VG2](https://autolab.s-funderud.chatgpt.site) · [PR #4](https://github.com/sfunderud-oss/Autolab/pull/4)
+
+142 regresjonstester bestod mot den statiske pakken på PC og emulert mobil. To separate tester av overgangen fra versjon 4 til 5 bekreftet at lokal profil, progresjon og lagrede MX2-innstillinger ble bevart på samme adresse. Sites bekreftet publiseringen. Nettleserens nettverk hindret kontroll direkte mot den publiserte adressen i dette arbeidsmiljøet.
 
 ## Permanent publiseringsspor
 
@@ -6,7 +12,7 @@ Cloud Run er valgt som eneste offisielle publiseringsplattform. Kandidaten har e
 
 Prosjekteier har bekreftet tilgang fra Cloud Shell til `autolab-517021`, aktiv fakturering, budsjettvarsling på 50 NOK og aktivt Cloud Run API. Ifølge kontrollen fantes ingen tjenester i `europe-west3` og ingen Firestore-database. Cloud Shell-installasjonen er klargjort som ett skript i PR #3. En privat revisjon og føderert utrulling må bekreftes i den faktiske skyen. De to eksisterende elevadressene brukes fram til prosjekteier godkjenner den verifiserte overgangen. [Cloud Shell-oppsett](DRIFT.md#installer-privat-fra-cloud-shell)
 
-Fagmodulen «Systemer, standarder og protokoller» er klar til pedagogisk gjennomgang på egen gren. Utgivelsesgrenen mottar godkjente moduler etter integrasjon i `develop`. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse)
+Fagmodulen «Systemer, standarder og protokoller» ligger på egen gren for permanent integrasjon. Utgivelsesgrenen mottar godkjente moduler etter integrasjon i `develop`. [Prosjektplan](ROADMAP.md#prioritet-1--én-offisiell-autolab-adresse)
 
 PR #2 med interaktiv PID-lab bygger på PR #1. Gjennomgå dem i den rekkefølgen. Arbeidet med pedagogisk pilotkapittel kan fortsette parallelt, med ny kontroll av `learn-quiz.js` før integrasjon dersom begge leveranser endrer oppgavevisningen. [PR #1](https://github.com/sfunderud-oss/Autolab/pull/1) · [PR #2](https://github.com/sfunderud-oss/Autolab/pull/2)
 
