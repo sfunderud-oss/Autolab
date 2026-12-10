@@ -1,5 +1,9 @@
 # Status – 2026-12-10
 
+## Oppstart av sentral elevinnsamling
+
+Prosjekteier ønsker å starte piloten i 2AUTB. AutoLab `0.12.48` er verifisert i offentlig lokalmodus. Lærerpanelet og statistikken er prøvd med syntetiske profiler og Firestore Emulator. Det separate TEST-arket har de tre eksportfanene og bare kolonneoverskrifter. Det faktiske Google-miljøet må fortsatt verifiseres med dette arket, inkludert eksport, klasseskille og sletting. Skoleeiers godkjenning av behandling og oppbevaring dokumenteres før sentral innsamling aktiveres. [Kontroll i Cloud Shell](DRIFT.md#sjekk-i-faktisk-test-før-2autb)
+
 ## Felles lærerpanel
 
 Forsiden har én inngang til lærerfunksjonene. Lærere bruker samme økt til faglig tilbakemelding og tilgjengelige klassefunksjoner. Den delte koden gir tilgang til å sende tilbakemeldinger. Personlige lærerkoder avgrenses til tildelte klasser. Administratoren forvalter lærertilganger, leser faglige tilbakemeldinger og disponerer global Sheets-eksport når sentral drift er godkjent.

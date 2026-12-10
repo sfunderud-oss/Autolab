@@ -70,7 +70,7 @@ For en eldre Pages-kopi oppretter brukeren etter import en lokal profil med samm
 
 ## Opprett isolerte miljøer
 
-1. Opprett et separat prosjekt med aktiv fakturering for TEST og et annet for eventuell PROD. Velg en europeisk region som skolen har godkjent. Opprett en Firestore Native-database i hvert prosjekt. Opprett først TEST.
+1. Bruk et separat, fakturert prosjekt for TEST. Velg en europeisk region som skolen har godkjent, og opprett en Firestore Native-database der. En senere godkjent sentral produksjonsrevisjon bruker den etablerte AutoLab-adressen i `autolab-517021`, med en annen database og et annet ark enn TEST.
 2. Aktiver Cloud Run, Cloud Build, Artifact Registry, Firestore, Secret Manager, Sheets API, IAM Service Account Credentials API og Cloud Scheduler i prosjektet.
 3. Opprett tre tjenestekontoer. Appens konto får Firestore-rollen **Cloud Datastore User** i riktig prosjekt og Secret Manager-lesetilgang på kun lærerskjemaets hemmelighet. En egen rapportkonto får **Redigerer** på bare riktig Google-regneark. Appens konto får **Service Account Token Creator** på bare rapportkontoen, slik at den kan hente et kortlivet Google-token med Sheets-scope. Scheduler-kontoen trenger ingen tilgang til Firestore eller arket. Bruk Googles administrerte Scheduler-tjenesteagent for signering av øktkallet. Ingen nedlastede tjenestenøkler inngår.
 4. Bruk en avgrenset TEST-kopi av regnearket med fanene Testresultater, Aktivitet og Feilanalyse. Kontroller eksisterende kolonneoverskrifter i [DATA.md](DATA.md) og [serverens skjema](server/schema.js). Bruk den godkjente, eksisterende produksjonsboken først etter produksjonsgodkjenning. Del hver bok med riktig rapportkonto og autorisert personell. Ingen elev eller nettapp skal få Drive-tilgang. Dersom eierens Google-kontopolicy hindrer deling til rapportkontoen, må arktilgangen avklares før utrulling.
@@ -79,7 +79,7 @@ For en eldre Pages-kopi oppretter brukeren etter import en lokal profil med samm
 
 1. Bruk den verifiserte utviklingsversjonen til TEST. Kjør `node server/credentials.js` to ganger i et privat terminalvindu for separate koder til faglig tilbakemelding og administrasjon. Legg TEST-kodene i passordbehandleren og de to hashene i Secret Manager som `autolab-teacher-hash` og `autolab-admin-hash`. Kjøretidskontoen trenger lesetilgang til disse hemmelighetene. Bruk administratorkoden for klassetest og opprett personlige lærerkoder til avgrenset tilgang. Terminalutskriften skal ikke lagres som CI-logg eller deles.
 2. Bygg den medfølgende Dockerfile. I Cloud Run velger du appens egen tjenestekonto, null minimumsinstanser og for eksempel to maksimumsinstanser for piloten. Begrens TEST-tjenestens HTTPS-adresse med Cloud Run IAM. Gi testkontoene og Scheduler-kontoen invokertilgang på bare TEST-tjenesten. AutoLab håndhever i tillegg egne elev-, lærer- og eksportroller. Sett forespørselens tidsgrense til 90 sekunder. Bruk porten Cloud Run angir. [Dockerfile](Dockerfile)
-3. Angi verdiene i tabellen. Bruk tjenestens eksakte HTTPS-origin uten skråstrek eller sti. Ved førstegangsopprettelse kan den forutsigbare Cloud Run-adressen med tjenestenavn, prosjektnummer og region settes, og deretter erstattes med verifisert origin fra tjenestens URL i Cloud Console ved behov. Bruk samme valgte adresse når Scheduler-jobben opprettes. Dette er to revisjoner av samme permanente tjeneste.
+3. Angi verdiene i tabellen. Bruk tjenestens eksakte HTTPS-origin uten skråstrek eller sti. Ved førstegangsopprettelse kan den forutsigbare Cloud Run-adressen med tjenestenavn, prosjektnummer og region settes, og deretter erstattes med verifisert origin fra tjenestens URL i Cloud Console ved behov. Bruk TEST-tjenestens interne adresse også når TEST-jobben i Cloud Scheduler opprettes.
 
 | Innstilling | Verdi |
 | --- | --- |
@@ -105,9 +105,13 @@ gcloud run deploy "$AUTOLAB_SERVICE" \
   --set-env-vars "AUTOLAB_ENV=TEST,AUTOLAB_ORIGIN=$AUTOLAB_URL,AUTOLAB_PROJECT_ID=$AUTOLAB_PROJECT,AUTOLAB_SHEET_ID=$AUTOLAB_SHEET,AUTOLAB_SHEETS_EMAIL=$AUTOLAB_REPORT_ACCOUNT,AUTOLAB_SCHEDULER_EMAIL=$AUTOLAB_JOB_ACCOUNT"
 ```
 
-Jobben kjøres for eksempel hvert femte minutt. Angi POST-metode og Scheduler-kontoens OIDC-token. Audience må være eksakt eksportadresse inkludert stien. Betjeningskallet returnerer bare driftsstatus.
+Jobben kjøres for eksempel hvert femte minutt. Angi POST-metode og Scheduler-kontoens OIDC-token. AutoLab krever den eksakte eksportadressen som audience. I den private TEST-tjenesten må også Cloud Run godta denne adressen. Betjeningskallet returnerer bare driftsstatus.
 
 ```sh
+gcloud run services update "$AUTOLAB_SERVICE" \
+  --project "$AUTOLAB_PROJECT" --region "$AUTOLAB_REGION" \
+  --add-custom-audiences "$AUTOLAB_URL/Autolab/api/export"
+
 gcloud scheduler jobs create http autolab-export \
   --project "$AUTOLAB_PROJECT" --location "$AUTOLAB_REGION" \
   --schedule '*/5 * * * *' --time-zone Europe/Oslo \
@@ -121,17 +125,13 @@ Konfigurer TTL på feltet expiresAt for Firestore-gruppene sessions, codes og li
 
 ## Sjekk i faktisk TEST før 2AUTB
 
-Etter utrulling kan læreren kjøre kontrollen fra repoet i Cloud Shell. Bruk den verifiserte HTTPS-adressen fra TEST-prosjektet, ID-en til det separate TEST-arket og TEST-administratorkoden. Cloud Shell-kontoen trenger invokertilgang på TEST-tjenesten.
+Etter utrulling kan læreren kjøre én kontroll fra repoet i Cloud Shell. Bruk ID-ene til det separate TEST-prosjektet og TEST-arket. Standardtjenesten heter `autolab-test` i `europe-west3`; oppgi tjeneste og region som siste to argumenter ved annet oppsett. Cloud Shell-kontoen trenger lesetilgang til TEST-tjenesten og invokertilgang. Administratorkoden leses skjult fra terminalen.
 
 ```sh
-IFS= read -rs autolab_test_key
-autolab_run_token=$(gcloud auth print-identity-token)
-printf '%s' "$autolab_test_key" | AUTOLAB_TEST_RUN_TOKEN="$autolab_run_token" npm run test:cloud -- "$AUTOLAB_URL" "$AUTOLAB_SHEET"
-unset autolab_test_key
-unset autolab_run_token
+bash ops/test-central.sh "$AUTOLAB_TEST_PROJECT" "$AUTOLAB_TEST_SHEET"
 ```
 
-Kommandoen kontrollerer TEST-merket før innlogging og avbryter hvis lærerøkten peker til et annet ark. Den oppretter en fiktiv klasse med én elev, prøver engangskoden og elevrollen, sender ett testresultat, én aktivitet og ett svarutfall, og prøver omlevering og sperring. De tre hendelses-ID-ene vises når mottaket er bekreftet. Kommandoen venter inntil sju minutter på en vellykket eksport og tom kø. Bruk eventuelt «Kjør nå» på eksportjobben i Cloud Scheduler. Finn hver vist ID nøyaktig én gang i riktig TEST-fane, kontroller testandelen 2/3, og bestill sletting av den fiktive eleven fra lærerbildet etterpå.
+Skriptet sperrer produksjonsprosjektet. Det kontrollerer aktiv TEST-revisjon, privat tilgang og ark-ID før innlogging. Kontrollen oppretter en fiktiv klasse med én elev, prøver engangskoden og elevrollen, sender ett testresultat, én aktivitet og ett svarutfall, og prøver omlevering og sperring. De tre hendelses-ID-ene vises når mottaket er bekreftet. Kommandoen venter inntil sju minutter på en vellykket eksport og tom kø. Bruk eventuelt «Kjør nå» på eksportjobben i Cloud Scheduler. Finn hver vist ID nøyaktig én gang i riktig TEST-fane, kontroller testandelen 2/3, og bestill sletting av den fiktive eleven fra lærerbildet etterpå.
 
 1. Åpne AutoLab og velg Lærerpanel. Bruk TEST-administratorkoden og lag den fiktive klassen TEST-2AUTB. Registrer en fiktiv elev med QX og en med ZX. Opprett en fiktiv klasse til og forsøk å bruke en elevkode der. Bare riktig klasse og første innløsning skal godtas. Lag en personlig lærerkode som bare har tilgang til TEST-2AUTB. Kontroller at den kan vise egen klassestatistikk, og at andre klassers ruter avvises.
 2. Fra to separate nettleserprofiler, utfør en mestringstest, en utforsking og et øvingssvar. Sjekk at lærerbildet oppdateres og at elevøkten overlever en omlasting. Sett eksportjobben på pause og gjenta. Slå på jobben, og sjekk at alle tre fanene kan motta faktiske TEST-rader med riktige felter og serverberegnet andel.

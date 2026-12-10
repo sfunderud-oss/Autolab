@@ -21,14 +21,18 @@ tool = Path(sys.argv[0]).name
 args = [a for a in sys.argv[1:] if a != '--quiet' and not a.startswith('--project=')]
 mode = os.environ.get('AUTOLAB_TEST_MODE', '')
 launch = mode.startswith('launch_')
+central = mode.startswith('central_')
 origin = 'https://autolab-804438723447.europe-west3.run.app'
+test_project = 'autolab-synthetic-001'
+test_origin = 'https://autolab-test-123456789.europe-west3.run.app'
 sha = 'a' * 40
 with open(os.environ['AUTOLAB_TEST_CALLS'], 'a') as calls:
     calls.write(json.dumps([tool, *args]) + '\n')
 
 if tool == 'gcloud':
     if args[:2] == ['projects', 'describe']:
-        print(json.dumps({'projectId': 'autolab-517021', 'projectNumber': '123456789', 'lifecycleState': 'ACTIVE'}))
+        print(json.dumps({'projectId': test_project if central else 'autolab-517021',
+                          'projectNumber': '123456789', 'lifecycleState': 'ACTIVE'}))
     elif args[:2] == ['services', 'list']:
         print('run.googleapis.com')
     elif 'list' in args:
@@ -38,15 +42,23 @@ if tool == 'gcloud':
             sys.exit(1)
         print(os.environ.get('AUTOLAB_TEST_INVENTORY', '[]'))
     elif args[:3] == ['run', 'services', 'describe']:
-        if not launch:
+        if not (launch or central):
             sys.exit('ERROR: (gcloud.run.services.describe) Cannot find service [autolab]')
         print(json.dumps({'metadata': {'labels': {'managed-by': 'autolab'}},
-                          'status': {'traffic': [{'percent': 100, 'revisionName': 'autolab-gh-123-1'}]}}))
+                          'status': {'url': test_origin if central else origin,
+                                     'traffic': [{'percent': 100, 'revisionName': 'autolab-gh-123-1'}]}}))
     elif args[:3] == ['run', 'services', 'get-iam-policy']:
         if mode == 'iam_denied':
             sys.exit('ERROR: (gcloud.run.services.get-iam-policy) PERMISSION_DENIED: Permission run.services.getIamPolicy denied')
-        policy = {'bindings': [{'members': ['allUsers'], 'role': 'roles/run.invoker'}]} if launch else {}
+        policy = {'bindings': [{'members': ['allUsers'], 'role': 'roles/run.invoker'}]} if launch or mode == 'central_public' else {}
         print(os.environ.get('AUTOLAB_TEST_IAM', json.dumps(policy)))
+    elif args[:3] == ['run', 'revisions', 'describe'] and central:
+        env = [{'name': key, 'value': value} for key, value in {
+            'AUTOLAB_ENV': 'PROD' if mode == 'central_prod' else 'TEST',
+            'AUTOLAB_PROJECT_ID': test_project, 'AUTOLAB_ORIGIN': test_origin,
+            'AUTOLAB_SHEET_ID': 'S' * 40,
+        }.items()]
+        print(json.dumps({'spec': {'containers': [{'env': env}]}}))
     elif args[:3] == ['run', 'revisions', 'describe'] and launch:
         env = [{'name': key, 'value': value} for key, value in {
             'AUTOLAB_ENV': 'LOCAL', 'AUTOLAB_AUDIENCE': 'all', 'AUTOLAB_VERSION': '0.12.30',
@@ -254,6 +266,26 @@ class InstallerLookups(unittest.TestCase):
         self.assertIn('Administratorhemmeligheten er allerede koblet', result.stdout)
         calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
         self.assertFalse(any(args[:2] == ['gcloud', 'secrets'] or args[1:3] == ['run', 'deploy'] for args in calls))
+
+    def test_cloud_pilot_rejects_production_before_contacting_google(self):
+        result = self.execute(['bash', 'ops/test-central.sh', 'autolab-517021', 'S' * 40])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Produksjonsprosjektet er sperret', result.stderr)
+        self.assertFalse(self.calls.exists())
+
+    def test_cloud_pilot_rejects_wrong_mode_sheet_and_public_access_before_login(self):
+        for mode, sheet, message in (
+            ('central_prod', 'S' * 40, 'peker ikke til'),
+            ('central_wrong_sheet', 'X' * 40, 'peker ikke til'),
+            ('central_public', 'S' * 40, 'offentlig eller generell Google-tilgang'),
+        ):
+            with self.subTest(mode=mode):
+                result = self.execute(['bash', 'ops/test-central.sh', 'autolab-synthetic-001', sheet],
+                                      AUTOLAB_TEST_MODE=mode)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+        calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
+        self.assertFalse(any(args[0] == 'curl' or args[1:3] == ['auth', 'print-identity-token'] for args in calls))
 
     def test_opening_requires_deployed_sha_and_a_cloud_job_that_ran(self):
         for mode, message in (('launch_stale', 'ikke aktiv på Cloud Run'), ('launch_skipped', 'må være fullført')):

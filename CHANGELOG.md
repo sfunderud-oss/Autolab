@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 2026-12-10 – Klargjøring av sentral pilot
+
+- La til én kontrollkommando for privat Google TEST som verifiserer aktiv revisjon og riktig testark før innlogging. Klargjorde et tomt regneark for eksport med syntetiske profiler. [Driftsveiledning](DRIFT.md#sjekk-i-faktisk-test-før-2autb)
+
 ## 2026-12-10 – Felles lærerpanel
 
 - Samlet faglig tilbakemelding, klassestyring, statistikk, feilanalyse og Google Sheets i ett lærerpanel med én økt.
