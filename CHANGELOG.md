@@ -1,5 +1,14 @@
 # Endringslogg
 
+## 2026-12-10 – klargjøring for sentral elevinnsamling i 2AUTB
+
+- La til klassesperre og av/på-tilstand for elevmottaket. Vanlige Cloud Run-utrullinger viderefører aktiv konfigurasjon og samme reportrutine.
+- La til en Cloud Shell-kommando som tester Firestore, klassetilgang, duplikater, rapportskriving og sletting med fiktive data i eksisterende prosjekt. Den verifiserer signert Scheduler-eksport før åpning av elevmottaket og bekrefter planlagt eksport etter åpning. [Driftsveiledning](DRIFT.md#aktiver-2autb-i-produksjon)
+
+## 2026-12-10 – Klargjøring av sentral pilot
+
+- La til én kontrollkommando for privat Google TEST som verifiserer aktiv revisjon og riktig testark før innlogging. Klargjorde et tomt regneark for eksport med syntetiske profiler. [Driftsveiledning](DRIFT.md#sjekk-i-faktisk-test-før-2autb)
+
 ## 2026-12-10 – Felles lærerpanel
 
 - Samlet faglig tilbakemelding, klassestyring, statistikk, feilanalyse og Google Sheets i ett lærerpanel med én økt.

@@ -3,7 +3,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { fixture, listening, event, teacherKey, feedbackKey } = require('./fixture');
+const { fixture, listening, memoryStore, event, teacherKey, feedbackKey } = require('./fixture');
+const { createService } = require('../server/service');
+const { teacherHash } = require('../server/credentials');
 const { sheetsReport } = require('../server/report');
 const { SCHEMA, day } = require('../server/schema');
 const { verifyCloud } = require('./cloud');
@@ -17,6 +19,24 @@ async function accounts(service) {
 
 const signIn = (service, code, klasse = 'TEST-2AUTB', initialer = 'QX') => service.studentLogin({ initialer, klasse, code });
 const isStatus = status => ({ status });
+
+test('Produksjonspiloten godtar bare 2AUTB, og pause avviser også eksisterende elevøkter', async () => {
+  const store = memoryStore(), adminHash = teacherHash(teacherKey), hash = teacherHash(feedbackKey);
+  const config = { store, environment: 'PROD', pilotClass: '2AUTB', teacherHash: hash, adminHash };
+  const active = createService(config);
+  const { token: admin } = await active.teacherLogin({ key: teacherKey });
+  await assert.rejects(active.createClass(admin, { klasse: '2AUTA' }), isStatus(403));
+  await active.createClass(admin, { klasse: '2AUTB' });
+  const { code } = await active.issueCode(admin, '2AUTB');
+  await assert.rejects(signIn(active, code, '2AUTA'), isStatus(403));
+  const { auth, profile } = await signIn(active, code, '2AUTB');
+  const paused = createService({ ...config, enrollmentOpen: false });
+  const body = { profile: profile.id, events: [event(Date.now())] };
+  await assert.rejects(paused.receive(auth.token, body), isStatus(403));
+  await assert.rejects(paused.issueCode(admin, '2AUTB'), isStatus(403));
+  assert.equal((await active.receive(auth.token, body)).accepted.length, 1);
+  assert.equal((await paused.statistics(admin, '2AUTB', new URLSearchParams())).average, 2 / 3);
+});
 
 test('Felles lærerøkt avgrenser klasser, statistikk, tilbakemeldinger og Sheets', async () => {
   const { service, now, exporter, report } = fixture();

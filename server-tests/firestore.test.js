@@ -9,6 +9,19 @@ const { createService } = require('../server/service');
 const { event, fakeReport, teacherKey, feedbackKey } = require('./fixture');
 const { teacherHash } = require('../server/credentials');
 const { createExporter } = require('../server/export');
+const { verifySynthetic } = require('../server/pilot-check');
+
+test('Pilotsjekken bruker eget Firestore-navnerom og fjerner testjournalen', async () => {
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? '', /^127\.0\.0\.1:\d+$/);
+  const database = new Firestore({ projectId: 'demo-autolab' });
+  const report = fakeReport();
+  try {
+    await verifySynthetic({ db: database, report, spreadsheetId: 'emulator-kontroll', version: '0.12.0' });
+    assert.equal(report.rows.size, 0);
+    assert.equal((await database.collection('autolabPilotChecks').get()).size, 0);
+    assert.equal((await database.collection('classes').where('name', '==', 'TEST-ANNEN').get()).size, 0);
+  } finally { await database.terminate(); }
+});
 
 test('Firestore Emulator håndterer engangskode, idempotent eksport og fullført sletting', async () => {
   if (!/^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST ?? '')) {

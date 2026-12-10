@@ -19,12 +19,16 @@ const requireClass = (actor, name) => {
   if (actor.role !== 'admin' && !actor.classes.includes(name)) fail(403, 'Du har ikke tilgang til denne klassen.');
 };
 
-function createService({ store, environment, teacherHash, adminHash, now = Date.now }) {
+function createService({ store, environment, teacherHash, adminHash, pilotClass, enrollmentOpen = true, now = Date.now }) {
   const teacherVersion = digest(teacherHash);
   const adminVersion = adminHash && digest(adminHash);
   const studentLife = 30 * day;
   const teacherLife = 8 * 60 * 60 * 1000;
   const codeLife = 7 * day;
+  const pilotAllows = name => !pilotClass || name === pilotClass;
+  function requireEnrollment(name) {
+    if (!enrollmentOpen || !pilotAllows(name)) fail(403, 'Sentral innsamling er ikke åpen for denne klassen.');
+  }
 
   async function throttle(id, limit, windowMs) {
     const time = now();
@@ -61,12 +65,14 @@ function createService({ store, environment, teacherHash, adminHash, now = Date.
     }
     const student = await db.get('students', entry.account);
     if (!profileValid(student) || student.generation !== entry.generation) denied();
+    requireEnrollment(student.className);
     return student;
   }
 
   async function studentLogin(body, earlierToken) {
     if (!exact(body, ['initialer', 'klasse', 'code']) || !initials(body.initialer) || !studentClass(body.klasse)) invalid();
     if (environment === 'TEST' && (!/^TEST-/.test(body.klasse) || !/^(QX|ZX|X[A-Z])$/.test(body.initialer))) denied();
+    requireEnrollment(body.klasse);
     const key = invitationKey(body.code);
     if (!key) denied();
     await throttle('student-codes', 180, 60000);
@@ -120,6 +126,7 @@ function createService({ store, environment, teacherHash, adminHash, now = Date.
     if (!exact(body, ['klasse']) || !studentClass(body.klasse) || (environment === 'TEST' && !/^TEST-/.test(body.klasse))) invalid();
     return store.run(async tx => {
       requireAdmin(await check(tx, token, 'teacher'));
+      requireEnrollment(body.klasse);
       if (await tx.get('classes', body.klasse)) fail(409, 'Klassen finnes allerede.');
       tx.put('classes', body.klasse, { name: body.klasse });
       return { name: body.klasse };
@@ -236,6 +243,7 @@ function createService({ store, environment, teacherHash, adminHash, now = Date.
     const id = studentId ?? randomUUID();
     return store.run(async tx => {
       requireClass(await check(tx, token, 'teacher'), className);
+      requireEnrollment(className);
       if (!await tx.get('classes', className)) fail(404, 'Klassen finnes ikke.');
       const existing = studentId ? await tx.get('students', id) : null;
       if (studentId && (!existing || existing.className !== className || existing.state === 'deleting')) fail(404, 'Profilen finnes ikke.');
