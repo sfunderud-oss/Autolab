@@ -49,9 +49,9 @@ run deploy "$cloud_service" --image="$image" --revision-suffix="$suffix" --no-tr
 
 candidate=$(run revisions describe "$revision" --format=json)
 local_config "$candidate" "$cloud_origin" all
-secret_reference='.spec.containers[0].env[] | select(.name == "AUTOLAB_TEACHER_HASH") | .valueFrom.secretKeyRef.key'
-[[ $(jq -er "$secret_reference" <<< "$candidate") == "$(jq -er "$secret_reference" <<< "$active_spec")" ]] ||
-  fail 'Kandidaten peker på en annen versjon av lærerhemmeligheten.'
+secret_references='[.spec.containers[0].env[] | select(.name == "AUTOLAB_TEACHER_HASH" or .name == "AUTOLAB_ADMIN_HASH")] | sort_by(.name)'
+[[ $(jq -ce "$secret_references" <<< "$candidate") == "$(jq -ce "$secret_references" <<< "$active_spec")" ]] ||
+  fail 'Kandidaten peker på en annen versjon av lærer- eller administratorhemmeligheten.'
 if ! revision_has_image "$candidate" "$image"; then
   printf 'Forventet digest: %s\n' "${image##*@}" >&2
   jq -c '{ready: [.status.conditions[]? | select(.type == "Ready") | {status, reason}],

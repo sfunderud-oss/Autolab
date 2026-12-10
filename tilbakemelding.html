@@ -2,51 +2,14 @@
 <html lang="nb">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Faglig tilbakemelding – AutoLab</title>
-  <style>
-    body { margin: 0; background: #edf2f7; color: #182b3e; font: 16px/1.5 system-ui, sans-serif; }
-    main { max-width: 42rem; margin: 1rem auto; padding: 1.25rem; background: #fff; border-radius: .75rem; }
-    h1 { line-height: 1.2; }
-    label { display: block; margin: .9rem 0 .25rem; font-weight: 600; }
-    input, textarea, select, button { box-sizing: border-box; font: inherit; padding: .5rem; min-height: 2.75rem; }
-    input, textarea, select { display: block; width: 100%; }
-    button { margin: .75rem .5rem 0 0; }
-  </style>
-  <script src="./data-config.js"></script>
+  <link rel="stylesheet" href="./learn.css">
 </head>
 <body>
   <main>
     <h1>Faglig tilbakemelding</h1>
-    <form id="lærerinnlogging" hidden>
-      <label for="lærerkode">Tilgangskode for lærere</label>
-      <input id="lærerkode" name="key" type="password" required maxlength="80" autocomplete="current-password">
-      <button>Logg inn</button>
-    </form>
-    <form id="tilbakemelding" hidden>
-      <p><a href="./">Åpne fagmodulene</a></p>
-      <label for="modul">Fagmodul</label>
-      <select id="modul" name="module" required>
-        <option value="">Velg fagmodul</option>
-        <option value="maaleteknikk">Måleteknikk</option>
-        <option value="motorvern">Motor, kabel og vern</option>
-        <option value="frekvens">Frekvensomformere</option>
-        <option value="prosess">Prosessinstrumentering</option>
-        <option value="systemer">Systemer, standarder og protokoller</option>
-      </select>
-      <label for="kapittel">Kapittel-ID</label>
-      <input id="kapittel" name="chapter" required maxlength="8" placeholder="k1">
-      <label for="oppgave">Oppgave-ID, hvis tilbakemeldingen gjelder en oppgave</label>
-      <input id="oppgave" name="task" maxlength="96">
-      <label for="versjon">Programversjon for tilbakemeldingen</label>
-      <input id="versjon" name="version" readonly required>
-      <label for="melding">Hva bør endres, og hvorfor?</label>
-      <textarea id="melding" name="message" aria-describedby="fagmelding-hjelp" required rows="5" maxlength="2000"></textarea>
-      <p id="fagmelding-hjelp">Bruk faglige eksempler uten elevnavn, elevsvar eller resultater.</p>
-      <button>Send tilbakemelding</button>
-      <button id="lærer-ut" type="button">Logg ut</button>
-    </form>
-    <p id="fagmelding-status" role="status"></p>
+    <p><a href="https://autolab-804438723447.europe-west3.run.app/Autolab/laerer.html#tilbakemelding">Åpne lærerpanelet</a></p>
   </main>
 </body>
 </html>

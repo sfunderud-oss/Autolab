@@ -8,6 +8,8 @@ body{background:#eef3f6;color:#192933}
 .teacher-shell h2{margin-block:0 10px}
 .teacher-shell label{display:block;margin-block:10px 4px;font-weight:650}
 .teacher-shell input,.teacher-shell select{width:min(100%,23rem);min-width:0;min-height:44px;padding:8px 10px;margin-block:5px 9px}
+.teacher-shell textarea{display:block;width:min(100%,42rem);min-height:8rem;padding:8px 10px;font:inherit}
+.teacher-shell input[type=checkbox]{width:1.2rem;min-height:1.2rem;margin:0 .25rem 0 0;vertical-align:middle}
 .teacher-shell button{min-height:44px}
 .teacher-shell form button{display:block}
 .teacher-bar,.teacher-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
@@ -17,3 +19,13 @@ body{background:#eef3f6;color:#192933}
 #code-panel{background:#e9f5ef;margin-block:8px 14px}
 #issued-code{font-family:ui-monospace,monospace;width:min(100%,27rem)}
 .teacher-actions{justify-content:flex-start}
+.teacher-nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;padding-block:.75rem;border-bottom:1px solid #c3d4df}
+.teacher-nav a{color:#19557a}
+.teacher-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr));gap:0 .75rem}
+.teacher-filters select,.teacher-filters input{display:block;width:100%}
+.teacher-table{overflow:auto;margin-block:.5rem 1.25rem}
+.teacher-table table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+.teacher-table th,.teacher-table td{padding:.5rem .65rem;border-bottom:1px solid #d5e1e7}
+.teacher-table th{background:#eef4f8}
+#feedback-list li,#staff-list li{margin-block:.7rem;overflow-wrap:anywhere}
+#feedback-list p{white-space:pre-wrap;margin-block:.25rem}

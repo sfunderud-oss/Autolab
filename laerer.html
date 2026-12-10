@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Læreradministrasjon – AutoLab</title>
+  <title>Lærerpanel – AutoLab</title>
   <link rel="stylesheet" href="./learn.css">
   <link rel="stylesheet" href="./laerer.css">
   <script defer src="./data-config.js"></script>
@@ -13,8 +13,7 @@
   <header class="teacher-header">
     <div class="teacher-shell">
       <a href="./">← AutoLab</a>
-      <h1>Læreradministrasjon</h1>
-      <p>Opprett klasser og gi hver elev en personlig tilgangskode.</p>
+      <h1>Lærerpanel</h1>
     </div>
   </header>
   <main class="teacher-shell">
@@ -22,41 +21,120 @@
     <section id="teacher-login" hidden>
       <h2>Logg inn som lærer</h2>
       <form id="teacher-form">
-        <label>Lærerkode <input name="key" type="password" autocomplete="current-password" required maxlength="80"></label>
-        <button>Logg inn lærer</button>
+        <label>Tilgangskode for lærere <input name="key" type="password" autocomplete="current-password" required maxlength="80"></label>
+        <button>Logg inn</button>
       </form>
     </section>
     <div id="teacher-panel" hidden>
       <div class="teacher-bar">
-        <a id="sheet-link" target="_blank" rel="noopener noreferrer">Åpne Google Sheets</a>
-        <button class="secondary" id="teacher-logout">Logg ut lærer</button>
+        <p id="teacher-role"></p>
+        <button type="button" class="secondary" id="teacher-logout">Logg ut</button>
       </div>
-      <p id="export-status"></p>
-      <section>
-        <h2>Klasser</h2>
-        <form id="class-form">
+      <nav class="teacher-nav" id="teacher-nav" aria-label="Lærerpanel">
+        <a href="#tilbakemelding">Faglig tilbakemelding</a>
+        <a href="#klasser" data-statistics hidden>Klasser</a>
+        <a href="#statistikk" data-statistics hidden>Statistikk</a>
+        <a href="#tilganger" data-admin hidden>Lærertilganger</a>
+        <a href="#arkeksport" data-admin hidden>Google Sheets</a>
+      </nav>
+      <section id="klasser" data-statistics hidden>
+        <h2>Klasser og elever</h2>
+        <form id="class-form" data-admin hidden>
           <label>Ny klassekode <input name="klasse" required maxlength="16" autocomplete="off" placeholder="2AUTB"></label>
           <button>Opprett klasse</button>
         </form>
         <label for="class-list">Velg klasse</label>
         <select id="class-list"></select>
-      </section>
-      <section id="members-panel" hidden>
-        <div class="teacher-bar">
-          <h2 id="members-heading">Elever</h2>
-          <button id="issue-code">Lag elevkode</button>
-        </div>
-        <div id="code-panel" hidden>
-          <label for="issued-code">Ny personlig elevkode</label>
+        <div id="members-panel" hidden>
           <div class="teacher-bar">
-            <input id="issued-code" readonly autocomplete="off">
-            <button id="copy-code" class="secondary">Kopier kode</button>
+            <h3 id="members-heading">Elever</h3>
+            <button type="button" id="issue-code">Lag elevkode</button>
           </div>
-          <p>Vises her én gang. Del koden direkte med eleven. Koden utløper etter sju dager.</p>
-          <button id="hide-code" class="secondary">Skjul kode</button>
+          <div id="code-panel" hidden>
+            <label for="issued-code">Ny personlig elevkode</label>
+            <div class="teacher-bar">
+              <input id="issued-code" readonly autocomplete="off">
+              <button type="button" id="copy-code" class="secondary">Kopier kode</button>
+            </div>
+            <p>Vises her én gang. Del koden direkte med eleven. Koden utløper etter sju dager.</p>
+            <button type="button" id="hide-code" class="secondary">Skjul kode</button>
+          </div>
+          <ul id="student-list"></ul>
         </div>
-        <ul id="student-list"></ul>
       </section>
+      <section id="statistikk" data-statistics hidden>
+        <h2>Statistikk og feilanalyse</h2>
+        <form id="statistics-form">
+          <div class="teacher-filters">
+            <label>Elev
+              <select name="student" id="statistics-student"><option value="">Alle elever</option></select>
+            </label>
+            <label>Fagmodul
+              <select name="module" id="statistics-module"><option value="">Alle fagmoduler</option></select>
+            </label>
+            <label>Fra dato <input type="date" name="from" required></label>
+            <label>Til dato <input type="date" name="to" required></label>
+          </div>
+          <button>Vis statistikk</button>
+        </form>
+        <div id="statistics-result" aria-live="polite"></div>
+      </section>
+      <section id="arkeksport" data-admin hidden>
+        <h2>Google Sheets</h2>
+        <p id="export-status"></p>
+        <a id="sheet-link" target="_blank" rel="noopener noreferrer" hidden>Åpne Google Sheets</a>
+      </section>
+      <section id="tilganger" data-admin hidden>
+        <h2>Lærertilganger</h2>
+        <form id="staff-form">
+          <label>Navn på tilgangen <input name="label" required maxlength="80" autocomplete="off"></label>
+          <fieldset>
+            <legend>Klasser læreren får tilgang til</legend>
+            <div id="staff-classes"></div>
+          </fieldset>
+          <button>Lag personlig lærerkode</button>
+        </form>
+        <div id="staff-code-panel" hidden>
+          <label for="staff-code">Ny personlig lærerkode</label>
+          <div class="teacher-bar">
+            <input id="staff-code" readonly autocomplete="off">
+            <button type="button" class="secondary" id="copy-staff-code">Kopier kode</button>
+            <button type="button" class="secondary" id="hide-staff-code">Skjul kode</button>
+          </div>
+          <p>Vises her én gang. Del koden bare med læreren som skal bruke den.</p>
+        </div>
+        <ul id="staff-list"></ul>
+      </section>
+      <section id="tilbakemelding">
+        <h2>Faglig tilbakemelding</h2>
+        <form id="feedback-form">
+          <label for="modul">Fagmodul</label>
+          <select id="modul" name="module" required>
+            <option value="">Velg fagmodul</option>
+            <option value="maaleteknikk">Måleteknikk</option>
+            <option value="motorvern">Motor, kabel og vern</option>
+            <option value="frekvens">Frekvensomformere</option>
+            <option value="prosess">Prosessinstrumentering</option>
+            <option value="systemer">Systemer, standarder og protokoller</option>
+          </select>
+          <label for="kapittel">Kapittel-ID</label>
+          <input id="kapittel" name="chapter" required maxlength="8" placeholder="k1">
+          <label for="oppgave">Oppgave-ID, hvis tilbakemeldingen gjelder en oppgave</label>
+          <input id="oppgave" name="task" maxlength="96">
+          <label for="versjon">Programversjon for tilbakemeldingen</label>
+          <input id="versjon" name="version" readonly required>
+          <label for="melding">Hva bør endres, og hvorfor?</label>
+          <textarea id="melding" name="message" aria-describedby="fagmelding-hjelp" required rows="5" maxlength="2000"></textarea>
+          <p id="fagmelding-hjelp">Bruk faglige eksempler uten elevnavn, elevsvar eller resultater.</p>
+          <button>Send tilbakemelding</button>
+          <p id="feedback-status" role="status"></p>
+        </form>
+        <div id="feedback-history" hidden>
+          <h3>Innsendte tilbakemeldinger</h3>
+          <ul id="feedback-list"></ul>
+        </div>
+      </section>
+      <p id="statistics-unavailable" hidden>Sentral elevstatistikk og arkeksport er avstengt på denne tjenesten.</p>
     </div>
   </main>
 </body>

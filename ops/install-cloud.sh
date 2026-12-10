@@ -219,7 +219,7 @@ if [[ $access == public ]]; then
   wait_public_site "$origin" "$(revision_value "$active_spec" AUTOLAB_VERSION)" || fail 'Offentlig HTTP-kontroll feilet.'
 else
   local_config "$active_spec" "$origin"
-  form_url="$origin/Autolab/tilbakemelding.html"
+  form_url="$origin/Autolab/laerer.html"
   http=$(curl -q -sS --max-time 20 -o /dev/null -w '%{http_code}' "$form_url")
   [[ $http == 401 || $http == 403 ]] || fail "Anonym forespørsel fikk uventet status $http på Cloud Run."
   { printf 'Authorization: Bearer '; cloud auth print-identity-token; } > "$scratch/auth"

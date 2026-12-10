@@ -15,7 +15,7 @@ Ved revisjonsbytte på samme adresse bevarer nettleseren progresjon så lenge la
 
 ## Sentral tjeneste etter godkjenning
 
-AutoLab leveres som én Cloud Run-tjeneste. Den serverer de eksisterende læringssidene, elevinnloggingen, læreradministrasjonen og resultat-API-et fra samme HTTPS-adresse. Firestore fører mottaksjournalen. En planlagt jobb eksporterer til de eksisterende fanene i Google Sheets. Læreren har eget administrasjonsgrensesnitt og eier driftsoppsettet. Tjenesten kan skalere til null. Feide, Entra og andre skolekontoer inngår ikke i løsningen. [Stegvis driftsoppsett](DRIFT.md)
+AutoLab leveres som én Cloud Run-tjeneste på samme HTTPS-adresse. Læringssidene er åpne, og elever som deltar i en klasse, kan knytte profilen til klassen med en personlig engangskode. Firestore fører mottaksjournalen. En planlagt jobb eksporterer til de eksisterende fanene i Google Sheets. Lærerpublikum bruker ett panel og én økt. Tjenesten kan skalere til null. [Stegvis driftsoppsett](DRIFT.md)
 
 ```mermaid
 flowchart LR
@@ -35,6 +35,8 @@ flowchart LR
 GitHub Pages kan fortsatt levere dagens lokale utgave. Den sentrale utgaven bruker én adresse for lærer, elev og API, slik at øktene kan være sikre nettleserkapsler og appen slipper å dele innloggingsopplysninger på tvers av origins. Produksjonsoppsettet kjører på samme tjenestetype som isolert TEST. [Cloud Run](https://cloud.google.com/run/docs/overview/what-is-cloud-run) · [Apps Script-kvoter](https://developers.google.com/apps-script/guides/services/quotas) · [Cloudflare Workers-priser](https://developers.cloudflare.com/workers/platform/pricing/)
 
 ## Tilgang og bruk
+
+Den delte lærerkoden gir tilgang til å sende faglige tilbakemeldinger. Personlige lærerkoder gir tilgang til statistikk, elevkoder og sperring i klassene administratoren tildeler. En egen administratorkode gir tilgang til klasseopprettelse, lærerrettigheter, sletting og det felles eksportarket. Statistikken i panelet kan avgrenses etter klasse, elev, fagmodul og dato. Klassesnittet bruker siste forsøk per elev i utvalget.
 
 - **Lærer.** Én administrator for første pilot. Læreren logger inn med en separat, tilfeldig generert lærerkode og bruker en økt på inntil åtte timer. Grensesnittet viser klasser og elevprofiler, lar læreren opprette og erstatte personlige engangskoder, sperre elever og bestille sletting. Læreren oppretter først klassen 2AUTB. Flere klasser kan registreres i samme installasjon.
 - **Elev.** Læreren gir én personlig engangskode til hver elev. Koden bindes til klassen, utløper etter sju dager og kan brukes én gang. Eleven skriver initialer, klasse og koden. Nettleseren husker deretter økten i opptil 30 dager. Den samme elevprofilen og lokale progresjonen kan videreføres etter ny kode. Elever som allerede har en lokal profil med samme initialer og klasse kan uttrykkelig velge å knytte den til den nye innloggingen. Initialer og klasse alene gir ingen adgang.

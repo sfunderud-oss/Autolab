@@ -7,13 +7,14 @@ const base = '/Autolab/';
 const api = base + 'api/';
 const requireThat = (condition, message) => { if (!condition) throw new Error(message); };
 
-async function verifyCloud({ origin, sheetId, key, fetchImpl = fetch, waitMs = 7 * 60000, pollMs = 5000, sent = () => {} }) {
+async function verifyCloud({ origin, sheetId, key, runToken, fetchImpl = fetch, waitMs = 7 * 60000, pollMs = 5000, sent = () => {} }) {
   const url = new URL(origin);
   requireThat(url.protocol === 'https:' && origin === url.origin, 'Oppgi eksakt HTTPS-origin for lærerens TEST-tjeneste.');
   requireThat(/^[A-Za-z0-9_-]{25,100}$/.test(sheetId), 'Oppgi ID-en for det separate TEST-arket.');
-  requireThat(typeof key === 'string' && /^[A-Za-z0-9_-]{43}$/.test(key), 'Les lærerens genererte TEST-kode fra standard inn.');
+  requireThat(typeof key === 'string' && /^[A-Za-z0-9_-]{43}$/.test(key), 'Les den genererte TEST-administratorkoden fra standard inn.');
   const request = (path, options = {}) => fetchImpl(origin + path, {
-    redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(12000), ...options,
+    ...options, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(12000),
+    headers: { ...options.headers, ...(runToken && { 'X-Serverless-Authorization': 'Bearer ' + runToken }) },
   });
   const config = await request(base + 'data-config.js');
   const match = /^const AutoLabDataConfig = Object\.freeze\((\{[^\n]+\})\);\s*$/.exec(await config.text());
@@ -50,7 +51,7 @@ async function verifyCloud({ origin, sheetId, key, fetchImpl = fetch, waitMs = 7
   const teacher = await call('teacher/login', 200, { body: { key } });
   session('teacher', teacher.response);
   try {
-    requireThat(teacher.data.environment === 'TEST'
+    requireThat(teacher.data.environment === 'TEST' && teacher.data.role === 'admin'
       && teacher.data.sheetUrl === 'https://docs.google.com/spreadsheets/d/' + sheetId + '/edit',
     'Avbrøt før opprettelse av testprofiler. Tjenesten peker til et annet ark.');
 
@@ -80,6 +81,10 @@ async function verifyCloud({ origin, sheetId, key, fetchImpl = fetch, waitMs = 7
     const progress = roster.find(profile => profile.id === student.data.id)?.progress;
     requireThat(progress?.tests === 1 && progress.attempts === 1 && progress.activities === 1 && progress.incorrect === 1,
       'Lærerens progresjon stemmer ikke med de syntetiske hendelsene.');
+    const statistics = (await call('teacher/classes/' + klasse + '/statistics?student=' + student.data.id, 200,
+      { role: 'teacher' })).data;
+    requireThat(statistics.tests === 1 && statistics.average === 2 / 3 && statistics.errors[0]?.incorrect === 1,
+      'Lærerpanelets statistikk stemmer ikke med de syntetiske hendelsene.');
 
     await call('teacher/students/' + student.data.id + '/block', 200, { role: 'teacher', body: {} });
     await call('student/session', 401, { role: 'student' });
@@ -104,10 +109,10 @@ if (require.main === module) {
     let key = '';
     for await (const chunk of process.stdin.setEncoding('utf8')) {
       key += chunk;
-      requireThat(key.length <= 80, 'Lærerkoden på standard inn er for lang.');
+      requireThat(key.length <= 80, 'Administratorkoden på standard inn er for lang.');
     }
     const [origin, sheetId] = process.argv.slice(2);
-    await verifyCloud({ origin, sheetId, key: key.trim(), sent({ klasse, events }) {
+    await verifyCloud({ origin, sheetId, key: key.trim(), runToken: process.env.AUTOLAB_TEST_RUN_TOKEN, sent({ klasse, events }) {
       process.stdout.write('Innsending, duplikatvern og sperring bestod i ' + klasse + '.\n');
       for (const event of events) process.stdout.write(event.table + ' · ' + event.id + '\n');
       process.stdout.write('Venter på planlagt arkeksport.\n');
