@@ -2,7 +2,7 @@
 
 const { randomUUID } = require('node:crypto');
 const { exact, initials, studentClass, UUID, rowFor, day } = require('./schema');
-const { digest, freshToken, invitation, invitationKey, matchesTeacher } = require('./credentials');
+const { digest, freshToken, invitation, invitationKey, matchesTeacher, validStudentPin, studentPinHash, matchesStudentPin } = require('./credentials');
 const { reportFilter, buildStatistics } = require('./statistikk');
 
 class HttpError extends Error {
@@ -19,7 +19,8 @@ const requireClass = (actor, name) => {
   if (actor.role !== 'admin' && !actor.classes.includes(name)) fail(403, 'Du har ikke tilgang til denne klassen.');
 };
 
-function createService({ store, environment, teacherHash, adminHash, pilotClass, enrollmentOpen = true, now = Date.now }) {
+function createService({ store, environment, teacherHash, adminHash, pilotClass, enrollmentOpen = true,
+  personalLogin = environment === 'PROD', now = Date.now }) {
   const teacherVersion = digest(teacherHash);
   const adminVersion = adminHash && digest(adminHash);
   const studentLife = 30 * day;
@@ -69,7 +70,54 @@ function createService({ store, environment, teacherHash, adminHash, pilotClass,
     return student;
   }
 
+  const personalView = student => personalLogin ? { ...studentView(student), progress: student.progress } : studentView(student);
+
+  function studentSignIn(tx, logged, earlierToken) {
+    const auth = session('student', logged.id, logged.generation, studentLife);
+    if (typeof earlierToken === 'string' && /^[A-Za-z0-9_-]{43}$/.test(earlierToken)) tx.delete('sessions', digest(earlierToken));
+    tx.put('sessions', digest(auth.token), auth.value);
+    return { auth, profile: personalView(logged) };
+  }
+
+  async function loginWithPin(body, earlierToken) {
+    if (!validStudentPin(body?.pin)) fail(400, 'Bruk en personlig kode på 10–80 tegn uten mellomrom først eller sist.');
+    if (exact(body, ['id', 'pin']) && typeof body.id === 'string' && UUID.test(body.id)) {
+      await throttle('student-codes', 120, 60000);
+      const student = await store.get('students', body.id);
+      if (!profileValid(student)) denied();
+      requireEnrollment(student.className);
+      await throttle('student-pin-' + student.id + '-' + student.generation, 8, 600000);
+      if (!await matchesStudentPin(body.pin, student.pinHash)) denied();
+      return store.run(async tx => {
+        const latest = await tx.get('students', student.id);
+        if (!profileValid(latest) || latest.generation !== student.generation || latest.pinHash !== student.pinHash) denied();
+        return studentSignIn(tx, latest, earlierToken);
+      });
+    }
+    if (!exact(body, ['invite', 'initialer', 'pin']) || !initials(body.initialer)) invalid();
+    if (environment === 'TEST' && !/^(QX|ZX|X[A-Z])$/.test(body.initialer)) denied();
+    const key = invitationKey(body.invite);
+    if (!key) denied();
+    await throttle('student-codes', 120, 60000);
+    const invite = await store.get('codes', key);
+    if (!invite || invite.until <= now()) denied();
+    const pinHash = await studentPinHash(body.pin);
+    return store.run(async tx => {
+      const code = await tx.get('codes', key);
+      const student = code && await tx.get('students', code.account);
+      if (!student || code.until <= now() || student.codeKey !== key || student.state !== 'invited'
+        || (student.initials && student.initials !== body.initialer)) denied();
+      requireEnrollment(student.className);
+      if (environment === 'TEST' && !student.className.startsWith('TEST-')) denied();
+      const logged = { ...student, initials: body.initialer, state: 'active', codeKey: null, codeUntil: null, pinHash };
+      tx.delete('codes', key);
+      tx.put('students', student.id, logged);
+      return studentSignIn(tx, logged, earlierToken);
+    });
+  }
+
   async function studentLogin(body, earlierToken) {
+    if (personalLogin) return loginWithPin(body, earlierToken);
     if (!exact(body, ['initialer', 'klasse', 'code']) || !initials(body.initialer) || !studentClass(body.klasse)) invalid();
     if (environment === 'TEST' && (!/^TEST-/.test(body.klasse) || !/^(QX|ZX|X[A-Z])$/.test(body.initialer))) denied();
     requireEnrollment(body.klasse);
@@ -83,14 +131,9 @@ function createService({ store, environment, teacherHash, adminHash, pilotClass,
       if (!student || student.codeKey !== key || !['invited', 'active'].includes(student.state)
         || student.className !== body.klasse || (student.initials && student.initials !== body.initialer)) denied();
       const logged = { ...student, initials: body.initialer, state: 'active', codeKey: null };
-      const auth = session('student', student.id, student.generation, studentLife);
       tx.delete('codes', key);
-      if (typeof earlierToken === 'string' && /^[A-Za-z0-9_-]{43}$/.test(earlierToken)) {
-        tx.delete('sessions', digest(earlierToken));
-      }
       tx.put('students', student.id, logged);
-      tx.put('sessions', digest(auth.token), auth.value);
-      return { auth, profile: studentView(logged) };
+      return studentSignIn(tx, logged, earlierToken);
     });
   }
 
@@ -249,7 +292,7 @@ function createService({ store, environment, teacherHash, adminHash, pilotClass,
       if (studentId && (!existing || existing.className !== className || existing.state === 'deleting')) fail(404, 'Profilen finnes ikke.');
       if (existing?.codeKey) tx.delete('codes', existing.codeKey);
       const student = existing ?? { id, initials: null, className, generation: 0, progress: progressStart() };
-      tx.put('students', id, { ...student, state: 'invited', generation: student.generation + 1, codeKey, codeUntil });
+      tx.put('students', id, { ...student, ...(personalLogin && { pinHash: null }), state: 'invited', generation: student.generation + 1, codeKey, codeUntil });
       tx.put('codes', codeKey, { account: id, until: codeUntil, expiresAt: new Date(codeUntil) });
       return { id, code, codeUntil };
     });
@@ -316,7 +359,7 @@ function createService({ store, environment, teacherHash, adminHash, pilotClass,
   return {
     studentLogin, teacherLogin, logout, createClass, classes, students, statistics, reportStatus, reportFeedback,
     feedbackItems, staff, addStaff, revokeStaff, issueCode, changeStudent, receive,
-    studentSession: async token => studentView(await check(store, token, 'student')),
+    studentSession: async token => personalView(await check(store, token, 'student')),
     teacherSession: async token => {
       const { role } = await check(store, token, 'teacher');
       return { authenticated: true, role };

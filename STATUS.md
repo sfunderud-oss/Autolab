@@ -2,13 +2,15 @@
 
 ## Oppstart av sentral elevinnsamling
 
-Skoleeier og prosjekteier har godkjent sentral elevinnsamling for 2AUTB. Siste bekreftede offentlige modus er `LOCAL`. Aktiveringsskriptet bruker eksisterende `autolab-517021`, en midlertidig privat Cloud Run-jobb, et isolert Firestore-navnerom og et separat syntetisk ark. Etter bestått kontroll verifiserer skriptet signert planlagt eksport før elevmottaket åpnes for 2AUTB. [Kontroll og aktivering i Cloud Shell](DRIFT.md#aktiver-2autb-i-produksjon)
+Den første Google Cloud-prøven med fiktive data bestod. Cloud Scheduler-kallet ble ikke verifisert, og trafikken ble tilbakeført til lokal modus. Utred planlagt eksport før et nytt forsøk. Innføringen bruker lærerstyrte personlige engangslenker og elevvalgt kode. Klassens lærer kan gi ny tilgang uten tap av progresjon.
+
+Skoleeier og prosjekteier har godkjent sentral elevinnsamling for 2AUTB. Før åpning verifiserer aktiveringsskriptet den gjeldende elevinnloggingen med en privat Cloud Run-jobb og et separat kontrollark i eksisterende `autolab-517021`, fulgt av signert planlagt eksport. [Kontroll og aktivering i Cloud Shell](DRIFT.md#aktiver-2autb-i-produksjon)
 
 ## Felles lærerpanel
 
 Forsiden har én inngang til lærerfunksjonene. Lærere bruker samme økt til faglig tilbakemelding og tilgjengelige klassefunksjoner. Den delte koden gir tilgang til å sende tilbakemeldinger. Personlige lærerkoder avgrenses til tildelte klasser. Administratoren forvalter lærertilganger, leser faglige tilbakemeldinger og disponerer global Sheets-eksport når sentral drift er godkjent.
 
-Lærere med klassetilgang kan filtrere sentral progresjon, testforsøk og feilanalyse på klasse, elev, fagmodul og periode. Klassekobling med engangskode er valgfri for læring. Rapportene bruker hendelser fra alle fem fagmoduler, inkludert prosess k5–k13 og systemer k1–k9. Verifisering av signert eksport, syntetisk dataflyt og aktivering for 2AUTB gjenstår i Google Cloud. [Driftsveiledning](DRIFT.md#lærerpanel-og-administratorkode)
+Lærere med klassetilgang kan filtrere sentral progresjon, testforsøk og feilanalyse på klasse, elev, fagmodul og periode. Elevinnlogging med engangslenke er valgfri for læring. Rapportene bruker hendelser fra alle fem fagmoduler, inkludert prosess k5–k13 og systemer k1–k9. [Driftsveiledning](DRIFT.md#lærerpanel-og-administratorkode)
 
 ## Pedagogisk gjennomgang på eksisterende AutoLab VG2
 

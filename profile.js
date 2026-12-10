@@ -31,7 +31,8 @@ const AutoLabProfile = (() => {
   }
   read();
 
-  const current = () => state.profiles.find(profile => profile.id === state.active) ?? null;
+  const visible = profile => !profile.centralId || profile.centralId === verifiedAccount;
+  const current = () => state.profiles.find(profile => profile.id === state.active && visible(profile)) ?? null;
   const ownsLegacy = (profile, shared = false) => !!profile && (shared ? state.profiles[0]
     : state.profiles.find(candidate => candidate.initials === profile.initials))?.id === profile.id;
   const isTest = profile => !!profile && /^(QX|ZX|X[A-Z])$/.test(profile.initials) && /^TEST-[A-Z0-9]{1,11}$/.test(profile.className);
@@ -52,8 +53,15 @@ const AutoLabProfile = (() => {
   }
 
   function mountCentral(host, onChange, allowSwitch, optional) {
+    const personal = AutoLabDataConfig.personalLogin === true;
+    function takeInvite() {
+      const value = new URLSearchParams(location.hash.slice(1)).get('elevlenke');
+      if (value) history.replaceState(history.state, '', location.pathname + location.search);
+      return value;
+    }
+    let invite = personal ? takeInvite() : null;
     const local = node('div');
-    const join = node('button', 'Knytt til en klasse');
+    const join = node('button', personal ? 'Logg inn som elev' : 'Knytt til en klasse');
     join.className = 'secondary';
     const badge = node('div');
     badge.className = 'profile-badge';
@@ -63,7 +71,13 @@ const AutoLabProfile = (() => {
     const renew = node('button', 'Bruk en ny elevkode');
     const logout = node('button', 'Logg ut elev');
     renew.className = logout.className = 'secondary';
-    badge.append(node('span', 'Aktiv elev'), student, group, renew, logout);
+    const account = node('label', 'Elev-ID for innlogging på en annen enhet');
+    const identifier = node('input');
+    identifier.readOnly = true;
+    identifier.addEventListener('focus', () => identifier.select());
+    account.append(identifier);
+    const summary = node('p');
+    badge.append(node('span', 'Aktiv elev'), student, group, renew, logout, account, summary);
     const panel = node('div');
     const heading = node('h2', 'Knytt elevprofil til en klasse');
     const form = node('form');
@@ -92,16 +106,25 @@ const AutoLabProfile = (() => {
     }
     const init = field('Initialer', 4);
     const className = field('Klasse', 16);
-    const code = field('Personlig tilgangskode', 70, 'password');
+    const identity = field('Elev-ID', 36);
+    const code = field(personal ? 'Personlig kode (10–80 tegn)' : 'Personlig tilgangskode', personal ? 80 : 70, 'password');
+    if (personal) {
+      code.minLength = 10;
+      code.name = 'password';
+      identity.name = 'username';
+      identity.autocomplete = 'username';
+    }
     const adoptLabel = node('label');
     const adopt = node('input');
     adopt.type = 'checkbox';
     adoptLabel.append(adopt, ' Knytt den aktive, lokale profilen til denne elevinnloggingen hvis den er min.');
     form.append(fields, adoptLabel, button);
-    panel.append(heading, node('p', 'Bruk initialene dine, klassekoden og den personlige engangskoden fra læreren.'), form, cancel);
+    const instructions = node('p');
+    panel.append(heading, instructions, form, cancel);
     host.replaceChildren(local, join, badge, panel, notice, sync);
     let profile = null;
-    let editing = false;
+    let editing = !!invite;
+    let progress = null;
     let busy = false;
     let revision = 0;
 
@@ -117,7 +140,22 @@ const AutoLabProfile = (() => {
       local.hidden = !!profile || editing;
       student.textContent = profile?.initials ?? '';
       group.textContent = profile?.className ?? '';
-      adoptLabel.hidden = !current() || !!current()?.centralId;
+      account.hidden = !personal || !profile;
+      identifier.value = personal ? profile?.centralId ?? '' : '';
+      summary.textContent = progress ? 'Min progresjon · ' + progress.tests + ' tester · ' + progress.activities + ' aktiviteter'
+        + (progress.last ? ' · siste test ' + Math.round(progress.last.score * 100) + ' %' : '') : '';
+      summary.hidden = !personal || !progress;
+      renew.hidden = personal;
+      heading.textContent = personal ? (invite ? 'Velg personlig elevkode' : 'Logg inn som elev') : 'Knytt elevprofil til en klasse';
+      instructions.textContent = personal ? (invite ? 'Skriv initialene dine og velg en kode du husker.'
+        : 'Bruk elev-ID og din personlige kode. Be læreren om en ny lenke hvis du trenger tilgang.')
+        : 'Bruk initialene dine, klassekoden og den personlige engangskoden fra læreren.';
+      for (const [field, shown] of [[init, !personal || !!invite], [className, !personal], [identity, personal && !invite]]) {
+        field.parentElement.hidden = !shown;
+        field.disabled = !shown;
+      }
+      code.autocomplete = personal ? (invite ? 'new-password' : 'current-password') : 'one-time-code';
+      adoptLabel.hidden = (personal && !invite) || !current() || !!current()?.centralId;
       button.disabled = busy;
       renew.disabled = logout.disabled = busy;
     }
@@ -135,6 +173,7 @@ const AutoLabProfile = (() => {
       try { localStorage.setItem(key, JSON.stringify(state)); }
       catch { available = false; }
       profile = null;
+      progress = null;
       verifiedAccount = null;
       paintLocal();
     }
@@ -145,7 +184,8 @@ const AutoLabProfile = (() => {
       const saved = state.profiles.find(candidate => candidate.centralId === remote.id);
       const previous = saved ?? (adoptLocal && active && !active.centralId
         && active.initials === remote.initials && active.className === remote.className ? active : null);
-      profile = { ...remote, id: previous?.id ?? remote.id, centralId: remote.id };
+      profile = { initials: remote.initials, className: remote.className, id: previous?.id ?? remote.id, centralId: remote.id };
+      progress = remote.progress ?? null;
       verifiedAccount = remote.id;
       const position = state.profiles.findIndex(candidate => candidate.id === profile.id);
       if (position < 0) state.profiles.push(profile);
@@ -156,7 +196,7 @@ const AutoLabProfile = (() => {
     }
 
     function notify(before) {
-      paint(false);
+      paint(!!invite);
       if ((before?.id ?? null) !== (profile?.id ?? null)) onChange(profile ?? current(), true);
       document.dispatchEvent(new Event('autolab:central-session'));
     }
@@ -169,11 +209,12 @@ const AutoLabProfile = (() => {
         if (run !== revision) return;
         const before = profile;
         if (reply.status === 200) apply(reply.data);
-        else if (reply.status === 401 && profile) {
+        else if ([401, 403].includes(reply.status) && profile) {
           document.dispatchEvent(new Event('autolab:profile-leaving'));
           clear();
-          notice.textContent = 'Økten er utløpt. Bruk en ny kode fra læreren. Lokal progresjon er beholdt.';
-        } else if (reply.status !== 401) throw new Error('Innloggingen kan ikke kontrolleres.');
+          notice.textContent = personal ? 'Økten er utløpt. Logg inn igjen med din personlige kode.'
+            : 'Økten er utløpt. Bruk en ny kode fra læreren. Lokal progresjon er beholdt.';
+        } else if (![401, 403].includes(reply.status)) throw new Error('Innloggingen kan ikke kontrolleres.');
         if (before || profile) notify(before);
       } catch {
         if (run === revision) notice.textContent = 'Inntil forbindelsen er tilbake, kan du fortsette i en læringsside du allerede har åpen.';
@@ -184,10 +225,11 @@ const AutoLabProfile = (() => {
       if (!allowSwitch()) return;
       init.value = current()?.initials ?? '';
       className.value = current()?.className ?? '';
+      identity.value = state.profiles.find(saved => saved.centralId)?.centralId ?? '';
       paint(true);
-      code.focus();
+      (personal && !identity.value && !invite ? identity : code).focus();
     };
-    cancel.onclick = () => { code.value = ''; paint(false); (profile ? renew : join).focus(); };
+    cancel.onclick = () => { invite = null; code.value = ''; paint(false); (profile ? logout : join).focus(); };
     renew.onclick = () => {
       if (!allowSwitch()) return;
       init.value = profile?.initials ?? '';
@@ -203,13 +245,16 @@ const AutoLabProfile = (() => {
       paint(true);
       notice.textContent = '';
       try {
-        const result = await call('login', { initialer: init.value.trim().toLocaleUpperCase('nb-NO'),
-          klasse: className.value.trim().toLocaleUpperCase('nb-NO'), code: code.value.trim() });
+        const initialer = init.value.trim().toLocaleUpperCase('nb-NO');
+        const result = await call('login', personal
+          ? (invite ? { invite, initialer, pin: code.value } : { id: identity.value.trim(), pin: code.value })
+          : { initialer, klasse: className.value.trim().toLocaleUpperCase('nb-NO'), code: code.value.trim() });
         code.value = '';
         if (result.status !== 200) throw new Error(result.data.error);
         const before = profile;
         document.dispatchEvent(new Event('autolab:profile-leaving'));
         apply(result.data, adopt.checked);
+        invite = null;
         busy = false;
         notify(before);
         notice.textContent = 'Eleven er logget inn.';
@@ -237,6 +282,18 @@ const AutoLabProfile = (() => {
       }
     };
     window.addEventListener('pageshow', event => { if (event.persisted) void restore(); });
+    if (personal) {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) void restore(); });
+      window.addEventListener('hashchange', () => {
+        const next = takeInvite();
+        if (!next || busy) return;
+        invite = next;
+        init.value = profile?.initials ?? '';
+        code.value = '';
+        paint(true);
+        init.focus();
+      });
+    }
     window.addEventListener('storage', event => {
       if (event.key !== key || busy) return;
       try {
@@ -266,7 +323,7 @@ const AutoLabProfile = (() => {
 
     const panel = node('div');
     const heading = node('h2', 'Start læringen');
-    const scope = node('p', 'Profilen lagres i denne nettleseren. Bruk initialer og klassekode. Profilen gir ingen sikker innlogging.');
+    const scope = node('p', 'Profilen lagres i denne nettleseren. Bruk initialer og klassenavn. Profilen gir ingen sikker innlogging.');
     const form = node('form');
     form.id = 'loginForm';
     const fields = node('div');
@@ -314,7 +371,7 @@ const AutoLabProfile = (() => {
       previous.replaceChildren();
       if (!edit) return;
       for (const [index, saved] of state.profiles.entries()) {
-        if (profile?.id === saved.id) continue;
+        if (profile?.id === saved.id || !visible(saved)) continue;
         const button = node('button', 'Velg ' + saved.initials + ' · ' + saved.className + ' (profil ' + (index + 1) + ')');
         button.type = 'button';
         button.className = 'secondary';
@@ -340,7 +397,7 @@ const AutoLabProfile = (() => {
       event.preventDefault();
       const normalized = [initialField, classField].map(({ input }) => input.value.trim().toLocaleUpperCase('nb-NO'));
       if (![initialField, classField].every(({ pattern }, index) => pattern.test(normalized[index]))) {
-        error.textContent = 'Bruk 2–4 bokstaver som initialer og en klassekode på 2–16 tegn med bokstaver, tall eller bindestrek.';
+        error.textContent = 'Bruk 2–4 bokstaver som initialer og et klassenavn på 2–16 tegn med bokstaver, tall eller bindestrek.';
         return;
       }
       const profile = { id: uuid(), initials: normalized[0], className: normalized[1] };

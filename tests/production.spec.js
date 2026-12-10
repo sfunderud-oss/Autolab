@@ -1,5 +1,59 @@
 const { expect, expectNoOverflow, test } = require('./flow');
-const { listening, teacherKey, event } = require('../server-tests/fixture');
+const { fixture, listening, teacherKey, event } = require('../server-tests/fixture');
+
+test('Elev velger egen kode fra lærerens lenke og beholder progresjonen etter ny tilgang', async ({ page, browser }, testInfo) => {
+  test.slow();
+  const backend = await listening(fixture({ personalLogin: true }));
+  const home = backend.origin + '/Autolab/';
+  const { viewport, isMobile, hasTouch, deviceScaleFactor } = testInfo.project.use;
+  const pupilContext = await browser.newContext({ viewport, isMobile, hasTouch, deviceScaleFactor });
+  const pupil = await pupilContext.newPage();
+  const pin = 'syntetisk-førstekode';
+  try {
+    await page.goto(home + 'laerer.html');
+    await page.getByLabel('Tilgangskode for lærere', { exact: true }).fill(teacherKey);
+    await page.getByRole('button', { name: 'Logg inn', exact: true }).click();
+    await page.getByLabel('Ny klassekode').fill('TEST-2AUTB');
+    await page.getByRole('button', { name: 'Opprett klasse' }).click();
+    await page.getByRole('button', { name: 'Lag personlig elevlenke' }).click();
+    const linkField = page.getByLabel('Personlig engangslenke');
+    await expect(linkField).toHaveValue(/#elevlenke=/);
+    const originalLink = await linkField.inputValue();
+    async function enroll(url, code) {
+      await pupil.goto(url);
+      await expect(pupil.getByRole('heading', { name: 'Velg personlig elevkode' })).toBeVisible();
+      expect(pupil.url()).toBe(home);
+      await expect(pupil.getByRole('textbox', { name: 'Klasse', exact: true })).toHaveCount(0);
+      await pupil.getByRole('textbox', { name: 'Initialer', exact: true }).fill('QX');
+      await pupil.getByLabel('Personlig kode (10–80 tegn)').fill(code);
+      await pupil.getByRole('button', { name: 'Logg inn elev', exact: true }).click();
+      await expect(pupil.locator('#student')).toHaveText('QX');
+    }
+    await enroll(originalLink, pin);
+    const idField = pupil.getByLabel('Elev-ID for innlogging på en annen enhet');
+    const id = await idField.inputValue();
+    const cookie = (await pupilContext.cookies()).find(cookie => cookie.name === 'autolab-student');
+    await backend.service.receive(cookie.value, { profile: id, events: [event(backend.now())] });
+    await pupil.reload();
+    await expect(pupil.getByText(/Min progresjon · 1 tester/)).toBeVisible();
+    await pupil.getByRole('button', { name: 'Logg ut elev' }).click();
+    await expect(idField).toBeHidden();
+    await pupil.getByRole('button', { name: 'Logg inn som elev', exact: true }).click();
+    await expect(pupil.getByLabel('Elev-ID', { exact: true })).toHaveValue(id);
+    await pupil.getByLabel('Personlig kode (10–80 tegn)').fill(pin);
+    await pupil.getByRole('button', { name: 'Logg inn elev', exact: true }).click();
+    await expect(pupil.getByText(/Min progresjon · 1 tester/)).toBeVisible();
+    await page.reload();
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Gi ny tilgang' }).click();
+    await expect(linkField).toHaveValue(/#elevlenke=/);
+    await expect(linkField).not.toHaveValue(originalLink);
+    await enroll(await linkField.inputValue(), 'syntetisk-ny-kode');
+    await expect(idField).toHaveValue(id);
+    await expect(pupil.getByText(/Min progresjon · 1 tester/)).toBeVisible();
+    await expectNoOverflow(page);
+  } finally { await Promise.all([backend.close(), pupilContext.close()]); }
+});
 
 test('Personlig lærerkode samler statistikk og tilbakemelding for tildelt klasse i én økt', async ({ page }) => {
   test.slow();
