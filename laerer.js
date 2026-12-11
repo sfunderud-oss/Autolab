@@ -12,6 +12,7 @@
     codeBox.querySelector('label').textContent = 'Personlig engangslenke';
   }
   const statistics = find('statistics-form'), results = find('statistics-result');
+  const usageResults = find('usage-result');
   const feedback = find('feedback-form'), feedbackField = key => feedback.elements.namedItem(key);
   const params = new URLSearchParams(location.search);
   const modules = new Map([...feedbackField('module').options].filter(option => option.value)
@@ -49,6 +50,7 @@
     session = null;
     loading++;
     clearStatistics();
+    usageResults.replaceChildren();
     clearCode();
     clearStaffCode();
     roster.replaceChildren();
@@ -204,6 +206,7 @@
     panel.hidden = false;
     for (const section of panel.querySelectorAll('[data-statistics]')) section.hidden = !session.statistics;
     for (const section of panel.querySelectorAll('[data-admin]')) section.hidden = !session.statistics || session.role !== 'admin';
+    for (const section of panel.querySelectorAll('[data-usage]')) section.hidden = !session.usage;
     find('teacher-role').textContent = { admin: 'Administrator', teacher: 'Lærer · tildelte klasser', feedback: 'Faglig tilbakemelding' }[session.role];
     find('feedback-history').hidden = session.role === 'feedback';
     find('statistics-unavailable').hidden = session.statistics || AutoLabDataConfig.mode !== 'local';
@@ -354,14 +357,14 @@
   };
 
   const percent = score => score == null ? '–' : Math.round(score * 100) + ' %';
-  function showTable(title, headers, rows) {
+  function showTable(title, headers, rows, target = results) {
     const heading = document.createElement('h3');
     heading.textContent = title;
-    results.append(heading);
+    target.append(heading);
     if (!rows.length) {
       const empty = document.createElement('p');
       empty.textContent = 'Ingen treff i det valgte utvalget.';
-      results.append(empty);
+      target.append(empty);
       return;
     }
     const scroll = document.createElement('div');
@@ -383,8 +386,19 @@
       for (const value of row) record.insertCell().textContent = value;
     }
     scroll.append(table);
-    results.append(scroll);
+    target.append(scroll);
   }
+
+  action(find('load-usage'), async () => {
+    const current = session;
+    if (!current?.usage) return;
+    const rows = await request('usage');
+    if (session !== current) return;
+    usageResults.replaceChildren();
+    showTable('Bruk per uke og fagmodul', ['Uke fra', 'Side', 'Sidevisninger', 'Fullførte tester', 'Fullførte aktiviteter'],
+      rows.map(row => [row.week, row.module === 'home' ? 'Forsiden' : modules.get(row.module),
+        row.visits, row.tests, row.activities]), usageResults);
+  });
 
   function showStatistics(data) {
     results.replaceChildren();

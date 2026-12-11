@@ -8,6 +8,7 @@ const { createExporter } = require('./export');
 const { documentStore } = require('./firestore');
 const { reportClient, sheetsReport } = require('./report');
 const { createService } = require('./service');
+const { createUsage } = require('./usage');
 
 let stage = 'konfigurasjon';
 async function check(env) {
@@ -53,7 +54,7 @@ async function checkRecords({ db, report, spreadsheetId, version }, runId) {
   await scope.create({ synthetic: true });
   const store = documentStore(db, scope);
   const adminKey = freshToken(), colleagueKey = freshToken();
-  const service = createService({ store, environment: 'TEST', personalLogin: true,
+  const service = createService({ store, environment: 'TEST', personalLogin: true, pilotClass: 'TEST-2AUTB', schoolClasses: true,
     adminHash: teacherHash(adminKey), teacherHash: teacherHash(colleagueKey) });
   const exporter = createExporter({ store, report, spreadsheetId });
   const admin = (await service.teacherLogin({ key: adminKey })).token;
@@ -89,6 +90,14 @@ async function checkRecords({ db, report, spreadsheetId, version }, runId) {
   assert.equal(stats.history.length, 1);
   assert.equal(stats.activeSeconds, 12);
   assert.equal(stats.errors[0]?.concept, 'protokoll');
+
+  stage = 'samlet bruk uten elevjournal';
+  const usage = createUsage(store);
+  await usage.record({ module: 'systemer', metric: 'visits' });
+  await usage.record({ module: 'systemer', metric: 'tests' });
+  const [{ week, ...counts }] = await usage.summary();
+  assert.match(week, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(counts, { module: 'systemer', visits: 1, tests: 1, activities: 0 });
 
   stage = 'eksport og sletting i det syntetiske arket';
   assert.equal((await exporter.run()).written, 3);

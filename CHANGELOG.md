@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 2026-12-11 – klassestatistikk og samlet bruk
+
+- Åpnet for klasseprofiler i klassene skolen oppretter i læreradministrasjonen. La til uketall for sidevisninger, fullførte tester og aktiviteter for både innlogget og åpen bruk. Bruksoversikten ligger i administratorens lærerpanel.
+
 ## 2026-12-10 – varierende last i PID-laben
 
 - Flyttet børverdien ved siden av P-, I- og D-leddene, og viste aktuell last ved trendgrafen. La til et gjentakbart lastforløp med 20 sekunders periode, ved siden av fast last og lastsprang. [PID-lab](PID-LAB.md)

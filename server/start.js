@@ -5,6 +5,7 @@ const { Firestore } = require('@google-cloud/firestore');
 const { OAuth2Client } = require('google-auth-library');
 const { documentStore } = require('./firestore');
 const { createService } = require('./service');
+const { createUsage } = require('./usage');
 const { createApp } = require('./app');
 const { createExporter } = require('./export');
 const { reportClient, sheetsReport } = require('./report');
@@ -48,7 +49,8 @@ async function start(env) {
     throw new Error('Sjekk konfigurasjonen for valgt driftsmodus i DRIFT.md.');
   }
   const store = documentStore(new Firestore({ projectId, ...(env.AUTOLAB_DATABASE_ID && { databaseId: env.AUTOLAB_DATABASE_ID }) }));
-  const service = createService({ store, environment, teacherHash, adminHash, pilotClass, enrollmentOpen: pilotState !== 'paused' });
+  const service = createService({ store, environment, teacherHash, adminHash, pilotClass,
+    schoolClasses: production, enrollmentOpen: pilotState !== 'paused' });
   function listen(app) {
     createServer({ requestTimeout: 30000, headersTimeout: 15000 }, app)
       .listen(Number(env.PORT ?? 8080), '0.0.0.0');
@@ -88,7 +90,8 @@ async function start(env) {
       return { paused: true };
     },
   } : createExporter({ store, report, spreadsheetId, revision: env.K_REVISION });
-  listen(createApp({ service, exporter, authorizeExport, origin, environment,
+  const usage = production && pilotState === 'active' ? createUsage(store) : undefined;
+  listen(createApp({ service, usage, exporter, authorizeExport, origin, environment,
     appVersion: version, appUpdated: date,
     sheetUrl: 'https://docs.google.com/spreadsheets/d/' + spreadsheetId + '/edit' }));
 }
