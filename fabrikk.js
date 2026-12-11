@@ -1,0 +1,88 @@
+(() => {
+  "use strict";
+
+  const stations = [
+    {id:"maal", name:"Målestasjon", code:"PT-101", x:21, y:61, task:"Kontroller målekjeden", note:"Følg signalet fra instrumentet til den viste prosessverdien.", url:"maaleteknikk.html#kapittel-1"},
+    {id:"motor", name:"Motoranlegg", code:"M-201", x:20, y:39, task:"Undersøk motordriften", note:"Finn sammenhengen mellom motorens last, strøm og vern.", url:"motorvern.html#kapittel-1"},
+    {id:"driv", name:"Transport- og drivsystem", code:"CV-301", x:47, y:68, task:"Prøv transportdriften", note:"Undersøk hvordan valg av omformer påvirker driften.", url:"frekvens.html#kapittel-1"},
+    {id:"prosess", name:"Prosessanlegg", code:"TC-401", x:51, y:27, task:"Stabiliser prosessen", note:"Lasten varierer. Sammenlign to regulatorforsøk og sett anlegget i stabil drift.", url:"prosess.html?oppdrag=pid#kapittel-3"},
+    {id:"system", name:"Kontrollrom", code:"HMI-501", x:80, y:46, task:"Følg signalet til kontrollrommet", note:"Undersøk hvordan målinger, styring og operatørbildet henger sammen.", url:"systemer.html#kapittel-1"}
+  ];
+
+  let selected = "prosess";
+  let settings = {};
+  let mounted;
+  function running(id) { return settings.stations?.[id] === "running"; }
+
+  function inspect(root, id) {
+    const station = stations.find(item => item.id === id);
+    selected = id;
+    root.querySelectorAll("[data-station]").forEach(button => {
+      button.setAttribute("aria-pressed", String(button.dataset.station === id));
+    });
+    root.querySelector(".fab-tag").textContent = station.code;
+    root.querySelector(".fab-title").textContent = station.name;
+    root.querySelector(".fab-state").textContent = running(id) ? "I drift" : "Klar for oppdrag";
+    root.querySelector(".fab-task").textContent = station.task;
+    root.querySelector(".fab-note").textContent = station.note;
+    const link = root.querySelector(".fab-action");
+    link.href = station.url;
+    link.textContent = id === "prosess" ? "Åpne PID-oppdrag →" : "Åpne fagmodul →";
+  }
+
+  function mount(root) {
+    root.innerHTML = `<div class="fab-head"><div><span class="fab-kicker">Produksjonsoversikt</span><h2>Min fabrikk</h2></div><div class="fab-metrics"><span class="fab-count"></span><span class="fab-xp"></span></div></div>
+    <div class="fab-grid"><div class="fab-map"><img src="fabrikk.webp" width="1500" height="1000" alt="Isometrisk fabrikk med måleinstrumenter foran til venstre, motor bak, transportbånd i front, tanker i midten og kontrollrom til høyre."><div class="fab-layer"></div></div>
+    <div class="fab-console" aria-live="polite"><div class="fab-top"><span class="fab-tag"></span><span class="fab-state"></span></div><h3 class="fab-title"></h3><div class="fab-order"><span class="fab-kicker">Arbeidsordre</span><h4 class="fab-task"></h4><p class="fab-note"></p></div><a class="fab-action"></a></div></div>
+    <div class="fab-stations" aria-label="Velg område"></div>`;
+    const layer = root.querySelector(".fab-layer");
+    for (const station of stations) {
+      const point = document.createElement("button");
+      point.type = "button";
+      point.className = "fab-pin";
+      point.style.left = station.x + "%";
+      point.style.top = station.y + "%";
+      point.dataset.station = station.id;
+      point.setAttribute("aria-label", "Undersøk " + station.name);
+      point.innerHTML = '<span aria-hidden="true">+</span>';
+      layer.append(point);
+      const entry = document.createElement("button");
+      entry.type = "button";
+      entry.dataset.station = station.id;
+      entry.className = "fab-entry";
+      entry.innerHTML = '<span class="fab-entry-code"></span><strong></strong><small></small>';
+      entry.firstElementChild.textContent = station.code;
+      entry.querySelector("strong").textContent = station.name;
+      root.querySelector(".fab-stations").append(entry);
+      const effect = document.createElement("i");
+      effect.className = "fab-machine machine-" + station.id;
+      effect.setAttribute("aria-hidden","true");
+      layer.append(effect);
+    }
+    root.addEventListener("click", event => {
+      const button = event.target.closest("button[data-station]");
+      if (!button || !root.contains(button)) return;
+      inspect(root, button.dataset.station);
+      root.dispatchEvent(new CustomEvent("autolab:station", {bubbles:true, detail:{id:selected}}));
+    });
+    mounted = root;
+  }
+
+  function render(state = {}) {
+    const root = document.getElementById("fabrikk");
+    if (!root) return;
+    settings = state;
+    if (mounted !== root) mount(root);
+    root.hidden = false;
+    root.querySelector(".fab-count").textContent = stations.filter(s => running(s.id)).length + " / 5 i drift";
+    root.querySelector(".fab-xp").textContent = [state.level, (Number(state.xp) || 0) + " XP"].filter(Boolean).join(" · ");
+    for (const station of stations) {
+      const active = running(station.id);
+      root.querySelector(".machine-" + station.id).hidden = !active;
+      root.querySelectorAll('[data-station="'+station.id+'"]').forEach(el => el.classList.toggle("is-running",active));
+      root.querySelector('.fab-entry[data-station="'+station.id+'"] small').textContent = active ? "I drift" : "Venter på oppdrag";
+    }
+    inspect(root, selected);
+  }
+  window.AutoLabFabrikk = {render};
+})();

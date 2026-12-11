@@ -167,3 +167,7 @@ Sekundærmål er behov for hint ved neste oppgave, hvilke elever som faller fra,
 - [x] Kartlegg kapittel 18 og bygg ni kapitler med læringsmål, simulatorer, kilder, feilsøking, øving, selvstendige arbeidsoppdrag og mestringstest.
 - [ ] Gjennomgå pedagogikken og prøv fysisk CODESYS-oppsett, nøyaktig MX2-variant, HMI og I/O for skolebenken. Gjennomgå direkte læreplanhenvisning og Omrons produktmanual på nytt før fysisk oppsett.
 - [ ] Integrer `systemer` mot oppdatert `develop` etter faglig godkjenning og test på fysisk mobil før ordinær utgivelse.
+
+## Godkjent visuell retning for fabrikken
+
+Produkteier har godkjent ett sammenhengende isometrisk anlegg med fem betjenbare områder på den eksisterende startsiden. Bruk [designføringene](PEDAGOGIKK.md#visuell-standard-for-den-virtuelle-fabrikken) fra første leveranse. Utvid de fem modulene fortløpende mens lærerne evaluerer tidligere oppdrag. Prioriter synlig virkning av elevens handlinger, egne faglige bevis og realistiske driftsoppdrag. Spillmodus og konkurranser har separate brytere.

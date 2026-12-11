@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 2026-12-11 – virtuell fabrikk
+
+- La til en isometrisk fabrikkoversikt på forsiden, et PID-oppdrag, profilbasert stasjonsprogresjon og separate lærerinnstillinger for spillmodus og konkurranse.
+
 ## 2026-12-11 – plan for den virtuelle fabrikken
 
 - Dokumenterte sluttprodukt, forskningsgrunnlag, innføringsrekkefølge og vurdering av læringsutbytte i [prosjektplanen](ROADMAP.md#spillbasert-mestring-i-den-virtuelle-fabrikken).

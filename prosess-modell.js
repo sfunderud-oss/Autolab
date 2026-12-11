@@ -306,17 +306,9 @@ const ProcessModels = (() => {
     }
 
     function nextControlStep() {
-      const selected = mode.input.value;
-      const measurement = pv();
-      const e = deviation();
-      const derivative = selected === 'pid' && previousPV !== null
-        ? -Number(derivativeGain.input.value) * (measurement - previousPV) : 0;
-      const basis = 40 + Number(gain.input.value) * e + derivative;
-      const accumulated = selected === 'pi' || selected === 'pid'
-        ? integrate(integral, Number(rate.input.value) * e, basis, e) : integral;
-      const effort = selected === 'manual' ? Number(manual.input.value) : clamp(basis + accumulated, 0, 100);
-      const level = clamp(y + (effort - currentLoad() - y) / 5, 0, 100);
-      return { selected, measurement, derivative, integral: accumulated, output: effort, level };
+      return AutoLabPID.step({mode:mode.input.value, kp:Number(gain.input.value), ki:Number(rate.input.value),
+        kd:Number(derivativeGain.input.value), manual:Number(manual.input.value), measurement:pv(), target:Number(setpoint.input.value),
+        previous:previousPV, integral, y, load:currentLoad()});
     }
 
     function advance() {
@@ -508,6 +500,100 @@ const ProcessModels = (() => {
       node('h4', 'Prosessinnstillinger'), ui.controls, ui.explanation);
     lab.append(scope, tuningPanel, readouts, panel);
     host.replaceChildren(lab);
+    if (new URLSearchParams(location.search).get('oppdrag') === 'pid') {
+      void mountOrder();
+    }
+
+    async function mountOrder() {
+      const owner = AutoLabOppdrag.key();
+      const config = await AutoLabOppdrag.settings();
+      if (signal.aborted || !config.game || owner !== AutoLabOppdrag.key()) return;
+      const order = node('section', '', 'pid-order');
+      order.dataset.pidOrder = '';
+      const title = node('h4', 'Arbeidsordre · stabiliser prosessen');
+      const message = node('p', 'Varmeveksleren taper temperatur når belastningen øker. Forutsi hvordan et lastsprang vil påvirke kurven.');
+      message.setAttribute('aria-live', 'polite');
+      const criteria = node('p', 'Krav i begge 30 s-prøver: snittavvik høyst 8 prosentpoeng, overskridelse høyst 5 prosentpoeng og metning i høyst 3 s.');
+      const button = node('button', 'Kjør grunnforsøk', 'primary');
+      button.type = 'button';
+      const reason = pick('Faglig begrunnelse', [
+        ['', 'Velg forklaring'], ['derivative', 'D-leddet summerer restavviket.'],
+        ['integral', 'I-leddet summerer avvik slik at et vedvarende lastbehov blir kompensert.'],
+        ['noise', 'Stabil prosess skyldes at målingen alltid er støyfri.']
+      ], '');
+      reason.field.hidden = true;
+      const back = node('a', 'Til fabrikken');
+      back.href = './index.html';
+      order.append(title, message, criteria, button, reason.field, back);
+      lab.prepend(order);
+      let phase = 'start';
+      const proof = {};
+      function prepare(stage) {
+        setpoint.input.value = 60;
+        demand.input.value = stage === 'practice' ? 10 : 20;
+        experiment.input.value = stage === 'practice' ? 'step' : 'varying';
+        noise.input.value = 'off';
+        duration.input.value = 30;
+        newTrial();
+      }
+      button.addEventListener('click', async () => {
+        if (owner !== AutoLabOppdrag.key()) {
+          message.textContent = 'Elevprofilen er endret. Åpne oppdraget på nytt.';
+          button.disabled = true;
+          return;
+        }
+        if (phase === 'start') {
+          mode.input.value = 'p';
+          gain.input.value = 2;
+          prepare('practice');
+          for (let t = 0; t < 30; t++) advance();
+          reference = {...trial, seconds, points:[...points]};
+          prepare('practice');
+          phase = 'practice';
+          message.textContent = 'Grunnforsøket med P er lagret. Finn en innstilling som reduserer restavviket etter lastspranget. Kjør 30 s og sammenlign kurvene.';
+          button.textContent = 'Kontroller forsøket';
+          return;
+        }
+        if (phase === 'reason') {
+          proof.reason = reason.input.value;
+          if (!AutoLabPID.check(proof)) {
+            message.textContent = 'Undersøk hvilket regulatorledd som bygger opp en korreksjon når avviket varer over tid.';
+            return;
+          }
+          button.disabled = true;
+          try {
+            const stored = await AutoLabOppdrag.finish(proof, config.ticket, owner);
+            message.textContent = 'Prosessanlegget er i drift. ' + (stored ? 'Kompetansemerket er lagret.' : 'Arbeidsprøven er godkjent. Nettleseren kunne ikke lagre lokal progresjon.');
+            button.hidden = reason.field.hidden = true;
+          } catch (error) {
+            message.textContent = error.message || 'Kunne ikke lagre. Prøv igjen når nettet er tilbake.';
+            button.disabled = false;
+          }
+          return;
+        }
+        const expected = phase === 'practice' ? '60/10/off/step' : '60/20/off/varying';
+        const [trialMode, kp, ki, kd] = (trial.settings || '').split('/');
+        const settings = {mode:trialMode, kp:Number(kp), ki:Number(ki || 0), kd:Number(kd || 0)};
+        if (seconds !== 30 || trial.changed || trial.conditions !== expected || !AutoLabPID.qualifies(settings, phase)) {
+          message.textContent = 'Prøven må oppfylle de tre kravene ved faste innstillinger gjennom 30 s. Sammenlign kurvene. Et nytt forsøk kan kjøres med andre regulatorverdier.';
+          prepare(phase);
+          return;
+        }
+        proof[phase] = settings;
+        if (phase === 'practice') {
+          reference = null;
+          phase = 'transfer';
+          prepare(phase);
+          message.textContent = 'Ny driftsprøve: grunnlasten er nå 20 % og varierer. Velg et regulatoroppsett og prøv det selvstendig i 30 s.';
+        } else {
+          phase = 'reason';
+          reason.field.hidden = false;
+          button.textContent = 'Overlever stasjonen';
+          message.textContent = 'Begge prøvene er godkjent. Begrunn hvorfor regulatoren kan kompensere for en vedvarende lastendring.';
+        }
+      }, {signal});
+    }
+
     const resize = new ResizeObserver(draw);
     resize.observe(canvas);
     updateTrial();

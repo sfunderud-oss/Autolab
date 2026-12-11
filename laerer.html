@@ -33,6 +33,7 @@
       <nav class="teacher-nav" id="teacher-nav" aria-label="Lærerpanel">
         <a href="#tilbakemelding">Faglig tilbakemelding</a>
         <a href="#klasser" data-statistics hidden>Klasser</a>
+        <a href="#fabrikkstyring" data-statistics hidden>Fabrikken</a>
         <a href="#statistikk" data-statistics hidden>Statistikk</a>
         <a href="#bruksoversikt" data-usage hidden>Samlet bruk</a>
         <a href="#tilganger" data-admin hidden>Lærertilganger</a>
@@ -62,6 +63,40 @@
           </div>
           <ul id="student-list"></ul>
         </div>
+      </section>
+      <section id="fabrikkstyring" data-statistics hidden>
+        <h2>Fabrikken</h2>
+        <form id="game-global" data-admin hidden>
+          <fieldset disabled>
+            <legend>Tillatelser for AutoLab</legend>
+            <label><input type="checkbox" name="game"> Åpne spillmodus</label>
+            <label><input type="checkbox" name="competition"> Tillat konkurranser</label>
+            <button>Lagre for AutoLab</button>
+          </fieldset>
+          <p role="status"></p>
+        </form>
+        <form id="game-class" hidden>
+          <fieldset disabled>
+            <legend>Klasseinnstillinger</legend>
+            <label><input type="checkbox" name="game"> Bruk spillmodus i klassen</label>
+            <label><input type="checkbox" name="competition"> Delta i konkurranser</label>
+            <button>Lagre for klassen</button>
+          </fieldset>
+          <p role="status"></p>
+        </form>
+        <div id="factory-challenge" hidden>
+          <h3>Klasseutfordring</h3>
+          <p>Jobb i par ved én stasjon. Bytt på å betjene utstyret og forklare forsøket. Avslutt med en selvstendig prøve hver.</p>
+          <button type="button" id="load-challenge" class="secondary">Vis felles milepæler</button>
+          <div id="challenge-result" aria-live="polite"></div>
+          <div id="team-challenge" hidden>
+            <h4>Lagduell i PID-laben</h4>
+            <p>Gi begge lag samme lastforløp. Kryss av når laget har vist kriteriet. Begge lag kan fullføre. Lagresultatet gjelder bare denne visningen.</p>
+            <button type="button" id="start-duel" class="secondary">Start lagduell</button>
+            <div id="team-round"></div>
+          </div>
+        </div>
+        <div id="factory-report"></div>
       </section>
       <section id="statistikk" data-statistics hidden>
         <h2>Statistikk og feilanalyse</h2>

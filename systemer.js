@@ -142,6 +142,7 @@
 
   function finishAssessment() {
     recordMastery(progress[chapter().number], mastery.score);
+    void AutoLabOppdrag.test('system', chapter().number, mastery.score);
     const eventContext = context();
     if (eventContext) AutoLabData.completeTest(eventContext, mastery);
     try { writeProgress(storageKey(), null, null, progress); }

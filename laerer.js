@@ -21,6 +21,7 @@
   let statisticsRevision = 0;
   let session;
   let pendingFeedback;
+  let challengeRevision = 0;
 
   if (!AutoLabDataConfig.teacherPanel) {
     status.textContent = 'Lærerpanelet åpnes fra den offisielle AutoLab-nettsiden.';
@@ -48,6 +49,9 @@
   function clearStatistics() { statisticsRevision++; results.replaceChildren(); }
   function showLogin() {
     session = null;
+    resetChallenge();
+    find('factory-report').replaceChildren();
+    for (const id of ['game-global', 'game-class']) resetGameForm(find(id));
     loading++;
     clearStatistics();
     usageResults.replaceChildren();
@@ -85,6 +89,137 @@
     });
   }
 
+  function resetGameForm(form) {
+    form.reset();
+    form.querySelector('fieldset').disabled = true;
+    form.querySelector('[role="status"]').textContent = '';
+  }
+
+  function gameRoute(klasse) {
+    return klasse ? 'classes/' + encodeURIComponent(klasse) + '/game' : 'game';
+  }
+
+  async function loadGameForm(form, klasse = '') {
+    const owner = session;
+    const revision = Number(form.dataset.revision || 0) + 1;
+    form.dataset.revision = revision;
+    const active = () => session === owner && (!klasse || list.value === klasse)
+      && Number(form.dataset.revision) === revision;
+    const status = form.querySelector('[role="status"]');
+    const fieldset = form.querySelector('fieldset');
+    try {
+      const state = await request(gameRoute(klasse));
+      if (!active()) return;
+      form.elements.game.checked = state.game;
+      form.elements.competition.checked = state.competition;
+      if (klasse) find('factory-challenge').hidden = !(state.game && state.competition);
+      status.textContent = klasse ? 'Klassens valg gjelder innenfor tillatelsene for AutoLab.' : '';
+      fieldset.disabled = false;
+    } catch (error) { if (active()) status.textContent = error.message; }
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (!active() || fieldset.disabled) return;
+      const values = { game: form.elements.game.checked, competition: form.elements.competition.checked };
+      fieldset.disabled = true;
+      try {
+        await request(gameRoute(klasse), values);
+        if (active()) {
+          resetChallenge();
+          if (klasse) find('factory-challenge').hidden = !(values.game && values.competition);
+          else if (list.value) await loadGameForm(find('game-class'), list.value);
+        }
+        if (active()) status.textContent = klasse ? 'Valgene er lagret for ' + klasse + '.' : 'Tillatelsene er lagret.';
+      } catch (error) { if (active()) status.textContent = error.message; }
+      finally { if (active()) fieldset.disabled = false; }
+    };
+  }
+
+  function resetChallenge() {
+    challengeRevision++;
+    find('team-challenge').hidden = true;
+    find('team-round').replaceChildren();
+    find('start-duel').textContent = 'Start lagduell';
+    find('factory-challenge').hidden = true;
+    find('challenge-result').replaceChildren();
+  }
+
+  action(find('load-challenge'), async () => {
+    const selected = list.value;
+    const revision = ++challengeRevision;
+    const target = find('challenge-result');
+    target.textContent = 'Henter felles milepæler …';
+    try {
+      const data = await request('classes/' + encodeURIComponent(selected) + '/challenge');
+      if (revision !== challengeRevision || !session || selected !== list.value) return;
+      target.replaceChildren();
+      find('team-challenge').hidden = data.enabled !== true;
+      if (!data.enabled) find('team-round').replaceChildren();
+      if (!data.classes.length) {
+        target.textContent = 'Ingen delbare milepæler. Oversikten krever tilstrekkelig store klasser med konkurranse aktivert.';
+        return;
+      }
+      const description = document.createElement('p');
+      description.textContent = 'En milepæl betyr at minst halvparten av de aktive elevene har mestret en stasjon. Små grupper skjermes.';
+      target.append(description);
+      showTable('Felles milepæler', ['Deltakerklasse', 'Oppnådde stasjoner'], data.classes.map(row =>
+        [row.name, row.milestones.map(id => modules.get(id) || id).join(', ') || 'Ingen delbar milepæl ennå']), target);
+    } catch (error) {
+      if (revision === challengeRevision && session) target.textContent = error.message;
+    }
+  });
+
+  find('start-duel').onclick = () => {
+    const round = find('team-round');
+    const start = find('start-duel');
+    if (round.childElementCount) {
+      round.replaceChildren();
+      start.textContent = 'Start lagduell';
+      return;
+    }
+    start.textContent = 'Avslutt lagduell';
+    const criteria = ['Registrerte et referanseforsøk', 'Forklarte én endring i trendgrafen',
+      'Stabiliserte prosessen ved en ny last'];
+    for (const name of ['Lag A', 'Lag B']) {
+      const team = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      legend.textContent = name;
+      team.append(legend);
+      const checks = criteria.map(text => {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        label.append(input, ' ' + text);
+        team.append(label);
+        return input;
+      });
+      const result = document.createElement('output');
+      function update() {
+        const reached = checks.filter(input => input.checked).length;
+        result.textContent = reached === criteria.length ? 'Arbeidsordren er overlevert.' :
+          reached + ' av ' + criteria.length + ' kriterier demonstrert';
+      }
+      team.addEventListener('change', update);
+      update();
+      team.append(result);
+      round.append(team);
+    }
+  };
+
+  function showFactoryReport(klasse, students) {
+    const target = find('factory-report');
+    target.replaceChildren();
+    const rows = [];
+    for (const student of students) {
+      if (student.state !== 'active') continue;
+      for (const [station, proof] of Object.entries(student.progress?.factory || {})) {
+        rows.push([student.initials + ' · ' + student.id.slice(0, 8), modules.get(station) || station,
+          proof.level, proof.xp, new Date(proof.time).toLocaleDateString('nb-NO', { timeZone: 'Europe/Oslo' })]);
+      }
+    }
+    if (rows.length) showTable('Kompetansebevis i ' + klasse, ['Elev', 'Fagmodul', 'Nivå', 'XP', 'Oppnådd'], rows, target);
+    else target.textContent = 'Ingen registrerte kompetansebevis i ' + klasse + '.';
+  }
+
   function formatStatus(student) {
     if (student.state === 'blocked') return 'Sperret';
     if (student.state === 'deleting') return 'Avventer sletting';
@@ -103,7 +238,14 @@
   async function loadStudents() {
     const revision = ++loading;
     const selected = list.value;
+    resetChallenge();
+    const gameClass = find('game-class');
+    resetGameForm(gameClass);
+    gameClass.hidden = !selected;
+    find('factory-report').replaceChildren();
     if (!selected) { members.hidden = true; return; }
+    gameClass.querySelector('legend').textContent = 'Klasseinnstillinger for ' + selected;
+    void loadGameForm(gameClass, selected);
     const students = await request('classes/' + encodeURIComponent(selected) + '/students');
     if (revision !== loading || selected !== list.value || !session) return;
     const studentFilter = find('statistics-student');
@@ -163,6 +305,7 @@
       roster.append(item);
     }
     if ([...studentFilter.options].some(option => option.value === retainedStudent)) studentFilter.value = retainedStudent;
+    showFactoryReport(selected, students);
     members.hidden = false;
   }
 
@@ -214,7 +357,7 @@
     if (location.hash === '#tilbakemelding') find('tilbakemelding').scrollIntoView();
     const work = [];
     if (session.statistics) work.push(loadClasses());
-    if (session.statistics && session.role === 'admin') work.push(loadExport(), loadStaff());
+    if (session.statistics && session.role === 'admin') work.push(loadExport(), loadStaff(), loadGameForm(find('game-global')));
     if (session.role !== 'feedback') work.push(loadFeedback());
     await Promise.all(work);
   }
