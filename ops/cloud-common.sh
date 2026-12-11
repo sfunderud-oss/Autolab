@@ -156,6 +156,11 @@ verify_public_site() {
     for route in student/session teacher/classes teacher/export teacher/classes/2AUTB/statistics; do
       http_status 401 "${base}api/$route" || return
     done
+    if [[ $body == *'"usage":true'* ]]; then
+      http_status 401 "${base}api/teacher/usage" || return
+      http_status 400 "${base}api/usage" --header "Origin: $origin" \
+        --header 'Content-Type: application/json' --data '{}' || return
+    fi
     http_status 403 "${base}api/export" --data '{}'
     return
   fi

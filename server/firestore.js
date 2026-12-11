@@ -1,10 +1,15 @@
 'use strict';
 
+const { FieldValue } = require('@google-cloud/firestore');
+
 function documentStore(db, scope = db) {
   const ref = (collection, id) => scope.collection(collection).doc(id);
   const unpack = snapshot => snapshot.exists ? snapshot.data() : null;
   return {
     async get(collection, id) { return unpack(await ref(collection, id).get()); },
+    async increment(collection, id, fields, counter) {
+      await ref(collection, id).set({ ...fields, [counter]: FieldValue.increment(1) }, { merge: true });
+    },
     async list(collection, { field, value, order, limit = 50 } = {}) {
       const base = scope.collection(collection);
       let query = field ? base.where(field, '==', value) : base;

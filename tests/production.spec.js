@@ -1,6 +1,28 @@
 const { expect, expectNoOverflow, test } = require('./flow');
 const { fixture, listening, teacherKey, event } = require('../server-tests/fixture');
 
+test('Offentlig læring teller sidevisninger og administrator kan se samlet bruk', async ({ page }) => {
+  const backend = await listening(fixture({ usageEnabled: true }));
+  const home = backend.origin + '/Autolab/';
+  try {
+    const [record] = await Promise.all([
+      page.waitForResponse(response => response.url() === home + 'api/usage'),
+      page.goto(home + 'systemer.html'),
+    ]);
+    expect(record.status()).toBe(204);
+    expect(record.request().postDataJSON()).toEqual({ module: 'systemer', metric: 'visits' });
+    expect((await record.request().allHeaders()).cookie).toBeUndefined();
+    await page.goto(home + 'laerer.html');
+    await page.getByLabel('Tilgangskode for lærere').fill(teacherKey);
+    await page.getByRole('button', { name: 'Logg inn', exact: true }).click();
+    await page.getByRole('link', { name: 'Samlet bruk', exact: true }).click();
+    await page.getByRole('button', { name: 'Vis bruksoversikt' }).click();
+    const table = page.getByRole('region', { name: 'Bruk per uke og fagmodul' });
+    await expect(table.getByRole('row', { name: /Systemer, standarder og protokoller.*1.*0.*0/ })).toBeVisible();
+    await expectNoOverflow(page);
+  } finally { await backend.close(); }
+});
+
 test('Elev velger egen kode fra lærerens lenke og beholder progresjonen etter ny tilgang', async ({ page, browser }, testInfo) => {
   test.slow();
   const backend = await listening(fixture({ personalLogin: true }));

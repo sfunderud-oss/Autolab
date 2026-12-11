@@ -41,7 +41,7 @@ async function jsonBody(request) {
   catch { throw new HttpError(400, 'Forespørselen kan ikke leses.'); }
 }
 
-function createApp({ service, exporter, authorizeExport, origin, environment, sheetUrl, appVersion = '0.11.0', appUpdated,
+function createApp({ service, usage, exporter, authorizeExport, origin, environment, sheetUrl, appVersion = '0.11.0', appUpdated,
   publication, personalLogin = environment === 'PROD' }) {
   const secure = origin.startsWith('https://');
   const cookieName = role => (secure ? '__Host-' : '') + 'autolab-' + role;
@@ -53,6 +53,7 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
   async function teacherView(token) {
     const session = await service.teacherSession(token);
     return { ...session, statistics: !publication && session.role !== 'feedback', environment,
+      ...(!publication && usage && session.role === 'admin' && { usage: true }),
       ...(session.role === 'admin' && !publication && sheetUrl ? { sheetUrl } : {}) };
   }
 
@@ -102,7 +103,7 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
         if (name === 'data-config.js') {
           const config = publication
             ? { mode: 'local', api, endpoint: '', appVersion: visibleVersion, teacherPanel: true }
-            : { mode: 'central', api, appVersion, environment, teacherPanel: true, personalLogin };
+            : { mode: 'central', api, appVersion, environment, teacherPanel: true, personalLogin, ...(usage && { usage: true }) };
           return response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' })
             .end(request.method === 'HEAD' ? '' : 'const AutoLabDataConfig = Object.freeze(' + JSON.stringify(config) + ');');
         }
@@ -147,6 +148,11 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
         if (route === 'teacher/feedback') return reply(200, await service.feedbackItems(teacher));
         if (route === 'teacher/classes') return reply(200, await service.classes(teacher));
         if (route === 'teacher/export') return reply(200, await service.reportStatus(teacher));
+        if (usage && route === 'teacher/usage') {
+          const { role } = await service.teacherSession(teacher);
+          if (role !== 'admin') throw new HttpError(403, 'Bruksoversikten krever administratortilgang.');
+          return reply(200, await usage.summary());
+        }
         if (route === 'teacher/staff') return reply(200, await service.staff(teacher));
         if (area === 'teacher' && group === 'classes' && id && action === 'students' && extra === undefined) {
           return reply(200, await service.students(teacher, decodeURIComponent(id)));
@@ -158,6 +164,10 @@ function createApp({ service, exporter, authorizeExport, origin, environment, sh
       }
 
       const body = await jsonBody(request);
+      if (usage && route === 'usage') {
+        await usage.record(body);
+        return response.writeHead(204).end();
+      }
       if (route === 'student/login') {
         const { auth, profile } = await service.studentLogin(body, student);
         setCookie(response, 'student', auth.token, auth.lifetime);

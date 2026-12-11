@@ -5,6 +5,7 @@ const { randomUUID } = require('node:crypto');
 const { createService } = require('../server/service');
 const { createApp } = require('../server/app');
 const { createExporter } = require('../server/export');
+const { createUsage } = require('../server/usage');
 const { teacherHash } = require('../server/credentials');
 const { SCHEMA } = require('../server/schema');
 
@@ -26,6 +27,12 @@ function memoryStore() {
   return {
     get,
     list,
+    increment(group, id, fields, counter) {
+      return this.run(async tx => {
+        const saved = await tx.get(group, id);
+        tx.put(group, id, { ...saved, ...fields, [counter]: (saved?.[counter] ?? 0) + 1 });
+      });
+    },
     async *scan(group, scope) { yield* list(group, { ...scope, limit: Infinity }); },
     run(fn) {
       const next = tail.then(async () => {
@@ -70,13 +77,14 @@ function fakeReport() {
   };
 }
 
-function fixture({ personalLogin = false } = {}) {
+function fixture({ personalLogin = false, usageEnabled = false } = {}) {
   const store = memoryStore(), report = fakeReport();
   let time = Date.now();
   const now = () => time;
   const service = createService({ store, environment: 'TEST', teacherHash: feedbackHash, adminHash: hash, now, personalLogin });
   const exporter = createExporter({ store, report, spreadsheetId: 'syntetisk-bok', now });
-  return { store, report, service, exporter, personalLogin, now, advance: ms => { time += ms; } };
+  const usage = usageEnabled ? createUsage(store, now) : undefined;
+  return { store, report, service, usage, exporter, personalLogin, now, advance: ms => { time += ms; } };
 }
 
 function event(now, overrides = {}) {
@@ -90,7 +98,7 @@ async function listening(context = fixture(), configuredOrigin, sheetUrl, public
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
   const setPublication = config => {
-    app = createApp({ service: context.service, exporter: context.exporter,
+    app = createApp({ service: context.service, usage: context.usage, exporter: context.exporter,
       authorizeExport: value => value === 'Bearer syntetisk-eksport', origin: configuredOrigin ?? origin,
       environment: 'TEST', sheetUrl, publication: config, personalLogin: context.personalLogin });
   };

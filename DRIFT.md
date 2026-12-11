@@ -68,6 +68,8 @@ For en eldre Pages-kopi oppretter brukeren etter import en lokal profil med samm
 
 ## Aktiver 2AUTB i produksjon
 
+2AUTB var første klasse. I aktiv drift oppretter administrator flere godkjente skoleklasser under «Klasser» og tildeler ansvarlige lærere under «Lærertilganger». Under «Samlet bruk» vises uketall fra den åpne læringsdelen. Google Sheets rapporterer klasse- og elevdata via den etablerte eksporten.
+
 Skoleeier og prosjekteier har godkjent sentral innsamling for 2AUTB i `autolab-517021`. Bruk den eksisterende offentlige tjenesten og Firestore-databasen `autolab`. Oppsettet krever den siste grønne utgivelsen, Shell-tilgang til Cloud Run, Firestore og Cloud Scheduler samt redigeringstilgang for `autolab-pilot-sheets@autolab-517021.iam.gserviceaccount.com` på produksjonsarket og på det syntetiske kontrollarket. Gi rapportkontoen tilgang direkte på de to arkene. Scheduler-kontoen signerer eksportkall og trenger ingen tilgang til Sheets eller Firestore. Kjøretidskontoen henter kortlivede rapporttoken fra IAM Credentials.
 
 Kjør fra en ren kopi av `autolab-release` i Cloud Shell. Sett de to ark-ID-ene til de avtalte verdiene i Shell.
