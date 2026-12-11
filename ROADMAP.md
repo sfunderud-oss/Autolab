@@ -15,6 +15,89 @@ Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og do
 | Overgang og elevinnføring | Drift verifiserer eksport og import fra begge eksisterende adresser. Prosjektledelsen kontrollerer versjonsbytte og tilbakeføring med samme origin, før prosjekteier godkjenner overgang og avvikling. Åpne gradvis for elever på den samme adressen i lokal modus. |
 | Sentral elevinnsamling | 2AUTB er aktivert på den permanente adressen. Godkjent utvidelse omfatter klassene skolen oppretter i læreradministrasjonen og samlet bruk på tvers av innlogging. Drift følger opp faktisk elevbruk, klassetilgang og rapportstatus. |
 
+## Spillbasert mestring i den virtuelle fabrikken
+
+**Målbilde.** Eleven skal kunne åpne «Min fabrikk», se hva som er i drift, velge et meningsfullt oppdrag og sitte igjen med et resultat som kan brukes i en fagsamtale. Tappelinjen fra kapittel 18 binder sammen de fem fagmodulene. Fabrikken er en valgfri vei gjennom det samme lærestoffet. Alle kapitler, simulatorer og øvelser kan åpnes direkte fra første dag. Planen under beskriver ønsket sluttprodukt. Første leveranse er ett komplett PID-oppdrag.
+
+### Forskningsgrunnlag og valg for AutoLab
+
+| Funn | Konsekvens for designet |
+| --- | --- |
+| Sailer og Homner fant gjennomsnittlige positive effekter av gamification på kognitive, motivasjonelle og atferdsmessige utfall. Studiene varierte, og resultatene for motivasjon og atferd var mindre robuste i analyser av de metodisk sterkere studiene. Kombinasjonen konkurranse og samarbeid var lovende for enkelte utfall. [Metaanalyse, 2020](https://doi.org/10.1007/s10648-019-09498-w) | Prøv én sammenhengende faglig utfordring. Mål overføring, deltakelse og opplevd press hver for seg. En effekt fra andre utdanninger gir ingen garanti i VG2. |
+| I et kontrollert forsøk fant Sailer mfl. at ulike spillelementer støttet forskjellige psykologiske behov. Merker og prestasjonsgrafer kunne støtte opplevelsen av kompetanse, og lag kunne støtte tilhørighet. Forsøket etablerer ingen universell rangering av spillelementer. [Eksperiment, 2017](https://doi.org/10.1016/j.chb.2016.12.033) | La eleven velge neste oppdrag, få konkret bevis på fremgang og kunne bidra i et lag. Prøv effekten av konkurranse separat. |
+| Yang mfl. fant i en metaanalyse av klasseromsstudier at det å hente kunnskap frem fra hukommelsen fremmer læring. Cepeda mfl. fant at øving fordelt i tid styrker senere gjenkalling, og at et egnet mellomrom avhenger av hvor lenge læringen skal vare. [Gjenhenting, 2021](https://doi.org/10.1037/bul0000309) · [Fordelt øving, 2006](https://doi.org/10.1037/0033-2909.132.3.354) | Be eleven forutsi responsen før forsøket, og kom tilbake med en ny feil i en senere økt. Overføring til praktisk feilsøking må undersøkes i AutoLab og i verkstedet. |
+| Wisniewski, Zierer og Hattie fant stor variasjon i effekten av tilbakemeldinger. Informasjonsinnholdet hadde betydning. [Metaanalyse, 2020](https://doi.org/10.3389/fpsyg.2019.03087) | Pek på en konkret observasjon og gi eleven en neste handling. Eksempel etter øving: «Pådraget lå på grensen. Sammenlign tiden i metning med referansen før du endrer en ny innstilling.» |
+
+### Elevens vei fra første besøk til egen fabrikk
+
+1. **Velg en arbeidsordre.** Fabrikkartet og en likeverdig liste viser utstyrets tilstand, fagmål, forkunnskap og anbefalt neste oppdrag. Eleven kan velge fri utforsking eller fortsette rett der arbeidet stoppet.
+2. **Undersøk feilen.** En kort melding fra drift gjør konsekvensen tydelig. Eleven undersøker signal, graf eller dokumentasjon og forutsier hva ett tiltak vil endre. Ved behov får eleven lenke til riktig fagstoff.
+3. **Øv med støtte.** Kjør en referanse, endre én ting og sammenlign utfallet. Hint kan brukes fritt. Feil er reversible og gir en faglig forklaring. Pause og nytt forsøk er alltid tilgjengelig.
+4. **Vis selvstendig mestring.** Få en likeverdig variant med endret last, signal eller feilplassering. Kriteriene vises på forhånd. Eleven kan gå tilbake til øving og senere få en ny variant. Under selvstendig prøve gis forklaring etter innlevering.
+5. **Overlever arbeidet.** Utstyret får en synlig ny tilstand, og beviset viser hva eleven fikk til, under hvilke forhold, og hvordan det ble kontrollert. Eleven velger en ny driftssak eller et fordypningsoppdrag. En senere økt tilbyr en kort, ny variant.
+
+| Område på linjen | Hva eleven gjør | Hva eleven får igjen |
+| --- | --- | --- |
+| Målestasjonen · Måleteknikk | Skiller feil skalering fra en faktisk endring i måleverdi. | En etterprøvd målekjede og et kontrollskjema med råverdi, enhet og vist verdi. |
+| Transportbåndet · Motor, kabel og vern | Begrunner valg ved en gitt last og kontrollerer løsningen mot oppgavens forutsetninger. | Et simulert transporttrinn i drift og et begrunnet dimensjoneringsvalg. |
+| Drivstasjonen · Frekvensomformere | Velger rampe og etterprøver responsen ved endret last. | En funksjonsprøve til overleveringen og en ny driftsordre. |
+| Reguleringen · Prosessinstrumentering | Stabiliserer prosessen og forklarer virkningen av ett regulatorvalg. | En regulert stasjon og et før/etter-forsøk eleven kan vise frem. |
+| Kontrollrommet · Systemer, standarder og protokoller | Følger signalet fra felt til HMI og avgrenser et kommunikasjonsavbrudd. | En fungerende signalvei, en alarmprøve og en begrunnet feilrapport. |
+| Tverrfaglig sluttoppdrag | Feilsøker en tappelinje med ukjent avvik, prøver hypotesen og overleverer anlegget til neste skift. | En samlet fabrikk i simulert drift og en mappe med utvalgte arbeidsprøver. |
+
+Oppdragene knyttes til konkrete rader i [kompetansematrisen](KOMPETANSEMATRISE.md). Eleven kan se hvilke mål et oppdrag dekker, og hva som må demonstreres på skolens utstyr. Verkstedkompetanse krever lærerobservasjon. En simulert godkjenning gir ingen autorisasjon til praktisk arbeid.
+
+### Belønning, nivå og repetisjon
+
+- **Fabrikken og arbeidsprøvene er hovedbelønningen.** En reparert stasjon får liv i kartet og åpner en ny hendelse i fortellingen. Alle faglige aktiviteter er også tilgjengelige via den ordinære modulmenyen. Eleven kan velge en arbeidsprøve til muntlig gjennomgang.
+- **Nivå gjelder per ferdighet.** «Øvd med støtte» krever en fullført veiledet prøve. «Mestret selvstendig» krever at eleven løser en ny variant og begrunner valget. «Brukt i ny situasjon» krever at eleven senere anvender ferdigheten i en annen sammenheng. Et kompetansemerke navngir handlingen og viser prøvevilkår, hvilke kriterier som er oppfylt og vurderingsform. Tidligere bevis beholdes.
+- **XP er valgfritt og privat.** Første oppnåelse av hvert av de tre trinnene gir ett XP-trinn per ferdighet. Gjentakelse, sidevisninger, tid og raske klikk gir ingen ekstra uttelling. Læring etter feil har samme verdi som et riktig førsteforsøk. XP styrer verken karakter, tilgang til lærestoff eller konkurranseresultat.
+- **Repetisjon følger behov.** Ved tegn på en konkret misforståelse foreslås én relevant øvelse med forklaring. Etter selvstendig mestring foreslås en ny variant ved neste egnede undervisningsøkt, først forsøksvis etter omtrent en uke. Eleven kan velge tidspunkt, og fravær trekker aldri ned opptjent progresjon. En ny feil gir grunnlag for veiledning.
+- **Vurdering skal være etterprøvbar.** Simulatorverdier og strukturerte fagvalg kan kontrolleres automatisk mot versjonerte kriterier. En åpen forklaring kan inngå i en lærers fagsamtale. Vis «venter på faglig vurdering» når en påkrevd begrunnelse må vurderes av lærer. Egenvurdering og lærervurdering merkes tydelig.
+
+### Første komplette oppdrag – stabiliser prosessen
+
+Arbeidsordren starter når lasten varierer og prosessverdien avviker fra børverdien. Bruk dagens [PID-lab i kapittel 10](PID-LAB.md). Eleven sammenligner referansen og eget forsøk ved samme start, last, børverdi og varighet. Graf og tabell viser gjennomsnittlig absolutt avvik, største overskridelse og sekunder i metning. Eleven peker på én observasjon, forklarer en sannsynlig årsak og prøver deretter en ny last selvstendig.
+
+Før utprøving fastsetter fag- og simulatoransvarlig tallfestede akseptgrenser for hver variant i simulatorens enheter, med én godkjent og én underkjent referansekjøring per kriterium. Flere regulatoroppsett skal kunne godkjennes når de møter kravene. Avspillingsfart og pause skal gi samme faglige utfall. Når kriteriene er nådd, får eleven en stasjon i drift, en før/etter-sammenligning og et valg mellom feilsøking av målesignal og en vanskeligere last. Fysisk verkstedprøve vurderes særskilt.
+
+### Visuell utforming og tilgjengelighet
+
+Bruk en gjenkjennelig industrilinje med samme instrumentnavn, enheter og symboler som i fagmodulene. På mobil viser første skjerm symptomet, målet og én hovedhandling. Under forsøket får trend og betjening plassen, og ved overlevering vises to sammenlignbare kurver med samme skala. På PC kan arbeidsordre og instrument vises side om side. Kartet kan alltid byttes mot en liste. Vis driftstilstand med symbol og tekst. Tilby tabell for graf, tastaturbetjening, synlig fokus, tydelige trykkflater og redusert bevegelse. En elev skal kunne pause og gjenoppta midt i oppdraget. Før utvidelse prøves hele reisen på fysisk mobil, PC og med tastatur.
+
+### Samarbeid, vennlig konkurranse og styring
+
+| Omfang | Regler |
+| --- | --- |
+| Individuelt | Personlig rekord gjelder faglig resultat under sammenlignbare forhold. Progresjon vises til eleven og til lærere med tilgang til klassen. Eleven kan delta i undervisningen uten å spille eller konkurrere. |
+| I klassen | Læreren kan åpne en tidsavgrenset lagutfordring. Elevene bytter på å stille inn, lese av og forklare. Flere lag kan klare samme oppdrag. For et individuelt merke må eleven vise ferdigheten selv. Ingen offentlig individuell rangering. |
+| Mellom klasser | Hver klasses lærer velger aktivt samme mål, nivå og periode. Klassen måles på andelen av en på forhånd fastsatt deltakergruppe som når målet. Fravær, ulike forkunnskaper og små grupper gjør sammenligningen usikker. Vis avrundede andeler eller felles milepæler. Foreslått startgrense er minst ti deltakere per klasse, med skjerming også når et resultat eller en endring kan avsløre enkeltpersoner. Grensen må vurderes før åpning. |
+| Administrator | Én hovedbryter for spillelementer, av ved førstegangsinnføring. En egen tillatelse for konkurranse, også av ved innføring. En klasselærer kan velge aktivitet for egen klasse innenfor disse rammene. Når hovedbryteren slås av, skjules spillvisningene og nye spillbelønninger stopper. Ordinær læring, aktiv fagstatistikk og tidligere bevis bevares. Når den slås på igjen, gjenopptas spillet uten etterutdeling for perioden det var av. |
+
+### Læringsmotor, statistikk og personvern
+
+- Hvert oppdrag deklarerer stabil oppdrags-ID, fagmodul, kapittel, ferdighet, versjon, scenario og vurderingskriterier. Én felles motor bruker dette til visning, anbefaling og belønning. Behold eksisterende kapittel-ID-er, lagringsnøkler og elevprofiler. Hver faggren leverer scenario og fasit gjennom samme grensesnitt.
+- Åpen bruk beholder fabrikk og bevis lokalt per profil. Kun dagens anonyme uketall per modul inngår sentralt fra slike besøk. Opplys eleven om hva som blir borte hvis lokale nettleserdata slettes. En lokal profil på en delt enhet gir ingen sikker identitetsbekreftelse. Tilby eksplisitt valg ved eventuell overføring til en innlogget profil. Lokal historikk kan følge som egenvurdering. Sentralt verifiserte merker forutsetter kontrollerbar dokumentasjon.
+- For en skoleopprettet klasse gjenbrukes elevøkten, Firestore, hendelseskøen og rapportløpet. Bruk minst mulig data, fortrinnsvis oppdragsversjon, kriterieutfall og nivå. Kurver og fritekst beholdes som utgangspunkt lokalt. Serveren kontrollerer rolle, tilordnet klasse, aktiv bryter og gyldig grunnlag for hvert merke. Klienten får aldri tildele sentrale merker eller fastsette egen klasse. Avklar nye personidentifiserbare felt, lagringstid og sletteflyt før produksjon.
+- Gjenbruk samme hendelses-ID ved nettbrudd og gjentatt levering. Unik tildeling per elev, ferdighet og trinn gjør to samtidige godkjenninger ufarlige. Ved uavklart bryterstatus kan eleven øve lokalt. Del aldri ut sentral XP for en hendelse hvis serveren ikke kan bekrefte gyldig aktivering. Skjemaendringer skal kunne leses sammen med eldre hendelser.
+- Lærerpanelet viser for tildelte klasser hvem som har øvd med støtte, mestret selvstendig eller trenger hjelp med et bestemt kriterium. Læreren kan åpne klassens fordeling, filtrere på periode og fagmodul og velge et undervisningstiltak. Vis antall med vurderingsgrunnlag og antall uten forsøk separat. Google Sheets bruker eksisterende beskyttede eksport og kun avtalte rapportkolonner. Mellom klasser deles bare godkjente, skjermede aggregater.
+
+### Leveranser og beslutning om videreføring
+
+| Trinn og ansvar | Leveranse | Kriterium for å gå videre |
+| --- | --- | --- |
+| 1. Fagansvarlig og simulatoransvarlig | PID-arbeidsordre, faglig rubrikk, feilmønstre, to likeverdige varianter og utkast til elevskjermene. | Kollegagjennomgang av enheter, akseptgrenser, begrunnelser og uavhengige referanseforsøk. |
+| 2. Design, læringsmotor og drift | Ett spillbart oppdrag fra første besøk til ferdig bevis, lokal lagring, adminbryter og klasseavgrenset lærerinnsyn. | Syntetisk elev gjennom hele kjeden, inkludert Firestore og autorisert Sheets-prøve. Test av/på, mobil, tastatur, gjentatt levering, to faner, avbrudd, profilbytte, tilgang på tvers av klasser og tilbakeføring til forrige fungerende versjon. |
+| 3. Lærer og prosjektledelse | Utprøving i ordinær undervisning på den permanente løsningen. | Elevene forstår neste handling, kan lese resultatet og anvende fremgangsmåten senere. Følg beslutningsreglene under. |
+| 4. Faggrener og integrasjon | Ett godkjent oppdrag fra hver av de fem modulene, deretter én driftsfeil på tvers av modulene. | Hvert oppdrag dokumenterer kompetansemål, referanse, ny variant og lærervisning. Prosjektledelsen eier det delte skjemaet og samordner endringer før fletting. |
+| 5. Lærere og drift | Frivillig lagutfordring i én klasse, deretter eventuelt konkurranse mellom klasser. | Mål deltakelse og opplevd press. Kontroller gruppebeskyttelse, klassestørrelser, like kriterier og muligheten til å slå konkurransen av separat. |
+
+**Slik vurderer vi læring.** Før undervisningen gis en kort, ukjent startoppgave. Sammenlign et ordinært simulatoropplegg og samme fagopplegg med fabrikkoppdrag, med lik øvingstid og samme vurderingsrubrikk. Bytt rekkefølge mellom grupper ved neste sammenlignbare tema når det er praktisk. La en kollega om mulig vurdere anonymiserte svar uten å vite hvilket opplegg eleven brukte. Etter omtrent én uke løser eleven en ny variant individuelt uten hint. Primærmålet er andelen som både velger et forsvarlig tiltak og begrunner det med en korrekt observasjon. Registrer separat om eleven kan bruke metoden på skolens utstyr under veiledning.
+
+Sekundærmål er behov for hint ved neste oppgave, hvilke elever som faller fra, og om elevene opplever valg, mestring eller press. Spør eleven «Hva fikk du til her som du kan bruke på neste feil?» og observer hvor eleven stopper på mobil. Rapporter antall og nevner sammen med andeler, variasjon i forkunnskaper og fravær. Med én liten klasse brukes resultatene til forbedring. En sikker påstand om læringseffekt krever et bredere sammenligningsgrunnlag.
+
+**Beslutning.** Avtal rubrikk og vurderingsterskel før utprøvingen. Utvid når den forsinkede oppgaven viser minst like god selvstendig mestring som vanlig undervisning, og elevene kan peke på en nyttig arbeidsprøve eller et tydelig neste fagmål. Ved høy aktivitet og svak overføring omarbeides oppdraget. Ved økt press eller skjev deltakelse slås konkurranse av og samarbeid prøves alene. Ved svikt i klasseavgrensning stoppes funksjonen og tilgangen rettes før ny åpning.
+
 ## Ansvar og neste leveranse
 
 | Arbeidsområde | Ansvar | Neste leveranse og aksept |
