@@ -1,5 +1,9 @@
 # Status – 2026-12-11
 
+## Plan for spillbasert mestring
+
+[Fabrikkplanen](ROADMAP.md#spillbasert-mestring-i-den-virtuelle-fabrikken) beskriver elevreisen, faglige belønninger, klasseutfordringer og krav til utprøving. Første planlagte leveranse er en PID-arbeidsordre med to etterprøvbare varianter. Spillfunksjonene er på konseptstadiet.
+
 ## Klassestatistikk og samlet bruk
 
 Prosjekteier godkjente sentral statistikk for klassene skolen oppretter, samt samlet telling av bruk uten innlogging. Administrator oppretter klasser og tildeler lærere. Lærerpanelet viser uketall for sidevisninger, fullførte tester og aktiviteter under «Samlet bruk». Tallene omfatter hele tjenesten, og elevstatistikk vises gjennom den klasseavgrensede statistikken. [Dataflyt](DATA.md)
