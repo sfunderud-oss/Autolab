@@ -66,3 +66,7 @@ body:has(#fabrikk:not([hidden])) main>p a,body:has(#fabrikk:not([hidden])) foote
 .fab-badges{padding:12px clamp(16px,3vw,36px);border-top:1px solid var(--fab-line);font-size:.92rem}
 .fab-badges summary{cursor:pointer;color:var(--fab-power)}
 .fab-badges li{margin:.3em 0}
+.fab-check{font-size:.93rem;border-top:1px solid var(--fab-line);padding-top:.7rem}
+.fab-check summary{cursor:pointer;color:var(--fab-power)}
+#fabrikk .fab-check p{margin:.65rem 0}
+.fab-check button{display:block;width:100%;margin:.45rem 0;background:#203e45;border:1px solid #588087;border-radius:5px;color:var(--fab-ink);padding:.6rem;text-align:left;font:inherit;cursor:pointer}

@@ -9,6 +9,51 @@
     {id:"system", name:"Kontrollrom", code:"HMI-501", x:80, y:46, task:"Følg signalet til kontrollrommet", note:"Undersøk hvordan målinger, styring og operatørbildet henger sammen.", url:"systemer.html#kapittel-1"}
   ];
 
+  // Hver driftsmelding bruker fagbegrepene fra stasjonen og gir en ny variant etter idriftsetting.
+  const checks = {
+    maal: [
+      ["PT-101 har måleområde 2–12 bar. Hvilket spenn skal stå i overleveringen?", ["10 bar", "12 bar"], 0, "Målespennet er øvre grense minus nedre grense."],
+      ["Displayet viser 100 % ved 8 bar. Referansen viser 8 bar og området er 0–16 bar. Hva undersøker du først?", ["Prosesspumpens kapasitet", "Skaleringen i signalkjeden"], 1, "Sammenlign råsignalet og displayets skalering. 8 bar tilsvarer midten av dette området."]
+    ],
+    motor: [
+      ["En motor skal settes i drift. Hvor finner du merkestrømmen for aktuell spenning og kobling?", ["På motorens merkeskilt", "På transportbåndets hastighetsskilt"], 0, "Les merkedata for riktig spenning og kobling før du vurderer vern."],
+      ["Motorstrømmen stiger når båndet fylles. Hvilken observasjon hjelper deg å skille lastendring fra en vedvarende feil?", ["Fargen på startknappen", "Strømmen ved kjent last før og etter endringen"], 1, "Sammenlign under kjente driftsforhold og kontroller mot dokumenterte merkedata."]
+    ],
+    driv: [
+      ["Tappelinjen trenger lavere båndhastighet. Hva bør du undersøke i omformersimulatoren?", ["Motorens lakkfarge", "Responsen når frekvensreferansen reduseres"], 1, "En lavere utgangsfrekvens gir lavere synkront turtall. Kontroller lastens faktiske respons."],
+      ["Frekvensreferansen hopper opp, men utgangsfrekvensen øker gradvis. Hva undersøker du?", ["Akselerasjonsrampen", "Tankens måleområde"], 0, "Sammenlign referanse og utgang over tid før du vurderer rampen."]
+    ],
+    system: [
+      ["Flaskesensoren skifter tilstand, men sekvensen går ikke videre. Hvor bør du følge signalet først?", ["Fra sensoren til PLS-inngangen", "Direkte til rapportarket"], 0, "Sjekk om styresystemet mottar feltendringen før du undersøker sekvensbetingelsene."],
+      ["Prosessverdien står stille på HMI. En lokal måler endrer seg. Hva bør du undersøke?", ["Øk børverdien", "Kontroller tidsstempel, datakvalitet og signalvei"], 1, "En gammel verdi kan se gyldig ut. Kontroller forbindelsen før prosessen justeres."]
+    ]
+  };
+
+  function showCheck(root, station) {
+    const box = root.querySelector(".fab-check");
+    box.replaceChildren();
+    box.hidden = !checks[station.id];
+    if (box.hidden) return;
+    const [question, options, answer, feedback] = checks[station.id][Number(running(station.id))];
+    const title = document.createElement("summary");
+    title.textContent = running(station.id) ? "Prøv en ny driftsfeil" : "Undersøk driftsmeldingen";
+    const prompt = document.createElement("p");
+    prompt.textContent = question;
+    const result = document.createElement("p");
+    result.setAttribute("role", "status");
+    box.append(title, prompt);
+    options.forEach((option, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = option;
+      button.addEventListener("click", () => {
+        result.textContent = (index === answer ? "Riktig vurdering. " : "Prøv igjen. ") + feedback;
+      });
+      box.append(button);
+    });
+    box.append(result);
+  }
+
   const badges = {
     maal: "Måleteknikk · grunnlag",
     motor: "Motor og vern · grunnlag",
@@ -39,6 +84,7 @@
       : station.note + (id === "prosess" ? "" : " Ta mestringstesten i kapittel 1. Minst 80 % riktige svar setter stasjonen i drift.");
     root.querySelector(".fab-order .fab-kicker").textContent = running(id) ? "Arbeidsprøve fullført" : "Arbeidsordre";
     const link = root.querySelector(".fab-action");
+    showCheck(root, station);
     link.href = station.url;
     link.textContent = id === "prosess" ? "Åpne PID-oppdrag →" : "Åpne fagmodul →";
   }
@@ -46,7 +92,7 @@
   function mount(root) {
     root.innerHTML = `<div class="fab-head"><div><span class="fab-kicker">Produksjonsoversikt</span><h2>Min fabrikk</h2></div><div class="fab-metrics"><span class="fab-count"></span><span class="fab-xp"></span></div></div>
     <div class="fab-grid"><div class="fab-map"><img src="fabrikk.webp" width="1500" height="1000" alt="Isometrisk fabrikk med måleinstrumenter foran til venstre, motor bak, transportbånd i front, tanker i midten og kontrollrom til høyre."><div class="fab-layer"></div></div>
-    <div class="fab-console" aria-live="polite"><div class="fab-top"><span class="fab-tag"></span><span class="fab-state"></span></div><h3 class="fab-title"></h3><div class="fab-order"><span class="fab-kicker">Arbeidsordre</span><h4 class="fab-task"></h4><p class="fab-note"></p></div><a class="fab-action"></a></div></div>
+    <div class="fab-console" aria-live="polite"><div class="fab-top"><span class="fab-tag"></span><span class="fab-state"></span></div><h3 class="fab-title"></h3><div class="fab-order"><span class="fab-kicker">Arbeidsordre</span><h4 class="fab-task"></h4><p class="fab-note"></p></div><details class="fab-check"></details><a class="fab-action"></a></div></div>
     <div class="fab-log" role="status"><span class="fab-kicker">Driftsmelding</span><span class="fab-message"></span><button class="fab-next" type="button">Neste oppdrag →</button></div>
     <div class="fab-stations" aria-label="Velg område"></div><details class="fab-badges"><summary>Mine kompetansemerker</summary><ul></ul></details>`;
     const layer = root.querySelector(".fab-layer");

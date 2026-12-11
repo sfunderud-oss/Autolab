@@ -2,7 +2,7 @@
 
 ## Fabrikkmodus på forsiden
 
-Den isometriske oversikten gir adgang til fem områder. Prosessområdet har en PID-arbeidsordre med referanse, to lastvarianter og faglig forklaring. De fire andre stasjonene åpner eksisterende fagmoduler og bruker første kapittels mestringstest. Egne driftsordrer ved disse fire stasjonene er neste faglige utvidelse. [Visuell standard](PEDAGOGIKK.md#visuell-standard-for-den-virtuelle-fabrikken)
+Den isometriske oversikten gir adgang til fem områder. Prosessområdet har en PID-arbeidsordre med referanse, to lastvarianter og faglig forklaring. De fire andre stasjonene har en driftsmelding med fagvalg og forklaring, åpner eksisterende fagmoduler og bruker første kapittels mestringstest. Etter idriftsetting får eleven en ny driftsfeil ved stasjonen. Flere simulatorbaserte arbeidsprøver etter PID-modellen er neste faglige utvidelse. [Visuell standard](PEDAGOGIKK.md#visuell-standard-for-den-virtuelle-fabrikken)
 
 ## Plan for spillbasert mestring
 
