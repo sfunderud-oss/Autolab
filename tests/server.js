@@ -10,7 +10,7 @@ const routes = new Map([
   ['/Autolab/motorvern.html', 'motorvern.html'],
   ...['frekvens.html', 'frekvens.css', 'frekvens.js', 'frekvens-data.js', 'frekvens-modell.js', 'mx2-panel.js', 'drive-extra.js', 'drive-lab.js',
     'profile.js', 'profile.css', 'data-config.js', 'telemetry.js', 'prosess.html', 'prosess-data.js', 'prosess-modell.js',
-    'systemer.html', 'systemer.css', 'systemer.js', 'systemer-data.js', 'systemer-bank.js', 'systemer-modell.js']
+    'fabrikk.css', 'fabrikk.js', 'fabrikk-start.js', 'oppdrag.js', 'pid-ordre.js', 'fabrikk.webp', 'systemer.html', 'systemer.css', 'systemer.js', 'systemer-data.js', 'systemer-bank.js', 'systemer-modell.js']
     .map(file => ['/Autolab/' + file, file]),
   ['/Autolab/learn.css', 'learn.css'],
   ['/Autolab/feedback.css', 'feedback.css'],
@@ -25,6 +25,7 @@ const types = {
   '.html': 'text/html',
   '.css': 'text/css',
   '.js': 'text/javascript',
+  '.webp': 'image/webp',
 };
 
 createServer(async (request, response) => {

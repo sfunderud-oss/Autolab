@@ -164,6 +164,7 @@
     const eventContext = context();
     if (eventContext) AutoLabData.completeTest(eventContext, mastery);
     recordMastery(progress[chapters[chapterIndex].number], mastery.score);
+    if (!isProcess) void AutoLabOppdrag.test('driv', chapters[chapterIndex].number, mastery.score);
     try {
       writeProgress(scopedKey(progressKey, profile), null, null, progress);
     } catch {

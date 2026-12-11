@@ -13,3 +13,4 @@ Les PEDAGOGIKK.md, ROADMAP.md og STATUS.md før endring.
 - Oppdater STATUS.md og CHANGELOG.md ved ferdig arbeid. Oppgi filer, endringer, testresultat, kjente feil og neste steg.
 - Hold filnavn på maks 20 tegn. Ikke slett eksisterende filer uten godkjenning.
 - Bruk norsk bokmål i grensesnittet. Eksisterende elevversjon skal fortsatt kunne brukes på GitHub Pages uten server.
+- Fabrikkmodus skal følge den visuelle standarden i PEDAGOGIKK.md. Gjenbruk eksisterende simulatorer og elevprofil. Kontroller ordinær visning, begge lærerinnstillingene og skjermbilder på mobil og PC ved endring av fabrikken.

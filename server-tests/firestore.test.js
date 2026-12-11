@@ -73,3 +73,34 @@ test('Firestore Emulator håndterer engangskode, idempotent eksport og fullført
     assert.equal(report.rows.size, 0);
   } finally { await database.terminate(); }
 });
+
+test('To samtidige PID-leveranser i Firestore gir én verifisert arbeidsprøve og én rapportert aktivitet', async () => {
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? '', /^127\.0\.0\.1:\d+$/);
+  const database = new Firestore({projectId:'demo-autolab'});
+  const scope = database.collection('factoryTests').doc(randomBytes(12).toString('hex'));
+  try {
+    const store = documentStore(database, scope);
+    const service = createService({store, environment:'TEST', teacherHash:teacherHash(feedbackKey), adminHash:teacherHash(teacherKey)});
+    const admin = (await service.teacherLogin({key:teacherKey})).token;
+    const klasse = 'TEST-FABRIKK';
+    await service.createClass(admin,{klasse});
+    for (const selection of [null,klasse]) await service.gameControl(admin,selection,{game:true,competition:false});
+    const {code} = await service.issueCode(admin,klasse);
+    const {auth,profile} = await service.studentLogin({klasse,initialer:'QX',code});
+    const {ticket} = await service.gameSettings(auth.token);
+    const settings = {mode:'pi',kp:1,ki:0.4,kd:0};
+    const body = {ticket, version:'0.12.73', proof:{reason:'integral',practice:settings,transfer:settings}};
+    await Promise.all([service.pidMission(auth.token,body),service.pidMission(auth.token,body)]);
+    assert.equal((await store.get('students',profile.id)).progress.factory.prosess.xp,1);
+    const stats = await service.statistics(admin,klasse,new URLSearchParams());
+    assert.equal(stats.completed[0].count,1);
+    const report = fakeReport();
+    const exporter = createExporter({store,report,spreadsheetId:'syntetisk-fabrikk'});
+    await exporter.run();
+    assert.equal(report.rows.size,1);
+    assert.equal([...report.rows.values()][0][7],'fabrikk-pid-v1');
+  } finally {
+    await database.recursiveDelete(scope);
+    await database.terminate();
+  }
+});

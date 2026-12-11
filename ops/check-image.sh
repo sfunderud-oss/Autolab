@@ -29,6 +29,12 @@ async function smoke() {
     for (const page of ['maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html', 'systemer.html', 'laerer.html']) {
       assert.equal((await fetch(base + page, { redirect: 'manual' })).status, 200, page);
     }
+    const illustration = await fetch(base + 'fabrikk.webp');
+    assert.equal(illustration.status, 200);
+    assert.equal(Buffer.from(await illustration.arrayBuffer()).subarray(8, 12).toString(), 'WEBP');
+    for (const asset of ['fabrikk.js', 'fabrikk.css', 'fabrikk-start.js', 'oppdrag.js', 'pid-ordre.js']) {
+      assert.equal((await fetch(base + asset)).status, 200, asset);
+    }
     assert.equal((await fetch(base + 'api/teacher/session')).status, 401);
     assert.equal((await fetch(base + 'tilbakemelding.html', { redirect: 'manual' })).status, 302);
     for (const endpoint of ['events', 'student/login', 'teacher/classes', 'export']) {
