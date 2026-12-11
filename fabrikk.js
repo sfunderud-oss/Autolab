@@ -9,6 +9,16 @@
     {id:"system", name:"Kontrollrom", code:"HMI-501", x:80, y:46, task:"Følg signalet til kontrollrommet", note:"Undersøk hvordan målinger, styring og operatørbildet henger sammen.", url:"systemer.html#kapittel-1"}
   ];
 
+  const badges = {
+    maal: "Måleteknikk · grunnlag",
+    motor: "Motor og vern · grunnlag",
+    driv: "Frekvensdrift · grunnlag",
+    prosess: "Prosessregulering · stabil lastrespons",
+    system: "Systemforståelse · signalvei"
+  };
+  const commissioningOrder = ["prosess", "maal", "motor", "driv", "system"];
+  function nextStation() { return commissioningOrder.find(id => !running(id)); }
+
   let selected = "prosess";
   let settings = {};
   let mounted;
@@ -24,7 +34,10 @@
     root.querySelector(".fab-title").textContent = station.name;
     root.querySelector(".fab-state").textContent = running(id) ? "I drift" : "Klar for oppdrag";
     root.querySelector(".fab-task").textContent = station.task;
-    root.querySelector(".fab-note").textContent = station.note;
+    root.querySelector(".fab-note").textContent = running(id)
+      ? "Kompetansemerke oppnådd: " + badges[id] + ". Du kan besøke stasjonen igjen og øve videre."
+      : station.note + (id === "prosess" ? "" : " Ta mestringstesten i kapittel 1. Minst 80 % riktige svar setter stasjonen i drift.");
+    root.querySelector(".fab-order .fab-kicker").textContent = running(id) ? "Arbeidsprøve fullført" : "Arbeidsordre";
     const link = root.querySelector(".fab-action");
     link.href = station.url;
     link.textContent = id === "prosess" ? "Åpne PID-oppdrag →" : "Åpne fagmodul →";
@@ -34,7 +47,8 @@
     root.innerHTML = `<div class="fab-head"><div><span class="fab-kicker">Produksjonsoversikt</span><h2>Min fabrikk</h2></div><div class="fab-metrics"><span class="fab-count"></span><span class="fab-xp"></span></div></div>
     <div class="fab-grid"><div class="fab-map"><img src="fabrikk.webp" width="1500" height="1000" alt="Isometrisk fabrikk med måleinstrumenter foran til venstre, motor bak, transportbånd i front, tanker i midten og kontrollrom til høyre."><div class="fab-layer"></div></div>
     <div class="fab-console" aria-live="polite"><div class="fab-top"><span class="fab-tag"></span><span class="fab-state"></span></div><h3 class="fab-title"></h3><div class="fab-order"><span class="fab-kicker">Arbeidsordre</span><h4 class="fab-task"></h4><p class="fab-note"></p></div><a class="fab-action"></a></div></div>
-    <div class="fab-stations" aria-label="Velg område"></div>`;
+    <div class="fab-log" role="status"><span class="fab-kicker">Driftsmelding</span><span class="fab-message"></span><button class="fab-next" type="button">Neste oppdrag →</button></div>
+    <div class="fab-stations" aria-label="Velg område"></div><details class="fab-badges"><summary>Mine kompetansemerker</summary><ul></ul></details>`;
     const layer = root.querySelector(".fab-layer");
     for (const station of stations) {
       const point = document.createElement("button");
@@ -59,6 +73,12 @@
       effect.setAttribute("aria-hidden","true");
       layer.append(effect);
     }
+    root.querySelector(".fab-next").addEventListener("click", () => {
+      const id = nextStation();
+      if (!id) return;
+      inspect(root, id);
+      root.querySelector(".fab-action").focus();
+    });
     root.addEventListener("click", event => {
       const button = event.target.closest("button[data-station]");
       if (!button || !root.contains(button)) return;
@@ -71,16 +91,31 @@
   function render(state = {}) {
     const root = document.getElementById("fabrikk");
     if (!root) return;
+    const fresh = mounted !== root || Object.keys(settings.stations || {}).every(id => !running(id));
     settings = state;
+    if (fresh || running(selected)) selected = nextStation() || selected;
     if (mounted !== root) mount(root);
     root.hidden = false;
     root.querySelector(".fab-count").textContent = stations.filter(s => running(s.id)).length + " / 5 i drift";
-    root.querySelector(".fab-xp").textContent = [state.level, (Number(state.xp) || 0) + " XP"].filter(Boolean).join(" · ");
+    root.querySelector(".fab-xp").textContent = ["Nivå " + (Number(state.level) || 1), (Number(state.xp) || 0) + " XP"].filter(Boolean).join(" · ");
     for (const station of stations) {
       const active = running(station.id);
       root.querySelector(".machine-" + station.id).hidden = !active;
       root.querySelectorAll('[data-station="'+station.id+'"]').forEach(el => el.classList.toggle("is-running",active));
       root.querySelector('.fab-entry[data-station="'+station.id+'"] small').textContent = active ? "I drift" : "Venter på oppdrag";
+    }
+    const next = stations.find(station => station.id === nextStation());
+    root.querySelector(".fab-next").hidden = !next;
+    root.querySelector(".fab-message").textContent = !next ? "Produksjonslinjen er i drift. Alle fem stasjoner er satt i gang."
+      : next.id === "prosess" ? "Lastvariasjon på TC-401. Kontroller reguleringen."
+      : "Neste idriftsetting: " + next.name + ". " + next.task + ".";
+    const list = root.querySelector(".fab-badges ul");
+    list.replaceChildren();
+    const earned = stations.filter(station => running(station.id));
+    for (const label of earned.length ? earned.map(station => badges[station.id]) : ["Fullfør et fagoppdrag for å få ditt første kompetansemerke."]) {
+      const item = document.createElement("li");
+      item.textContent = label;
+      list.append(item);
     }
     inspect(root, selected);
   }

@@ -35,6 +35,10 @@ window.AutoLabOppdrag = (() => {
     const config = await settings();
     if (config.game && owner === key()) award(station);
   }
+  function lastProof() {
+    const proof = read().pidProof;
+    return typeof AutoLabPID !== 'undefined' && AutoLabPID.check(proof) ? proof : null;
+  }
   async function finish(proof, ticket, owner) {
     const config = await settings();
     if (key() !== owner || !config.game) throw new Error('Spillmodus eller elevprofilen er endret. Åpne arbeidsordren på nytt.');
@@ -45,7 +49,11 @@ window.AutoLabOppdrag = (() => {
       if (!response.ok) throw new Error(response.status === 409 ? 'Arbeidsordren er utløpt. Åpne den på nytt.' : 'Kunne ikke lagre arbeidsprøven. Prøv igjen.');
     }
     if (key() !== owner) throw new Error('Elevprofilen er endret.');
-    return award('prosess');
+    try {
+      localStorage.setItem(key(), JSON.stringify({...read(), prosess:true, pidProof:proof}));
+      document.dispatchEvent(new Event('autolab:factory-progress'));
+      return true;
+    } catch { return false; }
   }
-  return {state, settings, test, finish, key};
+  return {state, settings, test, finish, key, lastProof};
 })();

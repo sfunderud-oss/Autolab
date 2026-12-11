@@ -27,8 +27,15 @@ test('Fabrikkbryterne skiller global adgang og eget klassevalg', async ({ page }
     await expect(global.getByRole('status')).toHaveText('Tillatelsene er lagret.');
     await group.getByLabel('Delta i konkurranser').check();
     await group.getByRole('button').click();
-    await page.getByRole('button', { name: 'Vis felles milepæler' }).click();
+    await page.getByRole('button', { name: 'Åpne klasseutfordring' }).click();
     await expect(page.locator('#challenge-result')).toContainText('Ingen delbare milepæler');
+    await page.getByRole('button', { name: 'Start lagduell' }).click();
+    const teamA = page.getByRole('group', { name: 'Lag A', exact: true });
+    for (const criterion of await teamA.getByRole('checkbox').all()) await criterion.check();
+    await expect(teamA).toContainText('Arbeidsordren er overlevert.');
+    await expect(page.getByRole('group', { name: 'Lag B', exact: true })).toContainText('0 av 3');
     await expectNoOverflow(page);
+    await page.getByRole('button', { name: 'Avslutt lagduell' }).click();
+    await expect(teamA).toHaveCount(0);
   } finally { await backend.close(); }
 });

@@ -77,19 +77,24 @@ test('PID-arbeidsordre krever selvstendig forsøk før stasjonen går i drift', 
     await expect(page).toHaveURL(/prosess\.html\?oppdrag=pid#kapittel-3$/);
     const order = page.locator('[data-pid-order]');
     await order.getByRole('button', { name: 'Kjør grunnforsøk' }).click();
-    for (const stage of ['practice', 'transfer']) {
+    await order.getByRole('button', { name: 'Kontroller forsøket' }).click();
+    await expect(order).toContainText('Prøven må oppfylle');
+    for (let trial = 0; trial < 2; trial++) {
       await page.getByRole('combobox', { name: 'Reguleringsmodus', exact: true }).selectOption('pi');
       const step = page.getByRole('button', { name: 'Gå 1 s frem' });
       for (let i = 0; i < 30; i++) await step.press('Enter');
       await order.getByRole('button', { name: 'Kontroller forsøket' }).click();
     }
+    await order.getByLabel('Faglig begrunnelse').selectOption('derivative');
+    await order.getByRole('button', { name: 'Overlever stasjonen' }).click();
+    await expect(order).toContainText('Undersøk hvilket regulatorledd');
     await order.getByLabel('Faglig begrunnelse').selectOption('integral');
     await order.getByRole('button', { name: 'Overlever stasjonen' }).click();
     await expect(order).toContainText('Prosessanlegget er i drift');
     await page.goto(home);
-    await expect(factory.locator('.fab-count')).toContainText('1');
+    await expect(factory.locator('.fab-count')).toHaveText('1 / 5 i drift');
     await page.reload();
-    await expect(factory.locator('.fab-count')).toContainText('1');
+    await expect(factory.locator('.fab-count')).toHaveText('1 / 5 i drift');
   } finally {
     await backend.close();
   }

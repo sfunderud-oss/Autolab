@@ -525,6 +525,21 @@ const ProcessModels = (() => {
       const back = node('a', 'Til fabrikken');
       back.href = './index.html';
       order.append(title, message, criteria, button, reason.field, back);
+      const previousProof = AutoLabOppdrag.lastProof();
+      function evidence(proof) {
+        const details = node('details');
+        details.append(node('summary', 'Arbeidsprøve · sammenlign resultatene'));
+        for (const stage of ['practice', 'transfer']) {
+          const ref = AutoLabPID.measure({mode:'p', kp:2, ki:0, kd:0}, stage);
+          const result = AutoLabPID.measure(proof[stage], stage);
+          const prefix = stage === 'practice' ? 'Lastsprang' : 'Varierende last';
+          details.append(node('p', prefix + ' · snittavvik med P-referansen ' + value(ref.mean, 'prosentpoeng') +
+            ', med eget oppsett ' + value(result.mean, 'prosentpoeng') + '. Overskridelse ' +
+            value(result.above, 'prosentpoeng') + ', metning ' + value(result.saturated, 's') + '.'));
+        }
+        order.append(details);
+      }
+      if (previousProof) evidence(previousProof);
       lab.prepend(order);
       let phase = 'start';
       const proof = {};
@@ -564,6 +579,8 @@ const ProcessModels = (() => {
           try {
             const stored = await AutoLabOppdrag.finish(proof, config.ticket, owner);
             message.textContent = 'Prosessanlegget er i drift. ' + (stored ? 'Kompetansemerket er lagret.' : 'Arbeidsprøven er godkjent. Nettleseren kunne ikke lagre lokal progresjon.');
+            order.querySelector('details')?.remove();
+            evidence(proof);
             button.hidden = reason.field.hidden = true;
           } catch (error) {
             message.textContent = error.message || 'Kunne ikke lagre. Prøv igjen når nettet er tilbake.';

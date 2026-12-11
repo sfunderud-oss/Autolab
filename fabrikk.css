@@ -33,7 +33,7 @@
 .fab-pin.is-running span{border-color:var(--fab-power)}
 .fab-console{padding:clamp(15px,2.7vw,32px);display:flex;flex-direction:column;gap:15px;background:linear-gradient(150deg,#193940,var(--fab-base));border-left:1px solid var(--fab-line)}
 .fab-top{flex-wrap:wrap;color:var(--fab-power)}
-#fabrikk .fab-title{font-size:clamp(1.4rem,2.5vw,2.3rem);line-height:1.13;letter-spacing:-.045em}
+#fabrikk .fab-title{font-size:clamp(1.4rem,2.5vw,2.3rem);line-height:1.13;overflow-wrap:anywhere;letter-spacing:-.045em}
 .fab-order{margin-top:auto;padding-top:14px;border-top:1px solid var(--fab-line)}
 #fabrikk .fab-task{margin:.35rem 0;font-size:1.07rem}
 #fabrikk .fab-note{font-size:.92rem;color:var(--fab-muted)}
@@ -59,4 +59,10 @@ body:has(#fabrikk:not([hidden])) main {max-width:1240px}
 body:has(#fabrikk:not([hidden])) main>section:not(#fabrikk) {color:#182b3e}
 body:has(#fabrikk:not([hidden])) main>p a,body:has(#fabrikk:not([hidden])) footer a {color:#9edfd7}
 #fabrikk {padding:0}
-#fabrikk-visning {padding:.65rem 1rem;border-radius:.5rem;border:1px solid #57928c;background:#183939;color:#eefefa;font:inherit;cursor:pointer}
+.fab-log{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px clamp(16px,3vw,36px);border-top:1px solid var(--fab-line);background:#152d31}
+.fab-message{font-size:.92rem}
+.fab-log .fab-kicker{color:var(--fab-focus)}
+#fabrikk .fab-next{margin-left:auto;padding:8px 12px;color:var(--fab-power);background:transparent;border:1px solid var(--fab-line);border-radius:5px;font-weight:650}
+.fab-badges{padding:12px clamp(16px,3vw,36px);border-top:1px solid var(--fab-line);font-size:.92rem}
+.fab-badges summary{cursor:pointer;color:var(--fab-power)}
+.fab-badges li{margin:.3em 0}
