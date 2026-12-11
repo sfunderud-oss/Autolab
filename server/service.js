@@ -19,16 +19,17 @@ const requireClass = (actor, name) => {
   if (actor.role !== 'admin' && !actor.classes.includes(name)) fail(403, 'Du har ikke tilgang til denne klassen.');
 };
 
-function createService({ store, environment, teacherHash, adminHash, pilotClass, enrollmentOpen = true,
+function createService({ store, environment, teacherHash, adminHash, pilotClass, schoolClasses = false, enrollmentOpen = true,
   personalLogin = environment === 'PROD', now = Date.now }) {
   const teacherVersion = digest(teacherHash);
   const adminVersion = adminHash && digest(adminHash);
   const studentLife = 30 * day;
   const teacherLife = 8 * 60 * 60 * 1000;
   const codeLife = 7 * day;
-  const pilotAllows = name => !pilotClass || name === pilotClass;
   function requireEnrollment(name) {
-    if (!enrollmentOpen || !pilotAllows(name)) fail(403, 'Sentral innsamling er ikke åpen for denne klassen.');
+    if (!enrollmentOpen || (!schoolClasses && pilotClass && name !== pilotClass)) {
+      fail(403, 'Sentral innsamling er ikke åpen for denne klassen.');
+    }
   }
 
   async function throttle(id, limit, windowMs) {

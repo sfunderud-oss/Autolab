@@ -1,5 +1,11 @@
 # Sentral resultatlagring i AutoLab
 
+## Samlet bruk i produksjon
+
+Administrator kan se uketall for sidevisninger, fullførte tester og fullførte aktiviteter under «Samlet bruk». Tellingen omfatter både offentlig bruk og klasseprofiler. Nettleseren sender sidetype eller fagmodul og tellertype uten informasjonskapsler eller henvisningsadresse. Firestore lagrer en sum per uke og fagmodul uten elev-ID, klasse, svar eller resultater. Sidevisninger teller åpninger og omlastinger. Innsending krever nett, og kapasitetsgrensen kan redusere antallet som registreres ved høy belastning. Tallene beskriver hendelser og kan brukes til å se bruksmønster. Rapporter per klasse og elev fortsetter i den innloggede statistikken og i den planlagte Sheets-eksporten.
+
+## Felles rapportformat og eldre TEST-oppsett
+
 Denne veiledningen beskriver det eksisterende Apps Script-oppsettet for TEST og det felles rapportformatet. Cloud Run bruker de samme arkfanene og hendelsestypene. Den godkjente 2AUTB-innføringen prøver fiktive data i et eget Firestore-navnerom og et eget kontrollark i den eksisterende infrastrukturen. [Produksjonsarkitektur](PRODUKSJON.md) · [Aktiveringsrutine](DRIFT.md#aktiver-2autb-i-produksjon)
 
 På `develop` fortsetter alle fire modulene å fungere lokalt. Standardkonfigurasjonen sender ingen hendelser over nett. Bare fiktive TEST-profiler kan legge hendelser i den lokale TEST-køen. Regnearkets tre målfaner og kolonneoverskrifter er kontrollert. Ingen rader, tillatelser eller innstillinger i Google Drive er endret.

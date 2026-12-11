@@ -15,6 +15,14 @@ const AutoLabData = (() => {
   let issue = '';
   const memory = new Map();
 
+  function recordUsage(module, metric) {
+    if (!AutoLabDataConfig.usage || !module) return;
+    void fetch(AutoLabDataConfig.api + 'usage', {
+      method: 'POST', credentials: 'omit', keepalive: true, redirect: 'error', referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ module, metric }),
+    }).catch(() => { /* Offentlig bruksstatistikk skal ikke stanse læringen. */ });
+  }
+
   function queue() {
     const entries = new Map(memory);
     try {
@@ -124,6 +132,7 @@ const AutoLabData = (() => {
 
   function completeTest(context, mastery) {
     const responses = mastery.responses;
+    if (responses.length) recordUsage(context?.module, 'tests');
     add('Testresultater', context, {
       nivaa: context.level ?? 'grunnniva',
       riktige: responses.filter(response => response.ok).length, antall: responses.length,
@@ -132,6 +141,7 @@ const AutoLabData = (() => {
   }
 
   function activity(context, id, type = 'fullfort', seconds = 0, profile) {
+    if (type === 'fullfort') recordUsage(context?.module, 'activities');
     add('Aktivitet', context, { aktivitet_id: id, type, aktiv_sek: seconds }, profile);
   }
 
@@ -203,5 +213,9 @@ const AutoLabData = (() => {
   window.addEventListener('online', () => { retryAt = 0; void flush(); });
   window.addEventListener('pageshow', flush);
   window.addEventListener('storage', event => { if (event.key?.startsWith(prefix)) refresh(); });
+  if (AutoLabDataConfig.usage) {
+    const file = location.pathname.split('/').at(-1);
+    recordUsage(file && file !== 'index.html' ? file.replace(/\.html$/, '') : 'home', 'visits');
+  }
   return { attempt, completeTest, activity, track, connectPanel };
 })();

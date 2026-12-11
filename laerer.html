@@ -34,6 +34,7 @@
         <a href="#tilbakemelding">Faglig tilbakemelding</a>
         <a href="#klasser" data-statistics hidden>Klasser</a>
         <a href="#statistikk" data-statistics hidden>Statistikk</a>
+        <a href="#bruksoversikt" data-usage hidden>Samlet bruk</a>
         <a href="#tilganger" data-admin hidden>Lærertilganger</a>
         <a href="#arkeksport" data-admin hidden>Google Sheets</a>
       </nav>
@@ -78,6 +79,12 @@
           <button>Vis statistikk</button>
         </form>
         <div id="statistics-result" aria-live="polite"></div>
+      </section>
+      <section id="bruksoversikt" data-usage hidden>
+        <h2>Samlet bruk</h2>
+        <p>Sidevisninger, fullførte tester og aktiviteter de siste åtte ukene. Oversikten inkluderer besøk uten innlogging.</p>
+        <button type="button" id="load-usage">Vis bruksoversikt</button>
+        <div id="usage-result" aria-live="polite"></div>
       </section>
       <section id="arkeksport" data-admin hidden>
         <h2>Google Sheets</h2>

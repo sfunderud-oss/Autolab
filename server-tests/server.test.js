@@ -20,22 +20,53 @@ async function accounts(service) {
 const signIn = (service, code, klasse = 'TEST-2AUTB', initialer = 'QX') => service.studentLogin({ initialer, klasse, code });
 const isStatus = status => ({ status });
 
-test('Produksjonspiloten godtar bare 2AUTB, og pause avviser også eksisterende elevøkter', async () => {
+test('Skolens opprettede klasser kan samles inn, med avgrenset lærerrolle og effektiv pause', async () => {
   const store = memoryStore(), adminHash = teacherHash(teacherKey), hash = teacherHash(feedbackKey);
-  const config = { store, environment: 'PROD', pilotClass: '2AUTB', teacherHash: hash, adminHash };
+  const config = { store, environment: 'PROD', pilotClass: '2AUTB', schoolClasses: true, teacherHash: hash, adminHash };
   const active = createService(config);
   const { token: admin } = await active.teacherLogin({ key: teacherKey });
-  await assert.rejects(active.createClass(admin, { klasse: '2AUTA' }), isStatus(403));
+  await assert.rejects(active.issueCode(admin, '2AUTA'), isStatus(404));
   await active.createClass(admin, { klasse: '2AUTB' });
-  const { code } = await active.issueCode(admin, '2AUTB');
-  await assert.rejects(signIn(active, code, '2AUTA'), isStatus(400));
+  await active.createClass(admin, { klasse: '2AUTA' });
+  const grant = await active.addStaff(admin, { label: 'Pilotlærer', classes: ['2AUTB'] });
+  const teacher = (await active.teacherLogin({ key: grant.code })).token;
+  await assert.rejects(active.issueCode(teacher, '2AUTA'), isStatus(403));
+  const { code } = await active.issueCode(admin, '2AUTA');
+  await assert.rejects(signIn(active, code, '2AUTB'), isStatus(400));
   const { auth, profile } = await active.studentLogin({ invite: code, initialer: 'QX', pin: 'syntetisk-pilotkode' });
+  assert.equal(profile.className, '2AUTA');
   const paused = createService({ ...config, enrollmentOpen: false });
   const body = { profile: profile.id, events: [event(Date.now())] };
   await assert.rejects(paused.receive(auth.token, body), isStatus(403));
   await assert.rejects(paused.issueCode(admin, '2AUTB'), isStatus(403));
   assert.equal((await active.receive(auth.token, body)).accepted.length, 1);
-  assert.equal((await paused.statistics(admin, '2AUTB', new URLSearchParams())).average, 2 / 3);
+  assert.equal((await paused.statistics(admin, '2AUTA', new URLSearchParams())).average, 2 / 3);
+});
+
+test('Samlet bruk teller uten elevprofil og er bare tilgjengelig for administrator', async () => {
+  const backend = await listening(fixture({ usageEnabled: true }));
+  const api = backend.origin + '/Autolab/api/';
+  const headers = { 'Content-Type': 'application/json', Origin: backend.origin };
+  const post = (route, body) => fetch(api + route, { method: 'POST', headers, body: JSON.stringify(body) });
+  try {
+    assert.equal((await fetch(api + 'teacher/usage')).status, 401);
+    assert.equal((await post('usage', { module: 'prosess', metric: 'tests', student: 'QX' })).status, 400);
+    assert.equal((await post('usage', { module: 'home', metric: 'tests' })).status, 400);
+    assert.equal((await post('usage', { module: 'prosess', metric: 'visits' })).status, 204);
+    await Promise.all([post('usage', { module: 'prosess', metric: 'tests' }), post('usage', { module: 'prosess', metric: 'tests' })]);
+    async function report(key) {
+      const signIn = await post('teacher/login', { key });
+      return fetch(api + 'teacher/usage', { headers: { Cookie: signIn.headers.get('set-cookie').split(';')[0] } });
+    }
+    assert.equal((await report(feedbackKey)).status, 403);
+    const response = await report(teacherKey);
+    assert.equal(response.status, 200);
+    const [{ week, ...record }] = await response.json();
+    assert.match(week, /^\d{4}-\d{2}-\d{2}$/);
+    assert.deepEqual(record, { module: 'prosess', visits: 1, tests: 2, activities: 0 });
+    assert.deepEqual(await backend.store.list('students'), []);
+    assert.deepEqual(await backend.store.list('events'), []);
+  } finally { await backend.close(); }
 });
 
 test('Personlig elevkode kan erstattes av klassens lærer uten tap av historikk', async () => {

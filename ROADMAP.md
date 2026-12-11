@@ -13,7 +13,7 @@ Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og do
 | Systemer, standarder og protokoller | Lærerutgaven samler de ni kapitlene fra faggrenen med de fire eksisterende modulene. Fagansvarlig følger opp kildekontroll og tilbakemeldinger fra lærere. Simulatoransvarlig prøver skolens eksakte utstyr før verkstedbruk. [Kartlegging og overlevering](SYSTEMER.md) |
 | Prosess og PID | Lærerutgaven samler de 13 prosesskapitlene og den interaktive PID-labben. Fagansvarlig og simulatoransvarlig gjennomgår undervisningsflyten på skolens utstyr. Det separate pedagogiske pilotkapitlet vurderes i egen gren med den integrerte simulatoren som grunnlag. |
 | Overgang og elevinnføring | Drift verifiserer eksport og import fra begge eksisterende adresser. Prosjektledelsen kontrollerer versjonsbytte og tilbakeføring med samme origin, før prosjekteier godkjenner overgang og avvikling. Åpne gradvis for elever på den samme adressen i lokal modus. |
-| Sentral elevinnsamling | 2AUTB er aktivert på den permanente adressen etter godkjenning, syntetisk kontroll og verifisert planlagt eksport. Drift følger opp reell bruk og rapportstatus. |
+| Sentral elevinnsamling | 2AUTB er aktivert på den permanente adressen. Godkjent utvidelse omfatter klassene skolen oppretter i læreradministrasjonen og samlet bruk på tvers av innlogging. Drift følger opp faktisk elevbruk, klassetilgang og rapportstatus. |
 
 ## Ansvar og neste leveranse
 
@@ -66,7 +66,7 @@ Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og do
 - [x] Implementere journalføring, arkeksport, sperring og sletting. Teste app og mottak med fiktive data.
 - [x] Dokumentere skoleeiers og prosjekteiers godkjenning av sentral innsamling for 2AUTB.
 - [x] Verifisere Firestore, Google Sheets og planlagt eksport i eksisterende Google Cloud-prosjekt, og bekrefte sentral drift for 2AUTB.
-- [ ] Evaluere pilotens reelle bruk i 2AUTB før eventuell utvidelse.
+- [ ] Evaluere elevenes faktiske bruk og hvordan lærerne bruker statistikken.
 ## Fase 5 – fagmoduler
 - [x] Implementere og regresjonsteste pilotkapitlene 2, 3 og 7 for frekvensomformere på `develop`.
 - [x] Kontrollere MX2-taster, sekvenser og valgte koder mot 3G3MX2-manual I570-E2-02F.
