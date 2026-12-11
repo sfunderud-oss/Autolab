@@ -1,7 +1,7 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
-const { exact, initials, studentClass, UUID, rowFor, day } = require('./schema');
+const { exact, initials, studentClass, UUID, rowFor, day, MODULES } = require('./schema');
 const { digest, freshToken, invitation, invitationKey, matchesTeacher, validStudentPin, studentPinHash, matchesStudentPin } = require('./credentials');
 const { reportFilter, buildStatistics } = require('./statistikk');
 
@@ -183,6 +183,95 @@ function createService({ store, environment, teacherHash, adminHash, pilotClass,
     return available.map(({ name }) => ({ name })).sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  const switches = value => ({ game: value?.game === true, competition: value?.competition === true });
+
+  async function gameControl(token, name, body) {
+    if (name !== null && !studentClass(name)) invalid();
+    if (body !== undefined && (!exact(body, ['game', 'competition'])
+      || typeof body.game !== 'boolean' || typeof body.competition !== 'boolean')) invalid();
+    return store.run(async tx => {
+      const actor = await check(tx, token, 'teacher');
+      if (name === null) requireAdmin(actor);
+      else {
+        requireClass(actor, name);
+        if (!await tx.get('classes', name)) fail(404, 'Klassen finnes ikke.');
+      }
+      const id = name === null ? 'global' : 'class-' + name;
+      const saved = await tx.get('gameSettings', id);
+      if (body === undefined) return switches(saved);
+      if (saved?.game !== body.game || saved?.competition !== body.competition) {
+        tx.put('gameSettings', id, { ...body, revision: randomUUID(),
+          since: saved?.game === body.game ? saved.since : now() });
+      }
+      return switches(body);
+    });
+  }
+
+  async function effectiveGame(db, student) {
+    const global = await db.get('gameSettings', 'global');
+    if (!student) return { game: global?.game === true, competition: false };
+    const local = await db.get('gameSettings', 'class-' + student.className);
+    const game = global?.game === true && local?.game === true;
+    return { game, competition: game && global.competition && local.competition,
+      ...(game && { ticket: digest([student.id, student.generation, global.revision, local.revision].join('/')),
+        since: Math.max(global.since, local.since) }) };
+  }
+
+  async function gameSettings(token) {
+    const settings = await effectiveGame(store, token ? await check(store, token, 'student') : null);
+    const { since, ...visible } = settings;
+    return visible;
+  }
+
+  async function classChallenge(token, name) {
+    if (!studentClass(name)) invalid();
+    requireClass(await check(store, token, 'teacher'), name);
+    if (!(await effectiveGame(store, {className: name})).competition) return { enabled:false, classes: [] };
+    const enabled = await store.list('gameSettings', { field: 'competition', value: true, limit: 201 });
+    if (enabled.length > 200) fail(422, 'For mange klasser i utfordringen.');
+    const classes = [];
+    for (const row of enabled) {
+      if (!row.game || !row.id.startsWith('class-')) continue;
+      const className = row.id.slice(6);
+      const roster = await store.list('students', {field:'className', value:className, limit:401});
+      const active = roster.filter(profileValid);
+      if (active.length < 10 || roster.length > 400) continue;
+      const milestones = Object.keys(MODULES).filter(module => {
+        const count = active.filter(s => s.progress?.factory?.[module]).length;
+        return count >= active.length / 2;
+      });
+      classes.push({name:className, milestones});
+    }
+    return { enabled:true, classes: classes.sort((a,b) => a.name.localeCompare(b.name, 'nb')) };
+  }
+
+  function award(progress, module, time) {
+    progress.factory = { ...progress.factory, [module]: { level: 1, xp: 1, time } };
+  }
+
+  async function pidMission(token, body) {
+    if (!exact(body, ['ticket', 'proof', 'version']) || typeof body.ticket !== 'string'
+      || typeof body.version !== 'string' || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(body.version)) invalid();
+    return store.run(async tx => {
+      const student = await check(tx, token, 'student');
+      const settings = await effectiveGame(tx, student);
+      if (!settings.game || settings.ticket !== body.ticket) fail(409, 'Spillinnstillingen er endret. Åpne oppdraget på nytt.');
+      const progress = { ...student.progress };
+      if (!require('../pid-ordre').check(body.proof)) invalid();
+      if (progress.factory?.prosess) return { factory: progress.factory };
+      const time = now(), stamp = new Date(time).toISOString(), id = randomUUID();
+      award(progress, 'prosess', stamp);
+      progress.activities++;
+      const event = { table: 'Aktivitet', data: { hendelse_id: id, tid_utc: stamp, modul_id: 'prosess',
+        kapittel_id: 'k3', aktivitet_id: 'fabrikk-pid-v1', type: 'fullfort', aktiv_sek: 0, appversjon: body.version } };
+      const row = rowFor(event, student, environment, time);
+      tx.put('events', id, { studentId: student.id, table: event.table, row, hash: digest(JSON.stringify([event.table, row])),
+        state: 'pending', target: null });
+      tx.put('students', student.id, { ...student, progress });
+      return { factory: progress.factory };
+    });
+  }
+
   async function students(token, className) {
     if (!studentClass(className)) invalid();
     requireClass(await check(store, token, 'teacher'), className);
@@ -327,10 +416,11 @@ function createService({ store, environment, teacherHash, adminHash, pilotClass,
       const accepted = [], duplicates = [], rejected = [], progress = { ...progressStart(), ...student.progress };
       const rateDay = Math.floor(time / day);
       let count = student.rateDay === rateDay ? student.rateCount : 0;
+      let game;
       for (const event of body.events) {
         const id = event.data.hendelse_id;
         const row = rowFor(event, student, environment, time);
-        if (!row) { rejected.push(id); continue; }
+        if (!row || event.data.aktivitet_id?.startsWith('fabrikk-')) { rejected.push(id); continue; }
         const hash = digest(JSON.stringify([event.table, row]));
         const previous = await tx.get('events', id);
         if (previous) {
@@ -342,6 +432,11 @@ function createService({ store, environment, teacherHash, adminHash, pilotClass,
         accepted.push(id);
         if (event.table === 'Testresultater') {
           progress.tests++;
+          const d = event.data;
+          if (d.modul_id !== 'prosess' && d.kapittel_id === 'k1' && d.riktige / d.antall >= 0.8 && !progress.factory?.[d.modul_id]) {
+            game ??= await effectiveGame(tx, student);
+            if (game.game && Date.parse(d.tid_utc) >= game.since && Date.parse(d.tid_utc) <= time) award(progress, d.modul_id, d.tid_utc);
+          }
           if (!progress.last || progress.last.time <= event.data.tid_utc) {
             progress.last = { time: event.data.tid_utc, module: event.data.modul_id, chapter: event.data.kapittel_id,
               score: event.data.riktige / event.data.antall };
@@ -358,7 +453,7 @@ function createService({ store, environment, teacherHash, adminHash, pilotClass,
   }
 
   return {
-    studentLogin, teacherLogin, logout, createClass, classes, students, statistics, reportStatus, reportFeedback,
+    gameControl, gameSettings, pidMission, classChallenge, studentLogin, teacherLogin, logout, createClass, classes, students, statistics, reportStatus, reportFeedback,
     feedbackItems, staff, addStaff, revokeStaff, issueCode, changeStudent, receive,
     studentSession: async token => personalView(await check(store, token, 'student')),
     teacherSession: async token => {

@@ -29,3 +29,7 @@ body{background:#eef3f6;color:#192933}
 .teacher-table th{background:#eef4f8}
 #feedback-list li,#staff-list li{margin-block:.7rem;overflow-wrap:anywhere}
 #feedback-list p{white-space:pre-wrap;margin-block:.25rem}
+
+#team-round{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr));gap:.75rem;margin-block:.75rem}
+#team-round fieldset{border:1px solid #a5c5ce;border-radius:.5rem;min-width:0}
+#team-round output{display:block;margin-block:.75rem;color:#125a4b}

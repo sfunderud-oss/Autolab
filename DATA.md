@@ -50,3 +50,9 @@ Bruk `profil_id`, modul, kapittel og nivå når utvikling over tid vises. Bruk `
 ## Verifisering
 
 `npm run test:data` kjører mottakskoden med en syntetisk Sheets- og låsadapter og tester det faktiske Node-mellomleddet over HTTP. Playwright prøver alle fire moduler med fiktive profiler, og bruker et simulert nettmottak for å kontrollere kø, avbrutt levering og gjenoppretting. Faktisk kjøring i lærerens Apps Script-distribusjon må verifiseres når TEST-installasjonen er gjort.
+
+## Fabrikkprogresjon
+
+En gjest får lokal fabrikkprogresjon i nettleseren. Skoleprofilens status hentes fra elevøkten. Den første stasjonen i fire fagmoduler knyttes til minst 80 prosent på den ordinære kapitteltesten i første kapittel. For PID kontrollerer serveren oppdragets to regulatorforsøk og fagvalget før den registrerer en aktivitet for eksport. Ny innsending av samme godkjente PID-oppdrag gir ingen ekstra tildeling. Elevens kurver og fritekst inngår ikke i eksporten.
+
+Administrator åpner spillmodus globalt i lærerpanelet. For skoleprofiler må spillmodus også være aktivert for klassen. Konkurransetillatelsen har en egen bryter. En lærer kan administrere tildelte klasser. Den ordinære fagvisningen er tilgjengelig i begge moduser.

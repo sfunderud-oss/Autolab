@@ -12,13 +12,14 @@ const courses = new Set(['maaleteknikk.html', 'motorvern.html', 'frekvens.html',
 const publicationFiles = new Set(['tilbakemelding.html', 'publisering.js', 'progresjon.html', 'progresjon.js']);
 const reviewRoutes = new Set(['teacher/session', 'teacher/login', 'teacher/logout', 'teacher/feedback']);
 const files = new Set([
+  'fabrikk.js', 'fabrikk.css', 'fabrikk-start.js', 'fabrikk.webp', 'oppdrag.js', 'pid-ordre.js',
   'index.html', 'maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html',
   'learn.css', 'feedback.css', 'learn-ui.js', 'learn-questions.js', 'learn-quiz.js', 'learn-store.js', 'learn-lesson.js',
   'profile.js', 'profile.css', 'telemetry.js', 'frekvens.css', 'frekvens.js', 'frekvens-data.js', 'frekvens-modell.js',
   'mx2-panel.js', 'drive-extra.js', 'drive-lab.js', 'prosess-data.js', 'prosess-modell.js', 'laerer.html', 'laerer.js', 'laerer.css',
   'systemer.html', 'systemer.css', 'systemer.js', 'systemer-data.js', 'systemer-bank.js', 'systemer-modell.js',
 ]);
-const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp' };
 
 function cookies(request) {
   return new Map((request.headers.cookie ?? '').split(';').flatMap(entry => {
@@ -65,7 +66,7 @@ function createApp({ service, usage, exporter, authorizeExport, origin, environm
 
   async function file(name) {
     if (!cache.has(name)) {
-      let body = await readFile(join(root, name), 'utf8');
+      let body = await readFile(join(root, name), name.endsWith('.webp') ? undefined : 'utf8');
       if (name.endsWith('.html')) {
         body = body.replace('</body>', '<footer id="autolab-release" style="padding:1rem;text-align:center">AutoLab ' + visibleVersion
           + (update ? ' · Oppdatert <time datetime="' + update + '">' + update.split('-').reverse().join('.') + '</time>' : '')
@@ -127,7 +128,7 @@ function createApp({ service, usage, exporter, authorizeExport, origin, environm
         if (name.endsWith('.html')) response.setHeader('Content-Security-Policy',
           "default-src 'self'; script-src 'self' " + scripts.join(' ')
           + "; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
-        return response.writeHead(200, { 'Content-Type': mime[extname(name)] + '; charset=utf-8' })
+        return response.writeHead(200, { 'Content-Type': mime[extname(name)] + (name.endsWith('.webp') ? '' : '; charset=utf-8') })
           .end(request.method === 'HEAD' ? '' : body);
       }
 
@@ -143,6 +144,14 @@ function createApp({ service, usage, exporter, authorizeExport, origin, environm
       const [area, group, id, action, extra] = route.split('/');
 
       if (request.method === 'GET') {
+        if (route === 'game/settings') return reply(200, await service.gameSettings(student));
+        if (area === 'teacher' && group === 'classes' && id && action === 'challenge' && extra === undefined) {
+          return reply(200, await service.classChallenge(teacher, decodeURIComponent(id)));
+        }
+        if (route === 'teacher/game') return reply(200, await service.gameControl(teacher, null));
+        if (area === 'teacher' && group === 'classes' && id && action === 'game' && extra === undefined) {
+          return reply(200, await service.gameControl(teacher, decodeURIComponent(id)));
+        }
         if (route === 'student/session') return reply(200, await service.studentSession(student));
         if (route === 'teacher/session') return reply(200, await teacherView(teacher));
         if (route === 'teacher/feedback') return reply(200, await service.feedbackItems(teacher));
@@ -167,6 +176,11 @@ function createApp({ service, usage, exporter, authorizeExport, origin, environm
       if (usage && route === 'usage') {
         await usage.record(body);
         return response.writeHead(204).end();
+      }
+      if (route === 'game/pid') return reply(200, await service.pidMission(student, body));
+      if (route === 'teacher/game') return reply(200, await service.gameControl(teacher, null, body));
+      if (area === 'teacher' && group === 'classes' && id && action === 'game' && extra === undefined) {
+        return reply(200, await service.gameControl(teacher, decodeURIComponent(id), body));
       }
       if (route === 'student/login') {
         const { auth, profile } = await service.studentLogin(body, student);

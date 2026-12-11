@@ -13,3 +13,9 @@ Kilder sist i alle moduler. Merk konstruerte øvingsdata. Ved bruk av NEK/Montø
 
 ## Læring først – pilot frekvensomformere
 Hvert kapittel skal kunne brukes uten forkunnskaper utover oppgitte læringsmål. Start med et industrielt behov, forklar virkemåte i korte sammenhengende avsnitt med illustrasjoner, og integrer utforskbare simulatorer direkte i lærestoffet. Bruk forutsi → prøv → observer → forklar → anvend. Vis årsak og konsekvens, ikke bare riktig/feil. Gi veiledede arbeidsoppdrag før selvstendige oppdrag. Mestringstest avslutter læringen og skal ikke dominere. Behold eksisterende modulers funksjoner under pilotarbeidet. Vurder kvalitet etter om eleven kan forklare og anvende kunnskapen i en ny situasjon, ikke bare antall spørsmål.
+
+## Visuell standard for den virtuelle fabrikken
+
+Bruk ett originalt isometrisk anlegg med fem fysisk sammenhengende stasjoner. Knytt hvert treffpunkt og hvert oppdrag til synlig utstyr. Bruk mørk blågrønn bakgrunn, lyse instrumenttekster, turkis for drift og rav for avvik. Oppgi status i tekst ved siden av fargen. En løst driftsordre skal endre fabrikkens synlige tilstand. Bruk samme faguttrykk og enheter som i simulatoren.
+
+Vis anlegg, aktiv driftsmelding og neste handling først. Hold betjeningen nær måleverdiene. Kartet skal ha tastaturbetjente stasjonsvalg og et alternativ som fungerer på en smal mobilskjerm. Respekter redusert bevegelse. Bruk komprimert grafikk og animer bare utstyr med relevant driftsstatus. Ved faglig gjennomgang skal lærer kunne prøve ordinær fagvisning og fabrikkvisning på samme nettadresse.

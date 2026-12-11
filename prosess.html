@@ -25,6 +25,14 @@
     .process-path [data-tag="LIC-101"] { border: 3px double currentColor; }
     .process-path [data-tag="LV-101"] .valve-symbol { font-size: 1.18rem; line-height: 1; }
     .process-path .selected { color: #004e46; background: #c1ece4; outline: 2px solid currentColor; outline-offset: 2px; }
+    .pid-order {grid-column:1/-1;background:#122a32;color:#f3faf9;border-left:4px solid #53dcbd;border-radius:12px;padding:clamp(16px,3vw,28px);display:grid;gap:10px}
+    .pid-order h4,.pid-order p {margin:0;color:inherit}
+    .pid-order p {max-width:72ch}
+    .pid-order h4 {font-size:clamp(20px,3vw,28px)}
+    .pid-order button,.pid-order label {justify-self:start;min-height:44px}
+    .pid-order a {color:#8af4db;text-underline-offset:3px}
+    .pid-order label {color:#102c36}
+    .pid-order [hidden] {display:none}
     .pid-lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(224px, 35%); gap: 16px; align-items: start; }
     .pid-scope, .pid-panel { min-width: 0; border-radius: 14px; }
     .pid-scope { padding: 14px; background: #132c3c; color: #edf6fb; }
@@ -95,9 +103,10 @@
   <script defer src="./learn-lesson.js"></script>
   <script defer src="./frekvens-modell.js"></script>
   <script defer src="./prosess-data.js"></script>
+  <script defer src="./pid-ordre.js"></script>
   <script defer src="./prosess-modell.js"></script>
   <script defer src="./frekvens.js"></script>
-<link rel="stylesheet" href="./profile.css"><script src="./profile.js"></script><script src="./data-config.js"></script><script src="./telemetry.js"></script></head>
+<link rel="stylesheet" href="./profile.css"><script src="./profile.js"></script><script src="./data-config.js"></script><script src="./telemetry.js"></script><script src="./oppdrag.js"></script></head>
 <body data-course="prosess" class="drive-page" id="top">
   <header class="drive-hero">
     <div class="drive-shell">

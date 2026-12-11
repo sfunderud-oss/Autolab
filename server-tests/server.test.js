@@ -330,3 +330,42 @@ test('Kontrollkommandoen krever riktig TEST-ark og leverer alle tre hendelsestyp
     assert.equal(backend.store.list('students')[0].state, 'blocked');
   } finally { await backend.close(); }
 });
+
+test('Fabrikkbrytere, klassetilgang, engangsbelønning og eksport henger sammen', async () => {
+  const {service, store, exporter, report, now, advance} = fixture();
+  const admin = await accounts(service);
+  const cls = 'TEST-2AUTB';
+  const grant = await service.addStaff(admin, {label:'Syntetisk klasselærer', classes:[cls]});
+  const teacher = (await service.teacherLogin({key:grant.code})).token;
+  const {auth, profile} = await signIn(service, (await service.issueCode(admin, cls)).code);
+  const on = {game:true, competition:true};
+  const off = {game:false, competition:false};
+  assert.deepEqual(await service.gameSettings(), off);
+  await assert.rejects(service.gameControl(teacher, null, on), isStatus(403));
+  await assert.rejects(service.gameControl(teacher, 'TEST-2AUTA', on), isStatus(403));
+  await service.gameControl(admin, null, on);
+  assert.deepEqual(await service.gameSettings(), {game:true, competition:false});
+  assert.deepEqual(await service.gameSettings(auth.token), off);
+  const older = event(now(), {modul_id:'systemer', riktige:3});
+  advance(100);
+  await service.gameControl(teacher, cls, on);
+  const proof = {reason:'integral', practice:{mode:'pi',kp:1,ki:0.4,kd:0}, transfer:{mode:'pi',kp:1,ki:0.4,kd:0}};
+  const {ticket} = await service.gameSettings(auth.token);
+  const request = {ticket, proof, version:'0.12.73'};
+  await assert.rejects(service.pidMission(auth.token, {...request, proof:{}}), isStatus(400));
+  const results = await Promise.all([service.pidMission(auth.token, request), service.pidMission(auth.token, request)]);
+  assert.deepEqual(results[0].factory, results[1].factory);
+  await service.receive(auth.token, {profile:profile.id,events:[older,event(now(), {modul_id:'motorvern',riktige:3})]});
+  const saved = await store.get('students',profile.id);
+  assert.deepEqual(Object.keys(saved.progress.factory).sort(), ['motorvern','prosess']);
+  assert.equal(saved.progress.activities, 1);
+  const stats = await service.statistics(teacher, cls, new URLSearchParams());
+  assert.equal(stats.completed[0].activity, 'fabrikk-pid-v1');
+  await exporter.run();
+  assert.equal([...report.rows.values()].filter(row => row.includes('fabrikk-pid-v1')).length, 1);
+  assert.deepEqual(await service.classChallenge(teacher, cls), {enabled:true, classes:[]});
+  await service.gameControl(teacher, cls, off);
+  await service.gameControl(teacher, cls, on);
+  await assert.rejects(service.pidMission(auth.token, request), isStatus(409));
+  await assert.rejects(service.classChallenge(teacher,'TEST-2AUTA'),isStatus(403));
+});
