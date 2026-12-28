@@ -180,6 +180,7 @@
       const explanation = document.createElement('p');
       write(explanation, 'Ditt svar: ' + response.text + '. Fasit: ' + response.correct + '. ' + response.explanation);
       item.append(heading, explanation);
+      AutoLabUI.reviewMethod(item, response, write);
       return item;
     }));
     selectView('result');
