@@ -1,5 +1,11 @@
 # Endringslogg
 
+## 2026-12-29 – øving og metodehjelp i fem fagmoduler
+
+- La til 83 oppgaver i 50 kapitler. Øving i prosess og frekvensdrift har nå minst tre ulike oppgaver per kapittel.
+- Ga måleteknikk egne hint per spørsmål, en egen løsningsknapp og trekning uten gjentatte oppgavetekster i samme øvingsrunde.
+- Ga eleven metodehjelp ved feil i gjennomgangen etter en fullført mestringstest.
+
 ## 2026-12-11 – virtuell fabrikk
 
 - La til en isometrisk fabrikkoversikt på forsiden, et PID-oppdrag, profilbasert stasjonsprogresjon og separate lærerinnstillinger for spillmodus og konkurranse.

@@ -161,6 +161,7 @@
       const explanation = document.createElement('p');
       explanation.textContent = 'Ditt svar: ' + response.text + ' · Fasit: ' + response.correct + ' · ' + response.explanation;
       item.append(explanation);
+      AutoLabUI.reviewMethod(item, response);
       return item;
     }));
     selectView('result');

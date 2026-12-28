@@ -41,7 +41,7 @@ function extendDriveLessons({ chapter, prose, check, safety, source, choice, num
       ],
       sources: [purpose, udir],
     }, [
-      choice('Hva angir referansen i et motordrivsystem?', ['Ønsket prosess- eller motorverdi.', 'Om motorvernet har løst ut.', 'Om PE er sammenhengende.'], 0, 'Referansen er målet styringen forsøker å følge.', 'Skill mellom ønsket verdi og tilbakemelding.'),
+      choice('Hva angir referansen i et motordrivsystem?', ['Ønsket prosess- eller motorverdi.', 'Om motorvernet har løst ut.', 'Om PE er sammenhengende.'], 0, 'Referansen er målet styringen forsøker å følge.', 'Endre bestillingen mens motoren fortsatt står stille. Hvilken verdi kan endres før akselen begynner å rotere?'),
     ], [
       choice('Hvilket behov gir en god begrunnelse for styrbar frekvens under drift?', ['Konstant driftshastighet hver dag.', 'Luftmengden skal kunne endres mens viften går.', 'Motoren trenger en beskyttelsesleder.'], 1, 'Styrbar frekvens kan tilpasse turtallet til prosessbehovet.', 'Tenk på en prosess som varierer over tid.'),
       choice('Hva bør avklares ved senking av last i et løfteverk?', ['Bare nettfrekvensen.', 'Bare antall displaytegn.', 'Moment, brems og hva som skjer med energien fra lasten.'], 2, 'Lasten kan levere energi tilbake til drivsystemet.', 'Spør hvilken vei energien går under senking.'),
@@ -100,7 +100,7 @@ function extendDriveLessons({ chapter, prose, check, safety, source, choice, num
       ],
       sources: [wiring, safetySource, fse, udir],
     }, [
-      choice('Hvilken del forbinder omformer og motor i energiveien?', ['Utgangens motorkabel.', 'Det analoge settpunktet.', 'Kommunikasjonen til HMI.'], 0, 'Effekten til motoren går gjennom omformerens motorutgang.', 'Følg energien gjennom funksjonsskjemaet.'),
+      choice('Hvilken del forbinder omformer og motor i energiveien?', ['Utgangens motorkabel.', 'Det analoge settpunktet.', 'Kommunikasjonen til HMI.'], 0, 'Effekten til motoren går gjennom omformerens motorutgang.', 'Følg energien gjennom funksjonsskjemaet. Hvilken forbindelse må føre strømmen som skaper moment i motoren?'),
     ], [
       choice('Hvilket tiltak retter seg mot feltkobling fra motorkabel?', ['Øke tidsgrensen i mestringstesten.', 'Vurdere adskilte kabelveier etter manualen.', 'Velge høyere analog skalering.'], 1, 'Avstand kan redusere kobling mellom kabelveiene.', 'Se hvor kraft- og signalveiene ligger.'),
       choice('Hva er funksjonen til PE?', ['Beskyttelse ved elektrisk feil etter prosjektert løsning.', 'Innlesing av frekvensreferanse.', 'Innstilling av rampetiden.'], 0, 'PE er en del av beskyttelsestiltaket for utstyret.', 'Skill beskyttelsesleder, signalreferanse og skjerm.'),
@@ -129,7 +129,7 @@ function extendDriveLessons({ chapter, prose, check, safety, source, choice, num
       ],
       sources: [setup, safetySource, udir],
     }, [
-      choice('Hvilken merkestrøm hører til 400 V Y på øvingsskiltet?', ['5,4 A.', '3,1 A.', '50 A.'], 1, 'På øvingsskiltet står 3,1 A sammen med 400 V Y.', 'Les spennings- og strømlinjen samlet.'),
+      choice('Hvilken merkestrøm hører til 400 V Y på øvingsskiltet?', ['5,4 A.', '3,1 A.', '50 A.'], 1, 'På øvingsskiltet står 3,1 A sammen med 400 V Y.', 'Finn 400 V og koblingstegnet på skiltet. Les strømmen i samme posisjon i verdiparet, med enheten A.'),
     ], [
       choice('Hvilket poltall passer normalt med 1 430 o/min ved 50 Hz?', ['Fire poler.', 'To poler.', 'Seks poler.'], 0, 'Fire poler gir 1 500 o/min synkront. Rotoren går litt saktere.', 'Bruk 120 × frekvens / poltall og husk sakking.'),
       choice('Hva bør loggen inneholde etter en funksjonsprøve?', ['Bare sluttverdien.', 'Innstillinger, forventet og observert respons samt avvik.', 'Bare motorens navn.'], 1, 'Det gjør prøven etterprøvbar for en annen tekniker.', 'Hvilke opplysninger trenger en kollega for å gjenta prøven?'),
@@ -189,7 +189,7 @@ function extendDriveLessons({ chapter, prose, check, safety, source, choice, num
       ],
       sources: [energySource, principles, udir],
     }, [
-      number('Elektrisk effekt P_inn = 2 kW\nDriftstid t = 6 timer\n\nBeregn energibruk.', 12, 'kWh', '2 kW × 6 timer = 12 kWh.', 'Multipliser effekt med tid i timer.', 'E = P_inn × t', [['E', 'Energi i kilowattimer.'], ['P_inn', 'Elektrisk effekt i kilowatt.'], ['t', 'Driftstid i timer.']]),
+      number('Elektrisk effekt P_inn = 2 kW\nDriftstid t = 6 timer\n\nBeregn energibruk.', 12, 'kWh', '2 kW × 6 timer = 12 kWh.', 'Sjekk at effekten er i kW og tiden i timer. Kombiner dem slik at enheten for energi blir kWh.', 'E = P_inn × t', [['E', 'Energi i kilowattimer.'], ['P_inn', 'Elektrisk effekt i kilowatt.'], ['t', 'Driftstid i timer.']]),
     ], [
       choice('Hva må fortsatt være oppfylt når du senker vifteturtallet?', ['Akseptabel leveranse av luftmengde og trykk.', 'Samme strøm på alle hastigheter.', 'Spenning over motorens merkedata.'], 0, 'Tiltaket må fortsatt dekke nyttig leveranse.', 'Sammenlign anleggets leverte nytte.'),
       number('Inntatt effekt P_inn = 2,56 kW\nDriftstid t = 8 timer\n\nBeregn energibruk.', 20.48, 'kWh', '2,56 × 8 = 20,48 kWh.', 'Multipliser effekt i kW med timer.', 'E = P_inn × t', [['E', 'Energi i kilowattimer.'], ['t', 'Driftstid i timer.']]),
@@ -216,7 +216,7 @@ function extendDriveLessons({ chapter, prose, check, safety, source, choice, num
       ],
       sources: [safetySource, source('Sikkerhetsfunksjon', 'vedlegg E, s. 379–384', 379), fse, udir],
     }, [
-      choice('Hva viser 0 Hz på panelet?', ['At PE kan frakobles.', 'En driftsverdi for utgangen.', 'At mellomkretsen er spenningsløs.'], 1, 'Displayet gir en driftsverdi. Spenningstilstand må verifiseres etter gjeldende rutine.', 'Hvilken størrelse måler displayet?'),
+      choice('Hva viser 0 Hz på panelet?', ['At PE kan frakobles.', 'En driftsverdi for utgangen.', 'At mellomkretsen er spenningsløs.'], 1, 'Displayet gir en driftsverdi. Spenningstilstand må verifiseres etter gjeldende rutine.', 'Les enheten Hz. Kan denne verdien alene fortelle om det er spenning i mellomkretsen?'),
     ], [
       choice('Hva er STO beregnet for?', ['Å hindre at motoren utvikler moment som del av en sikkerhetsfunksjon.', 'Å lade ut alle kondensatorer.', 'Å velge en analog inngang.'], 0, 'STO retter seg mot moment. Elektrisk isolasjon er en egen vurdering.', 'Hva står momentfunksjonen til motoren for?'),
       choice('Hvor kan energi fortsatt være lagret etter frakobling?', ['Bare i PLS-programmet.', 'I en kondensator og en hevet last.', 'Bare i displayteksten.'], 1, 'Vurder elektrisk og mekanisk lagret energi.', 'Se etter noe som holder spenning eller kan bevege seg.'),
@@ -271,7 +271,7 @@ function extendDriveLessons({ chapter, prose, check, safety, source, choice, num
       ],
       sources: [signals, setup, safetySource, udir],
     }, [
-      choice('Hva dokumenterer en god funksjonsprøve?', ['Bare at START lyser.', 'Sammenhengen mellom forventet og observert respons under definerte forhold.', 'Bare antall sekunder testen varte.'], 1, 'Prøven knytter en konkret observasjon til et godkjenningskriterium.', 'Hva trenger en medelev for å gjenta prøven?'),
+      choice('Hva dokumenterer en god funksjonsprøve?', ['Bare at START lyser.', 'Sammenhengen mellom forventet og observert respons under definerte forhold.', 'Bare antall sekunder testen varte.'], 1, 'Prøven knytter en konkret observasjon til et godkjenningskriterium.', 'En medelev skal gjenta prøven. Hva var starttilstanden, hva endret du, og hva måtte skje for at kravet skulle være oppfylt?'),
     ], [
       choice('Hva skal øvingsanlegget gjøre hvis signalet faller under 4 mA under drift?', ['Sperre start og rampe utgangen til null.', 'Øke referansen til 50 Hz.', 'Fortsette under uendrede forhold.'], 0, 'Denne arbeidsordren definerer kontrollert stopp i prosessmodellen.', 'Les den avtalte avviksreaksjonen.'),
       choice('Hva skal skje når 12 mA kommer tilbake etter et avvik?', ['Motoren må starte av seg selv.', 'Utgangen skal settes permanent til 25 Hz.', 'Gyldig referanse kommer tilbake, og start krever egen kommando.'], 2, 'En gyldig verdi gir referanse. Ny start er et selvstendig vilkår i øvingen.', 'Skill gjenopprettet signal fra startordren.'),

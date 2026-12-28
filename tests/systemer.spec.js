@@ -45,7 +45,7 @@ test('Banken har stabile ID-er, forklarte svar, måledata og uavhengig kontrolle
   const ids = new Set();
   const texts = new Set();
   for (const chapter of chapters) {
-    expect(chapter.practice).toHaveLength(6);
+    expect(chapter.practice).toHaveLength(7);
     expect(chapter.questions).toHaveLength(15);
     expect(chapter.groups.map(group => group.length)).toEqual([3, 3, 3, 3, 3]);
     expect(chapter.groups.at(-1).every(question => question.evidence)).toBe(true);
@@ -73,7 +73,7 @@ test('Banken har stabile ID-er, forklarte svar, måledata og uavhengig kontrolle
     }
   }
   expect([...verified].sort()).toEqual(Object.keys(answers).sort());
-  expect(ids.size).toBe(189);
+  expect(ids.size).toBe(198);
 });
 
 test('Mestring trekker ti fra fem faggrupper og lagrer kun lokalt for aktiv profil', async ({ page, isMobile }) => {
@@ -90,7 +90,7 @@ test('Mestring trekker ti fra fem faggrupper og lagrer kun lokalt for aktiv prof
   await login(page);
   const key = await page.evaluate(() => 'autolab.systemer.v01.profil.' + AutoLabProfile.current().id);
   await button(page, 'Gå til øving').press('Enter');
-  await expect(page.locator('#counter')).toHaveText('Øvingsoppgave 1 av 6');
+  await expect(page.locator('#counter')).toHaveText('Øvingsoppgave 1 av 7');
   await button(page, 'Sjekk svar').click();
   await expect(page.locator('#feedback')).toContainText('Mangler svar');
   await page.getByRole('radio', { name: '40001.', exact: true }).check();
