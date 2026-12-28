@@ -77,6 +77,17 @@ const AutoLabUI = (() => {
     }
   }
 
+  function reviewMethod(item, response, write = plainText) {
+    if (response.ok || !response.method) return;
+    const method = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Slik kan du tenke neste gang';
+    const text = document.createElement('p');
+    write(text, response.method);
+    method.append(summary, text);
+    item.append(method);
+  }
+
   function detailedHint(id, { text, formula, symbols }, write = plainText) {
     const element = byId(id);
     element.dataset.state = 'info';
@@ -171,7 +182,7 @@ const AutoLabUI = (() => {
 
   return {
     byId, show, showPanels, canLeaveTest, lessonNavigation, masteryLevel,
-    jumpTo, revealFeedback, feedback, detailedHint, markAnswer, closeKeyboard,
+    jumpTo, revealFeedback, feedback, detailedHint, reviewMethod, markAnswer, closeKeyboard,
     formatNumber, parseNumber, plainText, textRenderer, renderPrompt,
   };
 })();

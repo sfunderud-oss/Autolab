@@ -34,12 +34,111 @@ const DriveLessons = (() => {
     ['s', 'Sakking som desimaltall. Del prosenttallet på 100.'],
   ];
 
+  const drivePractice = {
+    1: [
+      choice("Flasker velter bare når båndet starter. Hvilket forsøk gir mest informasjon om årsaken?", ["Sammenlign to akselerasjonsramper med samme last og slutthastighet.", "Senk slutthastigheten og bytt flasketype samtidig.", "Les av merkefrekvensen etter at båndet har stoppet."], 0,
+        "Når bare rampen endres, kan du knytte flaskenes bevegelse til akselerasjonen. Observer også om båndet når ønsket hastighet.",
+        "Tenk på når feilen oppstår. Hvilken innstilling påvirker overgangen fra stillstand til drift?"),
+      choice("En vifte har referanse 40 Hz. Omformeren viser 40 Hz, men luftmengden er lav. Hva gjenstår å kontrollere?", ["Faktisk luftmengde og luftveiens motstand.", "Om referansen kan skrives med flere desimaler.", "Om den viste frekvensen tilsvarer 40 m³/h."], 0,
+        "Frekvensen beskriver den elektriske utgangen. Et tett filter kan redusere luftmengden selv om frekvensen stemmer.",
+        "Skriv enheten ved siden av hver verdi. Hvilken måling viser om ventilasjonsbehovet er dekket?"),
+    ],
+    2: [
+      choice("En firepolet motor mates med 25 Hz. Målt akselturtall er 720 o/min. Hvor stor er sakkingen?", ["4 %", "30 %", "96 %"], 0,
+        "Feltet roterer med 120 × 25 / 4 = 750 o/min. Forskjellen er 30 o/min, altså 30 / 750 × 100 = 4 %.",
+        "Finn feltets turtall først. Del forskjellen mellom felt og aksel på feltets turtall, og regn om til prosent."),
+      choice("En asynkronmotor går som motor ved fast frekvens. Belastningen øker litt, og turtallet faller. Hva har skjedd med sakkingen?", ["Den har økt.", "Den har blitt null.", "Den er uendret fordi frekvensen er fast."], 0,
+        "Feltet holder samme turtall når frekvens og poltall er uendret. Avstanden ned til akselens turtall har økt.",
+        "Tegn én linje for feltets turtall og én for akselen. Hvilken linje flytter seg når lasten øker?"),
+    ],
+    3: [
+      choice("Utgangsfrekvensen endres fra 20 til 40 Hz mens nettet er 50 Hz. Hvilken del lager den nye utgangsfrekvensen?", ["Vekselretteren.", "Likeretteren på nettsiden.", "Kondensatoren alene."], 0,
+        "Vekselretterens brytere danner et pulsmønster med ønsket grunnfrekvens fra mellomkretsens likespenning.",
+        "Følg energien fra nettet gjennom DC-leddet. Hvilken del bestemmer pulsmønsteret mot motoren?"),
+      choice("Omformeren er koblet fra nettet i en modell, men DC-spenningen avtar gradvis. Hva forklarer forløpet?", ["Kondensatorene kan lagre energi.", "Nettfrekvensen synker langsomt til null.", "Utgangsdisplayet holder motoren magnetisert."], 0,
+        "Kondensatorene i mellomkretsen kan holde farlig spenning etter frakobling. Følg produsentens krav og godkjent sikkerhetsprosedyre.",
+        "Finn komponenten som jevner ut likespenningen ved å ta opp og avgi ladning."),
+    ],
+    4: [
+      choice("En ideell U/f-kurve har 400 V ved 50 Hz. Hvilken spenning passer ved 35 Hz under grensen?", ["280 V", "350 V", "400 V"], 0,
+        "Forholdet er 400 V / 50 Hz = 8 V/Hz. Ved 35 Hz gir det 8 × 35 = 280 V.",
+        "Finn volt per hertz ved grunnfrekvensen. Kontroller at svaret ligger under spenningstaket."),
+      choice("En motor er på spenningsgrensen og frekvensen økes videre. Kan du regne med samme maksimale moment?", ["Nei, feltet svekkes når forholdet U/f faller.", "Ja, momentet er alltid likt ved samme spenning.", "Ja, høyere frekvens gir alltid høyere moment."], 0,
+        "Over grunnfrekvensen kan spenningen være begrenset. Lavere magnetisk fluks reduserer tilgjengelig moment ved samme strømgrense.",
+        "Skisser U/f med fast teller og økende nevner. Vurder hva det gjør med feltstyrken."),
+    ],
+    5: [
+      choice("En nivåmåling blir urolig bare mens motoren går. Hvilken sammenligning tester mulig kobling fra motorkabelen i simulatoren?", ["Samme drift med to ulike avstander mellom kabelveiene.", "Endret referanse og ny kabelvei samtidig.", "To avlesninger mens motoren står stille."], 0,
+        "Uendret drift og ulik avstand gjør det mulig å undersøke påvirkning fra kabelføringen. Et slikt funn må bekreftes i anlegget.",
+        "Gjenskap symptomet. Hold lasten og frekvensen like mens du endrer én egenskap ved kabelveien."),
+      choice("En tegning viser skjermtilkobling, men mangler dokumentasjon av PE. Hva må avklares?", ["Hvordan beskyttelseslederen er utført og dimensjonert.", "Om skjermsymbolet kan brukes som bevis for alle beskyttelsestiltak.", "Om rampetiden kompenserer for en manglende PE."], 0,
+        "Skjermens EMC-funksjon dokumenterer ikke alene en egnet beskyttelsesleder. Kontroller løsning og krav for aktuelt utstyr.",
+        "Skill mellom å redusere elektromagnetisk påvirkning og å beskytte ved elektrisk feil."),
+    ],
+    6: [
+      choice("Skiltet viser 230/400 V Δ/Y og 5,4/3,1 A. Hvilket par gjelder i øvingen ved 230 V mellom fasene?", ["Δ og 5,4 A.", "Y og 5,4 A.", "Δ og 3,1 A."], 0,
+        "Verdiene foran skråstrekene hører sammen. Ved 230 V i trekant får hver vikling 230 V.",
+        "Les spenning, kobling og strøm loddrett som to sett. Ikke bland opplysninger fra ulike sett."),
+      choice("Et skilt viser 1 440 o/min ved 50 Hz. Hvordan bør opplysningen brukes?", ["Som akselturtall ved merkedrift.", "Som garantert turtall ved alle laster.", "Som et krav om at feltet roterer med 1 440 o/min."], 0,
+        "En firepolet asynkronmotor har 1 500 o/min synkront ved 50 Hz. Akselen kan gå saktere under last.",
+        "Skill mellom feltets beregnede turtall og det mekaniske turtallet under oppgitt belastning."),
+    ],
+    7: [
+      choice("Du kan endre frekvens på panelet, men RUN starter ikke motoren i simulatoren. Hva bør du kontrollere?", ["Valgt kommandokilde og øvrige startvilkår.", "Bare antallet desimaler i referansen.", "Om en lengre rampe velger panelet som startkilde."], 0,
+        "Frekvensreferanse og startkommando kan komme fra ulike kilder. Undersøk A002 og simulatorens startvilkår.",
+        "Å angi hvor fort motoren skal gå og å gi tillatelse til start er to ulike signaler. Hvilket gjelder symptomet?"),
+      choice("F004 er endret i paneløvelsen. Hvordan kontrollerer du faktisk retning?", ["Sammenlign valgt retning med d003 under simulert drift.", "Bruk F004 som eneste bevis for bevegelse.", "Les akselerasjonstiden i F002."], 0,
+        "F004 angir valgt retning ved panelstyring. d003 viser driftsstatus og kan også vise stillstand.",
+        "Finn forskjellen mellom en parameter som angir et ønske og en monitor som viser tilstand."),
+    ],
+    8: [
+      choice("PLS sender 12 mA til en lineær inngang satt til 4–20 mA og 10–50 Hz. Hva blir referansen?", ["30 Hz", "25 Hz", "20 Hz"], 0,
+        "12 mA er halvveis i strømområdet. Start ved 10 Hz og legg til halvparten av 40 Hz.",
+        "Finn andelen over levende nullpunkt. Legg merke til at også frekvensområdet starter over null."),
+      choice("Referansen er 35 Hz og omformeren viser klart signal, men startkommandoen mangler i simulatoren. Hva forventer du fra stillstand?", ["Utgangen blir stående på 0 Hz.", "Motoren starter automatisk ved 35 Hz.", "Referansen dobles til startsignal mottas."], 0,
+        "I denne modellen kreves en startkommando i tillegg til klarsignal og referanse. De tre signalene har forskjellige funksjoner.",
+        "Lag en liste over ønsket hastighet, tillatelse og ordre. Hvilken av dem ber om bevegelse?"),
+    ],
+    9: [
+      choice("En idealisert vifte følger kubikkloven. Hvor stor del av opprinnelig akseleffekt kreves ved 80 % turtall?", ["51,2 %", "80 %", "64 %"], 0,
+        "Effektforholdet blir 0,8 × 0,8 × 0,8 = 0,512. Elektrisk energibruk må måles over tid ved relevant luftleveranse.",
+        "Skriv turtallsforholdet som desimaltall og opphøy i tredje potens. Konverter tilbake til prosent."),
+      choice("Et bånd bruker 3 kW i 2 timer før endring og 2 kW i 3 timer etterpå. Samme antall varer er levert. Hva skjer med energien per vare?", ["Den er uendret.", "Den synker med en tredel.", "Den øker med halvparten."], 0,
+        "Begge seriene bruker 6 kWh. Fordelt på samme antall varer gir det lik energibruk per vare.",
+        "Beregn effekt ganger tid for hvert tilfelle før du sammenligner. Kontroller at produksjonsmengden er lik."),
+    ],
+    10: [
+      choice("En simulert motor har aktiv STO mens lasten kan drive akselen. Hvilken fare må fortsatt vurderes?", ["Bevegelse fra tyngde eller annen ytre kraft.", "At STO automatisk holder alle laster mekanisk.", "At STO alltid kobler fra nettspenningen."], 0,
+        "STO hindrer momentdannelse fra drivsystemet. En hengende last kan fremdeles bevege seg og kan kreve egne tiltak.",
+        "Tegn alle kreftene på lasten. Hvilke av dem er uavhengige av motorens drivmoment?"),
+      choice("Displayet slukker etter frakobling. Hvilken dokumentasjon trengs før elektrisk arbeid kan vurderes som sikkert?", ["Bekreftelse av sikker frakobling og kontroll etter godkjent prosedyre.", "Kun et bilde av det mørke displayet.", "Kun tidspunktet da stoppknappen ble trykket."], 0,
+        "Et slukket display dokumenterer verken sikring mot innkobling eller spenningsløs tilstand. Lagret energi må også håndteres etter gjeldende prosedyre.",
+        "Vurder om et display kan vise tilstanden til alle energikilder, også ved feil i selve displayet."),
+    ],
+    11: [
+      choice("PLS viser 75 % kommando. Omformeren leser 50 % på inngangen. Hvor avgrenser du først?", ["Mellom PLS-utgang og omformerens inngangsskalering.", "I lageret på motorakselen.", "I båndets mekaniske utveksling."], 0,
+        "Verdiene spriker før den mekaniske delen. Kontroller signaltype, skalering og faktisk signal i modellen.",
+        "Finn første ledd der forventet og observert verdi skiller lag. Begynn ved kilden til kommandoen."),
+      choice("Ved feil viser simulatoren normal referanse, normal utgangsfrekvens og normalt akselturtall, men båndet står. Hva er en relevant hypotese?", ["Feil i kraftoverføringen etter motorakselen.", "Manglende startkommando som eneste årsak.", "Feil verdi i frekvensreferansen som eneste årsak."], 0,
+        "Akselen roterer. Undersøk sammenhengen mellom aksel, kobling og bånd i modellen. Fysisk kontroll krever sikker arbeidsmåte.",
+        "Følg bevegelsen fra motor til last. Hvor er siste bekreftede bevegelse?"),
+    ],
+    12: [
+      choice("Arbeidsordren krever kontrollert stopp ved bortfall av referanse. Hva viser at funksjonen er prøvd?", ["En logg over signalbrudd, respons, stopptid og kriterium.", "Bare normalhastigheten før prøven.", "En liste med alle parameternavn uten observerte verdier."], 0,
+        "En etterprøvbar funksjonstest viser utgangspunkt, hendelse og målt resultat opp mot kravet.",
+        "Hva trenger neste skift for å kunne sammenligne den observerte stoppen med bestillingen?"),
+      choice("Kravet er at gjenvunnet signal alene ikke skal starte båndet. Hvilken sekvens tester dette i simulatoren?", ["Gjenopprett signalet uten ny startordre og observer før en separat start.", "Gi ny start og gjenopprett signalet samtidig.", "Kontroller normal drift uten å simulere brudd."], 0,
+        "Ved å skille hendelsene i tid kan du se om signalet alene gir uønsket oppstart. Kontroller deretter tillatt start separat.",
+        "Hvis to kommandoer kommer samtidig, hvordan kan du vite hvilken som utløste bevegelsen?"),
+    ],
+  };
+
   function chapter(content, practice, questions) {
     const withMetadata = (rows, kind) => rows.map((row, index) => defineQuestion({
       id: 'frekvens:' + content.number + ':' + kind + ':' + (index + 1),
       topic: content.title, level: 'grunnnivå', source: content.sources[0], ...row,
     }));
-    return { ...content, practice: withMetadata(practice, 'oving'), questions: withMetadata(questions, 'test') };
+    return { ...content, practice: withMetadata(practice.concat(drivePractice[content.number]), 'oving'), questions: withMetadata(questions, 'test') };
   }
 
   const motor = chapter({

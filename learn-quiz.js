@@ -112,6 +112,7 @@ const AutoLabQuiz = (() => {
         responses.push({
           ok, text, id: question.id, concept: question.concept, prompt: question.prompt,
           correct: answerText(question), explanation: question.explanation,
+          method: question.hint?.text,
         });
         return responses.length === questions.length;
       },

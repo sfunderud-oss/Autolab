@@ -1,4 +1,18 @@
-# Status – 2026-12-11
+# Status – 2026-12-29
+
+## Oppgaver og metodehjelp i alle 50 kapitler
+
+Fagbankene har 622 faste oppføringer, inkludert begge motornivåer. Genererte regnevarianter kommer i tillegg. Elevene kan bruke «Hint» og «Vis løsning» i øving. Ved feil på en avsluttet mestringstest kan eleven åpne «Slik kan du tenke neste gang» ved det enkelte svaret.
+
+| Fagmodul | Kapitler | Faste oppgaver | Utvidelse |
+| --- | ---: | ---: | --- |
+| Måleteknikk | 8 | 88 | Åtte praktiske regneoppgaver og egne metodehint til faste oppgaver og varianter |
+| Motor, kabel og vern | 8 | 112 | Én ny oppgave per kapittel på hvert nivå og flere utregninger med enheter |
+| Frekvensomformere | 12 | 81 | 42 øvingsoppgaver og 39 testspørsmål |
+| Prosessinstrumentering og regulering | 13 | 143 | 41 øvingsoppgaver og 102 testspørsmål, der 90 har fått metodehjelp |
+| Systemer, standarder og protokoller | 9 | 198 | 63 øvingsoppgaver og 135 testspørsmål |
+
+Regresjonskontrollen i `tests/questions.spec.js` sjekker oppgaver, svar, hint og forklaringer. `tests/measure.spec.js` dekker løsningsoppslag, progresjon og overgang til test. Neste faglige kontroll er å prøve de nye feilsøkingsoppgavene med skolens utstyr og lokale prosedyrer.
 
 ## Fabrikkmodus på forsiden
 
