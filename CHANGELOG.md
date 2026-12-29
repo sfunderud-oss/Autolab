@@ -1,5 +1,11 @@
 # Endringslogg
 
+## 2026-12-29 – Tappeverket
+
+- Gjorde en animert fyllecelle spillbar fra «Min fabrikk». Hold inne for å fylle, slipp for å lukke ventilen eller programmer autostopp.
+- La til finventil, nivålaser og nattskift med skiftende volumstrøm. Elever kan samle fire flasketyper og spille om igjen for gull.
+- Beholder godkjente flasker per lokal profil. De fire første ordrene bruker eksisterende aktivitetsstatistikk. Omspill i samme nettleser gir ingen ny registrering.
+
 ## 2026-12-29 – skiftoppdrag og lengre mestringstester
 
 - Utvidet 16 mestringstester i frekvensdrift og prosess til ti spørsmål hver. De 109 nye spørsmålene har fasit, forklaring og metodehint i gjennomgangen.
