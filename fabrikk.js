@@ -94,7 +94,7 @@
     <div class="fab-grid"><div class="fab-map"><img src="fabrikk.webp" width="1500" height="1000" alt="Isometrisk fabrikk med måleinstrumenter foran til venstre, motor bak, transportbånd i front, tanker i midten og kontrollrom til høyre."><div class="fab-layer"></div></div>
     <div class="fab-console" aria-live="polite"><div class="fab-top"><span class="fab-tag"></span><span class="fab-state"></span></div><h3 class="fab-title"></h3><div class="fab-order"><span class="fab-kicker">Arbeidsordre</span><h4 class="fab-task"></h4><p class="fab-note"></p></div><details class="fab-check"></details><a class="fab-action"></a></div></div>
     <div class="fab-log" role="status"><span class="fab-kicker">Driftsmelding</span><span class="fab-message"></span><button class="fab-next" type="button">Neste oppdrag →</button></div>
-    <div class="fab-stations" aria-label="Velg område"></div><details class="fab-badges"><summary>Mine kompetansemerker</summary><ul></ul></details>`;
+    <div class="fab-stations" aria-label="Velg område"></div><div class="fab-shift"></div><details class="fab-badges"><summary>Mine kompetansemerker</summary><ul></ul></details>`;
     const layer = root.querySelector(".fab-layer");
     for (const station of stations) {
       const point = document.createElement("button");
@@ -164,6 +164,7 @@
       list.append(item);
     }
     inspect(root, selected);
+    AutoLabSkift.render(root.querySelector(".fab-shift"), id => inspect(root, id));
   }
   window.AutoLabFabrikk = {render};
 })();

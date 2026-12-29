@@ -159,6 +159,91 @@ const ProcessLessons = (() => {
     ],
   };
 
+  // Nye spørsmål legges sist slik at eksisterende oppgave-ID-er beholdes.
+  const extraTests = {
+    1: [
+      number("Lineær trykktransmitter\nTrykkområde = 2–10 bar\nStrømområde = 4–20 mA\nSløyfestrøm = 12 mA\n\nBeregn trykket.", 6, "bar",
+        "12 mA ligger midt i strømområdet. Halve trykkspennet på 8 bar pluss nedre grense på 2 bar gir 6 bar.", "Finn andelen av strømspennet og husk at trykkområdet starter over null."),
+      number("Lineær temperaturtransmitter\nTemperaturområde = −20 til 80 °C\nStrømområde = 4–20 mA\nTemperatur = 5 °C\n\nBeregn sløyfestrømmen.", 8, "mA",
+        "5 °C er 25 grader over nedre grense. En firedel av 16 mA pluss 4 mA gir 8 mA.", "Regn først ut avstanden fra den negative nedre grensen."),
+      choice("Hvorfor brukes et levende nullpunkt på 4 mA?",
+        ["For å kunne skille et gyldig minimum fra bortfall av strøm.", "For å gjøre 4 mA til halv skala.", "For å unngå behov for korrekt måleområde."], 0,
+        "Et gyldig minimum gir fortsatt strøm. Null strøm er et avvik som må undersøkes, men avslører ikke alene årsaken.", "Sammenlign en tom tank med en brutt strømsløyfe."),
+      choice("Trykket er stabilt. Både transmitter og PLS viser 16 mA, men HMI viser feil trykk. Hva bør kontrolleres først?",
+        ["Skalering og enhet i PLS og HMI.", "Diameteren på kabelskjermen.", "Regulatorens integraltid."], 0,
+        "Det mottatte strømsignalet stemmer med det sendte. Sjekk om omregningen til fysisk verdi bruker riktig område og enhet.", "Finn hvor i kjeden verdien skifter fra mA til bar."),
+      number("Lineær nivåmåler\nNivåområde = 0–4 m\nStrømområde = 4–20 mA\nStrøm før = 8 mA\nStrøm etter = 14 mA\n\nHvor mange meter øker nivået?", 1.5, "m",
+        "Endringen på 6 mA tilsvarer 6/16 av 4 m, altså 1,5 m. Nullpunktet faller bort i differansen.", "Bruk endringen i strøm og hele målespennet."),
+      choice("En lineær målekjede viser nøyaktig 0,3 bar for mye ved tre punkter over hele området. Hva tyder det på?",
+        ["En forskyvning av nullpunktet.", "En ren spennfeil med riktig nullpunkt.", "Et tilfeldig signalbrudd ved hvert punkt."], 0,
+        "Et konstant avvik passer med forskyvning. Ved en ren feil i stigning endres avviket med måleverdien.", "Sammenlign størrelsen på feilen ved lavt og høyt trykk."),
+      choice("Hva må oppgis for at en kollega skal kunne tolke et strømsignal på 15 mA som et nivå?",
+        ["Strømområde, nivåområde, enhet og omregningssammenheng.", "Bare tankens største volum.", "Bare regulatorens settpunkt og pådrag."], 0,
+        "Samme strøm kan bety ulike nivåer. Områdene og sammenhengen gjør omregningen entydig.", "Kan to transmittere med ulik målehøyde sende samme strøm?"),
+    ],
+    2: [
+      number("Tank med nok vann og konstante strømmer\nInnløp q_inn = 7 L/s\nUtløp q_ut = 9 L/s\nTid t = 30 s\n\nHvor mange liter mister tanken?", 60, "L",
+        "Utstrømmen er 2 L/s større enn innstrømmen. Tapet blir 2 × 30 = 60 L.", "Finn hvor mye mer som går ut enn inn hvert sekund."),
+      number("Tanken har stabilt nivå og bare ett innløp og ett utløp.\nUtløp q_ut = 5 L/s\n\nHva er innstrømmen?", 5, "L/s",
+        "Ved stabilt nivå endres ikke vannvolumet. Det må komme like mye inn som det går ut.", "Stabilt nivå betyr at netto volumendring er null."),
+      choice("To tanker har samme positive nettotilførsel. Den ene har dobbelt så stort horisontalt areal. Hva skjer med nivåstigningen per sekund der?",
+        ["Den blir halvparten så stor.", "Den blir dobbelt så stor.", "Den blir lik fordi volumendringen er lik."], 0,
+        "Samme volum fordeles over dobbelt så stort areal. Høydeendringen er volumendring delt på areal.", "Tenk på samme vannmengde i en smal og en bred beholder."),
+      number("Fast horisontalt areal A = 2 m²\nVolumøkning ΔV = 600 L\n\nHvor mange meter stiger nivået?", 0.3, "m",
+        "600 L er 0,6 m³. Nivåøkningen er 0,6 m³ / 2 m² = 0,3 m.", "Gjør om liter til kubikkmeter før du deler på arealet."),
+      choice("Utløpet øker brått mens innløpet er uendret. Hva ser du først i nivåtrenden fra en tank i balanse?",
+        ["Kurven begynner å helle nedover.", "Nivået hopper umiddelbart til null.", "Kurven blir liggende vannrett helt til tanken er tom."], 0,
+        "Ubalansen endrer nivåets stigning med en gang. Med endelig volumstrøm endres selve nivået gradvis.", "Skill mellom nivået og hvor fort det endrer seg."),
+      choice("En regulator styrer innløpsventilen for å holde konstant nivå. Hva er den regulerte størrelsen?",
+        ["Væskenivået.", "Ventilens styresignal.", "Uttaket fra tanken."], 0,
+        "Nivået er størrelsen som sammenlignes med settpunktet. Ventilsignalet er middelet for å påvirke nivået.", "Hvilken verdi ønsker operatøren å holde stabil?"),
+      choice("Hvorfor fortsetter nivået å stige selv om innløpet er redusert fra 10 til 7 L/s når utløpet er 6 L/s?",
+        ["Det kommer fremdeles 1 L/s mer inn enn ut.", "Nivået må alltid følge innløpsventilens retning.", "En reduksjon i innløp stopper automatisk utløpet."], 0,
+        "Netto tilførsel er fortsatt positiv. Nivået stiger langsommere enn før.", "Sammenlign det nye innløpet med utløpet, ikke med det gamle innløpet."),
+    ],
+    3: [
+      number("Settpunkt SP = 55 %\nMåleverdi PV = 62 %\nAvvik e = SP − PV\n\nBeregn avviket i prosentpoeng med fortegn.", -7, "prosentpoeng",
+        "55 − 62 = −7. Det negative fortegnet viser at måleverdien ligger over ønsket verdi.", "Bruk oppgitt rekkefølge i subtraksjonen og behold fortegnet."),
+      number("P-regulator uten metning\nPådrag u = 40 % + 2 × e\nAvvik e = −5 prosentpoeng\n\nHva blir samlet pådrag i prosent?", 30, "%",
+        "P-bidraget er −10 prosentpoeng. Det trekkes fra grunnpådraget på 40 %.", "Ta med grunnpådraget etter at du har regnet ut P-bidraget."),
+      choice("En PI-regulator holder stabilt nivå med null avvik og 45 % pådrag uten grunnpådrag. Hva forklarer pådraget?",
+        ["I-leddet beholder den opparbeidede verdien.", "P-leddet øker når avviket er null.", "D-leddet leverer hele pådraget."], 0,
+        "Ved null avvik slutter integralet å endre seg, men verdien blir stående. P-bidraget er da null.", "Skill mellom verdien av integralet og endringen i integralet."),
+      choice("Hvilket signal vil særlig kunne gi uro fra et ufiltrert D-ledd?",
+        ["Rask målestøy med små utslag.", "Et helt konstant målesignal ved fast settpunkt.", "Et stabilt grunnpådrag."], 0,
+        "Små, raske variasjoner kan gi stor endring per sekund. D-leddet reagerer på endringshastigheten.", "Hva er forskjellen på en rask og en langsom endring av samme størrelse?"),
+      number("PI-regulator uten metning\nΔI = Kp × e × Δt / Ti\nForsterkning Kp = 2\nAvvik e = 3 prosentpoeng\nTidssteg Δt = 5 s\nIntegraltid Ti = 30 s\n\nHvor mange prosentpoeng øker I-bidraget?", 1, "prosentpoeng",
+        "2 × 3 × 5 / 30 = 1 prosentpoeng. Begge tidsverdiene er i sekunder.", "Regn først ut hvor stor andel av integraltiden som er gått."),
+      choice("Pådraget står på øvre grense mens avviket fortsatt krever mer pådrag. Hva er hensikten med anti-windup?",
+        ["Begrense videre oppbygging av integralet i feil retning ved metning.", "Øke ventilens fysiske kapasitet.", "Fjerne alle raske endringer i målesignalet."], 0,
+        "Et for stort integral kan forsinke reguleringen når avviket snur. Anti-windup begrenser denne effekten.", "Hva skjer når pådraget må ned igjen etter lang tid på grensen?"),
+      choice("Økt pådrag åpner innløpet mer. Nivået er over settpunktet og fortsetter å stige. Hvilken endring vil motvirke stigningen?",
+        ["Redusere pådraget til innløpsventilen.", "Øke pådraget til innløpsventilen.", "Øke vist nivå uten å endre ventilen."], 0,
+        "Mindre innstrøm reduserer netto tilførsel. For å senke nivået må innstrømmen bli mindre enn utstrømmen.", "Følg virkningen fra pådrag via ventil til vannbalanse."),
+    ],
+    4: [
+      choice("HMI viser uendret nivå i ti minutter. Lokal verdi og PLS-verdi følger hverandre oppover. Hvor starter du feilsøkingen?",
+        ["Mellom oppdatert PLS-verdi og visningen i HMI.", "Mellom tank og nivåføler.", "På pumpens mekaniske tetning."], 0,
+        "To uavhengige visninger bekrefter endringen frem til PLS-en. Sjekk variabelkobling, tidsstempel og kvalitet videre til HMI.", "Hvor i kjeden slutter verdien å endre seg?"),
+      choice("Ventilen følger kommandoen fra 20 til 70 %, men strømningsmåleren viser fortsatt null. Hva er en god neste sjekk i modellen?",
+        ["Sammenlign med uavhengige tegn på strømning, som volumendring i mottakertanken ved stengt utløp.", "Øk P-forsterkningen til måleren viser noe.", "Endre skaleringen til måleren viser 70 %."], 0,
+        "Ventilstilling garanterer ikke strømning. En uavhengig observasjon skiller mulig målefeil fra manglende leveranse.", "Hvordan kan du oppdage vann som passerer uten å bruke den samme måleren?"),
+      number("Forventet signal = 14 mA\nMålt signal = 12,8 mA\n\nBeregn avviket i mA med fortegn. Bruk målt minus forventet.", -1.2, "mA",
+        "12,8 − 14 = −1,2 mA. Minustegnet viser at signalet er lavere enn forventet.", "Skriv måleverdien først og trekk fra referansen."),
+      choice("Hvorfor bør trendene for pådrag, ventilstilling og nivå ha felles tidsakse?",
+        ["For å skille årsaksrekkefølge fra prosessens normale forsinkelse.", "For å få alle signalene til å bruke samme enhet.", "For å fjerne alle avvik i målingene."], 0,
+        "Med samme tidsreferanse ser du om ventilen svarer på kommandoen før nivået endrer seg.", "Hva blir usikkert hvis to klokker går ulikt?"),
+      number("Tidspunkt for ny ventilkommando = 12 s\nFørste ventilbevegelse = 17 s\nFørste nivårespons = 26 s\n\nHvor mange sekunder går fra første ventilbevegelse til nivårespons?", 9, "s",
+        "26 − 17 = 9 s. De første fem sekundene gjelder ventilen og er ikke del av dette intervallet.", "Finn tidspunktet for den fysiske bevegelsen før du beregner tidsforskjellen."),
+      choice("En kollega mener at en ventil sitter fast. Hvilken observasjon svekker hypotesen mest?",
+        ["Uavhengig stillingsmåling følger flere kommandoer i begge retninger.", "Pådraget står på 100 %.", "Nivået avviker fra settpunktet."], 0,
+        "Dokumentert bevegelse i begge retninger taler mot fastlåsing under prøven. Pådrag alene forteller ikke om ventilen beveger seg.", "Hva kan vise faktisk bevegelse i stedet for ønsket bevegelse?"),
+      choice("En feil ser ut til å være rettet. Hvordan avslutter du feilsøkingen i simulatoren?",
+        ["Gjenta prøven ved opprinnelig feiltilstand og normal drift, og logg resultatene mot kravene.", "Avslutt straks alarmen forsvinner.", "Endre flere parametere samtidig for å sikre margin."], 0,
+        "En gjentatt prøve viser om årsaken er håndtert. Normal drift må også fungere etter endringen.", "Hvordan viser du både at feilen er borte og at andre funksjoner fortsatt virker?"),
+    ],
+  };
+
   function chapter(number, shortTitle, concept, objectives, introduction, blocks, references, definitions) {
     const position = order.indexOf(number) + 1;
     const title = 'Kapittel ' + position + ' – ' + shortTitle;
@@ -172,7 +257,7 @@ const ProcessLessons = (() => {
       blocks: [...blocks, deeper('Kobling til læreplanen', 'AUT02-03 · Automatiseringssystemer. ' + curriculumGoals[number])],
       sources: [...new Set([...references, sources.curriculum, sources.exercise])],
       practice: [definitions[0]].flat().concat(fieldPractice[number]).map((question, index) => build(question, 'oving', index)),
-      questions: definitions.slice(1).map((question, index) => build(question, 'test', index)) };
+      questions: definitions.slice(1).concat(extraTests[number] ?? []).map((question, index) => build(question, 'test', index)) };
   }
 
   const chapters = [

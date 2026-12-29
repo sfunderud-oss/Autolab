@@ -1,5 +1,12 @@
 # Endringslogg
 
+## 2026-12-29 – skiftoppdrag og lengre mestringstester
+
+- Utvidet 16 mestringstester i frekvensdrift og prosess til ti spørsmål hver. De 109 nye spørsmålene har fasit, forklaring og metodehint i gjennomgangen.
+- Skilte oppgitte verdier fra selve spørsmålet i 37 nye regneoppgaver. I prosess kan eleven bruke ± når mobiltastaturet mangler minustegn.
+- Lagt til tre arbeidsordrer på samme tappelinje i «Min fabrikk». Eleven retter trykkvisningen, prøver båndet og følger signalet til kontrollrommet før overlevering.
+- Lagrer skiftet lokalt per profil og registrerer fullførte arbeidsordrer som aktiviteter i eksisterende statistikk. Måleteknikk støtter nå direkte lenker til alle åtte kapitler.
+
 ## 2026-12-29 – øving og metodehjelp i fem fagmoduler
 
 - La til 83 oppgaver i 50 kapitler. Øving i prosess og frekvensdrift har nå minst tre ulike oppgaver per kapittel.

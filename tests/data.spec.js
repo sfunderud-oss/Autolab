@@ -113,7 +113,7 @@ test('Køen lagrer resultat og svarutfall uten fasit, tekst eller PROD-profiler'
   await expect(page.locator('#feedback')).toContainText('Riktig svar');
   await page.getByRole('button', { name: 'Mestringstest', exact: true }).click();
   await page.locator('#startTest').click();
-  for (let index = 0; index < 3; index++) {
+  for (let index = 0; index < 10; index++) {
     if (await page.locator('#driveAnswer').isVisible()) await page.locator('#driveAnswer').fill('16');
     else await page.locator('#choices label').first().click();
     await page.locator('#submit').click();
@@ -122,10 +122,10 @@ test('Køen lagrer resultat og svarutfall uten fasit, tekst eller PROD-profiler'
   const events = await pending(page);
   const scores = events.filter(event => event.table === 'Testresultater');
   expect(scores).toHaveLength(1);
-  expect(scores[0].data).toMatchObject({ antall: 3, modul_id: 'prosess', kapittel_id: 'k1', nivaa: 'grunnniva' });
+  expect(scores[0].data).toMatchObject({ antall: 10, modul_id: 'prosess', kapittel_id: 'k1', nivaa: 'grunnniva' });
   expect(scores[0].data).not.toHaveProperty('andel');
   const answers = events.filter(event => event.table === 'Feilanalyse');
-  expect(answers).toHaveLength(5);
+  expect(answers).toHaveLength(12);
   expect(answers.filter(event => event.data.oppgave_id === 'prosess:1:oving:1')
     .map(event => event.data.riktig).sort()).toEqual([0, 1]);
   expect(answers.every(({ data }) => data.begrep_id === 'maalekjede' && Object.keys(data).length === 12)).toBe(true);

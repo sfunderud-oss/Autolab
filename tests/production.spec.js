@@ -161,13 +161,13 @@ test('Lærer gir personlig kode, eleven fortsetter etter omlasting, læreren ser
     await page.getByRole('button', { name: 'Marker utforskingen som fullført' }).click();
     await page.getByRole('button', { name: 'Mestringstest', exact: true }).click();
     await page.locator('#startTest').click();
-    for (let index = 0; index < 3; index++) {
+    for (let index = 0; index < 10; index++) {
       if (await page.locator('#driveAnswer').isVisible()) await page.locator('#driveAnswer').fill('16');
       else await page.locator('#choices label').first().click();
       await page.locator('#submit').click();
     }
     await expect(page.locator('#result')).toBeVisible();
-    await expect.poll(() => backend.store.list('events').length).toBeGreaterThanOrEqual(5);
+    await expect.poll(() => backend.store.list('events').length).toBeGreaterThanOrEqual(12);
     await page.goto(url + 'prosess.html#kapittel-5');
     await page.getByRole('button', { name: 'Øv', exact: true }).click();
     await page.locator('#driveAnswer').fill('80');
@@ -184,7 +184,7 @@ test('Lærer gir personlig kode, eleven fortsetter etter omlasting, læreren ser
     for (const item of backend.store.list('events')) expect(item.row.at(-1)).toBe('TEST');
     expect((await page.context().cookies()).find(cookie => cookie.name === 'autolab-student').httpOnly).toBe(true);
     await page.goto(url + 'laerer.html');
-    await expect(page.locator('#student-list')).toContainText('1 tester · 1 aktiviteter · 5 svar');
+    await expect(page.locator('#student-list')).toContainText('1 tester · 1 aktiviteter · 12 svar');
     await page.getByRole('button', { name: 'Sperr elev' }).click();
     await expect(page.locator('#student-list')).toContainText('Sperret');
     await page.goto(url + 'prosess.html#kapittel-1');

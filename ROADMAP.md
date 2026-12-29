@@ -47,6 +47,8 @@ Cloud Run er permanent driftsplattform, med GitHub som hovedlager for kode og do
 
 Oppdragene knyttes til konkrete rader i [kompetansematrisen](KOMPETANSEMATRISE.md). Eleven kan se hvilke mål et oppdrag dekker, og hva som må demonstreres på skolens utstyr. Verkstedkompetanse krever lærerobservasjon. En simulert godkjenning gir ingen autorisasjon til praktisk arbeid.
 
+**Tappelinje 1.** Første skift går fra PT-101 via CV-301 til HMI-501. Faginnhold kontrollerer feilsvar, enheter og forklaringer i de 16 utvidede mestringstestene. Simulatoransvarlig følger opp en variant med endret motorlast og vern. Integrasjonsansvarlig bevarer oppgave-ID-er og skiller skiftets tre aktiviteter fra kompetansemerkene. Før en ny variant tas i bruk, skal en elev kunne avbryte, gjenoppta og forklare kontrollmålingene fra skiftloggen.
+
 ### Belønning, nivå og repetisjon
 
 - **Fabrikken og arbeidsprøvene er hovedbelønningen.** En reparert stasjon får liv i kartet og åpner en ny hendelse i fortellingen. Alle faglige aktiviteter er også tilgjengelige via den ordinære modulmenyen. Eleven kan velge en arbeidsprøve til muntlig gjennomgang.
