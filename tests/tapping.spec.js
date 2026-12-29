@@ -161,3 +161,106 @@ test('Autostopp, oppgraderinger, gull og omspill registrerer bare første ordre 
     await expect(bottle).toBeDisabled();
   } finally { await backend.close(); }
 });
+
+test('Ventilverkstedet bevarer ordren, viser etterløp og skiller øving fra klasseaktivitet', async ({page}, testInfo) => {
+  test.slow();
+  const backend = await listening(fixture({personalLogin:true}));
+  try {
+    const { game, home } = await start(page, backend, true);
+    const el = name => game.locator('.tp-' + name);
+    const shoot = async name => {
+      await expectNoOverflow(page);
+      await testInfo.attach(name, {body:await game.screenshot(), contentType:'image/png'});
+    };
+    const play = async (stop, phase = 'passed') => {
+      await game.getByLabel('Stopp ved (ml)').fill(String(stop));
+      await el('fill').click();
+      await page.clock.fastForward(8000);
+      await expect(game).toHaveAttribute('data-phase',phase);
+    };
+    const next = async () => {
+      await el('next').click();
+      await page.clock.fastForward(1000);
+      await expect(game).toHaveAttribute('data-phase','ready');
+    };
+    const events = () => backend.store.list('events').filter(e=>e.table==='Aktivitet').map(e=>e.row[7]);
+    await expect(el('options')).toBeHidden();
+    await game.getByText('Autostopp',{exact:true}).click();
+    await play(290);
+    await next();
+    await play(320);
+    await expect(el('pallet')).toBeVisible();
+    await expect.poll(events).toEqual(['tapping-ordre-1']);
+    await shoot('skiftvalg');
+    await el('trim').press('Enter');
+    await expect(el('log')).toContainText('308 ml');
+    await play(282);
+    await expect(game.getByRole('status')).toContainText('8 ml nærmere');
+    await expect(el('bottles').locator('button').first()).toContainText('Jakt på gull');
+    await el('fault').click();
+    await expect(el('legend')).toContainText('36 ml');
+    await shoot('ny-ventil');
+    await play(282, 'reject');
+    await expect(el('display')).toHaveText('318 ml');
+    await next();
+    await play(264);
+    await expect(el('prize')).toContainText('Ventilkurve tilgjengelig');
+    await expect(game.getByRole('status')).toContainText('2,8 s');
+    await el('fault').click();
+    await expect(el('fine')).toHaveText('Finventil på');
+    await expect(el('legend')).toContainText('Farget areal = 18 ml');
+    await play(282);
+    await expect(game.getByRole('status')).toContainText('5,3 s');
+    await expect(el('log')).toContainText('Begge løsninger funnet');
+    await shoot('begge');
+    await next();
+    await expect(el('goal')).toContainText('400 ml');
+    await el('chart-toggle').click();
+    await expect(el('legend')).toContainText('20 ml');
+    await play(380);
+    await next();
+    await el('options').click();
+    await el('fault').click();
+    await el('options').click();
+    await el('end').click();
+    // Forrige versjon lagrer bare disse to feltene under den opprinnelige nøkkelen.
+    await page.evaluate(() => {
+      const key = AutoLabOppdrag.key() + '.tapping.v1';
+      const {count, gold} = JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key, JSON.stringify({count, gold}));
+    });
+    await page.reload();
+    await expect(game).toHaveAttribute('data-phase','paused');
+    await expect(el('command')).toContainText('Finn feilen');
+    await next();
+    await expect(el('log')).toContainText('Forrige godkjente ved 120 ml/s: 300 ml');
+    await el('back').click();
+    await expect(el('goal')).toContainText('450 ml');
+    await expect(el('chart-toggle')).toBeVisible();
+    expect(events()).toEqual(['tapping-ordre-1']);
+    await page.request.post(home + 'api/student/logout', {headers:{Origin:backend.origin},data:{}});
+    await page.reload();
+    await expect(el('chart-toggle')).toBeHidden();
+    await expect(el('options')).toBeHidden();
+    await expect(el('goal')).toContainText('300 ml');
+  } finally { await backend.close(); }
+});
+
+test('Eldre samling uten verkstedfelt kan åpne oppdrag og gå tilbake til nattskift', async ({page}) => {
+  const backend = await listening(fixture({personalLogin:true}));
+  try {
+    const { game } = await start(page, backend);
+    await page.evaluate(() => localStorage.setItem(AutoLabOppdrag.key() + '.tapping.v1',
+      JSON.stringify({count:8,gold:[0,1]})));
+    await page.reload();
+    await game.getByText('Velg ventiloppdrag').click();
+    await game.locator('.tp-trim').click();
+    await expect(game.locator('.tp-log')).not.toContainText('Forrige');
+    await page.reload();
+    await expect(game.locator('.tp-name')).toHaveText('Finjuster ventilen');
+    await game.locator('.tp-back').click();
+    await expect(game.locator('.tp-name')).toHaveText('Nattskift');
+    await expect(game.locator('.tp-goal')).toContainText('520 ml');
+    await expect(game.locator('.tp-bottles button').first()).toContainText('Gull');
+  } finally { await backend.close(); }
+});
