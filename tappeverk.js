@@ -107,6 +107,8 @@ const AutoLabTapping = (() => {
     let index = 0, frame, timer, sound, replay = false;
     const record = {count:0, gold:[], best:{}, previous:{}};
     const shiftKey = key + '.shift';
+    // 0.12.97 skriver bare count og gold ved levering etter en tilbakeføring.
+    const valveKey = key + '.valve';
     const jobs = {trim:'Finjuster ventilen', fault:'Finn feilen'};
     let job = '', chart = false;
     let point, plottedFlow;
@@ -136,16 +138,19 @@ const AutoLabTapping = (() => {
         if (Number.isSafeInteger(data?.count) && data.count > record.count && data.count < 1000000) {
           record.count = data.count;
         }
+        if (Array.isArray(data?.gold)) {
+          for (const i of data.gold) {
+            if (Number.isInteger(i) && i >= 0 && i < Math.min(record.count, 8) && !record.gold.includes(i)) record.gold.push(i);
+          }
+        }
+      } catch { el('storage').hidden = false; }
+      try {
+        const data = JSON.parse(localStorage.getItem(valveKey));
         for (const id of ['trimSlow','trimFast','faultSlow','faultFast']) {
           const best = data?.best?.[id], prev = data?.previous?.[id];
           if (Number.isFinite(best) && Math.abs(best - 300) <= 5 &&
               (record.best[id] === undefined || Math.abs(best - 300) < Math.abs(record.best[id] - 300))) record.best[id] = best;
           if (Number.isFinite(prev) && Math.abs(prev - 300) <= 25) record.previous[id] = prev;
-        }
-        if (Array.isArray(data?.gold)) {
-          for (const i of data.gold) {
-            if (Number.isInteger(i) && i >= 0 && i < Math.min(record.count, 8) && !record.gold.includes(i)) record.gold.push(i);
-          }
         }
       } catch { el('storage').hidden = false; }
     }
@@ -404,7 +409,10 @@ const AutoLabTapping = (() => {
       }
       if (!job && index < 8 && gilded && !record.gold.includes(index)) record.gold.push(index);
       if (!job) record.count = Math.max(prior, count);
-      try { localStorage.setItem(key, JSON.stringify(record)); } catch { el('storage').hidden = false; }
+      try {
+        if (!job) localStorage.setItem(key, JSON.stringify({count:record.count, gold:record.gold}));
+        if (job || index === 0) localStorage.setItem(valveKey, JSON.stringify({best:record.best, previous:record.previous}));
+      } catch { el('storage').hidden = false; }
       if (!job && prior < count && count <= products.length * 2 && count % 2 === 0) {
         AutoLabData.activity({module: 'prosess', chapter: 'k8'}, 'tapping-ordre-' + count / 2);
       }

@@ -4,7 +4,7 @@
 
 Etter første ordre kan eleven velge «Finjuster ventilen», «Finn feilen», «Avslutt skift» eller neste ordinære ordre. «Velg ventiloppdrag» åpner oppdragene igjen. I verkstedet sammenlignes treff ved samme strøm og samme ventil. Etter godkjent feilsøking kan eleven vise ventilkurven også ved ordinær produksjon. Skiftet kan gjenopptas fra en tom flaske i samme nettleser og profil.
 
-- Ventiloppdrag er øving. De gir ingen ekstra klasseaktivitet, XP, gull eller offisiell mestring. Eksisterende lokal samling beholder nøkkelen. Ny informasjon om beste og forrige godkjente treff lagres i samlingen. Et lokalt felt med suffikset `.shift` husker pausen og åpent ventiloppdrag.
+- Ventiloppdrag er øving. De gir ingen ekstra klasseaktivitet, XP, gull eller offisiell mestring. Eksisterende lokal samling beholder nøkkelen. Beste og forrige godkjente treff lagres separat med suffikset `.valve` slik at 0.12.97 kan oppdatere den opprinnelige samlingen etter tilbakeføring. Et lokalt felt med suffikset `.shift` husker pausen og åpent ventiloppdrag.
 - Nettlesertestene i `tests/tapping.spec.js` dekker blant annet eldre samling, begge ventilløsningene, retur til riktig flaske, profilsperre og antall aktiviteter med syntetiske elever. Bruk samme ordinære publiseringsløp med kontroll av offentlig adresse og tilbakeføring ved feil.
 - [Klasseopplegget](EVALUERING.md#spillglede-og-læring-i-tappeverket) skiller mellom frivillig retur og selvstendig mestring. Vi har ingen måling av dette ennå. [Neste utviklingstrinn](ROADMAP.md#utviklingsrekkefølge-for-spillmodus) er transportbåndet og deretter kontrollrommet.
 

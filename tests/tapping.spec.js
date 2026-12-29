@@ -223,6 +223,12 @@ test('Ventilverkstedet bevarer ordren, viser etterløp og skiller øving fra kla
     await el('fault').click();
     await el('options').click();
     await el('end').click();
+    // Forrige versjon lagrer bare disse to feltene under den opprinnelige nøkkelen.
+    await page.evaluate(() => {
+      const key = AutoLabOppdrag.key() + '.tapping.v1';
+      const {count, gold} = JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key, JSON.stringify({count, gold}));
+    });
     await page.reload();
     await expect(game).toHaveAttribute('data-phase','paused');
     await expect(el('command')).toContainText('Finn feilen');
