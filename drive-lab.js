@@ -171,7 +171,7 @@ const DriveLab = (() => {
     log.hidden = !config?.challenge;
     const steps = [type, current, voltage, acceleration, braking];
     const reference = () => type.input.value === 'current'
-      ? (Number(current.input.value) - 4) / 16
+      ? AutoLabRamp.share(Number(current.input.value))
       : Number(voltage.input.value) / 10;
     const atSpecifiedRamps = () => acceleration.input.value === '5' && braking.input.value === '5';
     const view = board(host, steps, [requested, delivered, motor, time], () => {
@@ -213,7 +213,7 @@ const DriveLab = (() => {
         const target = state.run ? reference() * 50 : 0;
         const difference = target - state.actual;
         const ramp = Number((difference < 0 ? braking : acceleration).input.value);
-        state.actual += Math.sign(difference) * Math.min(Math.abs(difference), 50 / ramp);
+        state.actual = AutoLabRamp.frequency(state.actual, target, ramp, 1);
         state.elapsed++;
         if (config?.challenge && state.workOrder === 'drift' && state.run && type.input.value === 'current'
           && current.input.value === '12' && atSpecifiedRamps() && state.actual === 25) state.workOrder = 'signalavvik';

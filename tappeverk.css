@@ -139,3 +139,38 @@ body:has(#fabrikk:not([hidden])) main>h1 {display:inline-block;margin:0;font-siz
   .tp-graph {padding:8px 12px;font-size:.78rem;line-height:1.4}
   .tp-graph small {font-size:.74rem}
 }
+
+/* Flaskene følger båndet inn i prøvekjøring av CV-301. */
+.tp-belt {display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-size:1rem;font-weight:700;
+  padding:11px 14px;color:#fff3ce;background:linear-gradient(110deg,#493323,#2b2829);border-radius:9px;border:1px solid #ad7840}
+.tp-belt:hover {border-color:#ffd488}
+.tp-belt small {display:block;color:#ffd088;font-size:.82rem;font-weight:500;margin-top:2px}
+.tp-belt svg {flex:none;width:40px;stroke:#ffc977;fill:none;stroke-width:2}
+.tp-transport>:not(.cv-band) {display:none}
+.cv-band {grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);
+  --tp-light:#a0f5ff;--tp-tone:#25d9ed;--tp-deep:#0767a2;--tp-status:var(--tp-light)}
+.cv-art {min-width:0;display:grid;align-content:center}
+.cv-scene {display:block;width:100%;overflow:hidden}
+.cv-led {fill:var(--tp-status);filter:drop-shadow(0 0 7px var(--tp-status))}
+.cv-band[data-state=fail] {--tp-status:#ffab7e}
+.cv-band[data-state=pass] {--tp-status:#84f8b2}
+.cv-band .tp-command {color:var(--tp-status)}
+.cv-setting {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px}
+.cv-setting output {font:bold 1.04rem ui-monospace,monospace;color:var(--tp-light)}
+.cv-setting input {grid-column:1/-1;accent-color:#67e8f0;width:100%;height:34px;margin:0}
+.cv-trend {display:grid;grid-template-columns:1.6fr 1fr;align-items:center;gap:10px;padding:10px 14px;background:#071524}
+.cv-trend svg {width:100%}
+.cv-trend div {display:grid;font-size:.9rem;color:#b3cbdb}
+.cv-trend span {color:#ffbf70}
+.cv-trend b {color:#72f1ef}
+.cv-hint {font-size:.9rem}
+.cv-hint a,.cv-hint summary {cursor:pointer;color:var(--tp-light);text-decoration:underline}
+#fabrikk .cv-hint p {margin:8px 0}
+.cv-band .tp-fill {touch-action:manipulation}
+.cv-band .tp-fill:disabled {opacity:.62}
+@container(max-width:780px) {
+  .cv-band {grid-template-columns:minmax(0,1fr)}
+  .cv-trend div {font-size:.76rem}
+  .cv-trend {grid-template-columns:1.25fr 1fr;padding:6px 10px}
+  .cv-band .tp-panel {gap:6px}
+}

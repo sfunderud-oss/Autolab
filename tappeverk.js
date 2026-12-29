@@ -72,6 +72,11 @@ const AutoLabTapping = (() => {
       </div>
       <div class="tp-prize"></div>
       <button type="button" class="tp-next" hidden></button>
+      <button type="button" class="tp-belt" hidden>
+        <svg viewBox="0 0 52 34" aria-hidden="true"><path d="M6 19V4H18V19M25 19V4H37V19M4 19H46Q54 25 46 31H4Q-1 25 4 19Z"/>
+          <circle cx="9" cy="25" r="2"/><circle cx="25" cy="25" r="2"/><circle cx="41" cy="25" r="2"/></svg>
+        <span>Prøv transportbåndet<small></small></span>
+      </button>
       <button type="button" class="tp-options" aria-expanded="false" hidden>Velg ventiloppdrag</button>
       <div class="tp-jobs" hidden>
         <h4>Hva vil du gjøre nå?</h4>
@@ -106,6 +111,14 @@ const AutoLabTapping = (() => {
     const input = el('setting').querySelector('input');
     let index = 0, frame, timer, sound, replay = false;
     const record = {count:0, gold:[], best:{}, previous:{}};
+    const beltKey = key + '.belt';
+    let beltAbort;
+    function beltStatus() {
+      let done;
+      try { done = localStorage.getItem(beltKey); } catch {}
+      el('belt').querySelector('small').textContent = done === '2' ? 'Begge laster godkjent · Spill igjen' :
+        done === '1' ? 'Neste last · Høy flaske' : 'CV-301 · Flaskene velter ved start';
+    }
     const shiftKey = key + '.shift';
     // 0.12.97 skriver bare count og gold ved levering etter en tilbakeføring.
     const valveKey = key + '.valve';
@@ -309,6 +322,8 @@ const AutoLabTapping = (() => {
       el('pallet').innerHTML = packed ? tappePall(Math.min(3, Math.floor(index / 2)),
         record.gold.includes(index - 1) && record.gold.includes(index)) : '';
       el('log').hidden = !job || name === 'paused' || name === 'shipping';
+      el('belt').hidden = record.count < 2 || !(idle || packed || (name === 'passed' && job));
+      if (!el('belt').hidden) beltStatus();
       el('options').hidden = !(record.count >= 2 && (idle || name === 'reject'));
       el('chart-toggle').disabled = ['filling','closing','checking','shipping'].includes(name);
       choices(packed || (name === 'passed' && !!job));
@@ -568,6 +583,23 @@ const AutoLabTapping = (() => {
       ready();
       (automatic ? input : fill).focus({preventScroll:true});
     };
+    el('belt').onclick = () => {
+      if (!active() || el('belt').hidden || beltAbort) return;
+      const panel = document.createElement('div');
+      panel.className = 'cv-band';
+      beltAbort = new AbortController();
+      host.append(panel);
+      host.classList.add('tp-transport');
+      host.scrollIntoView({block:'start'});
+      AutoLabBand.mount(panel, {key:beltKey, active, ticket, signal:beltAbort.signal, exit() {
+        beltAbort.abort();
+        beltAbort = null;
+        panel.remove();
+        host.classList.remove('tp-transport');
+        beltStatus();
+        el('belt').focus();
+      }});
+    };
     el('options').onclick = () => choices(el('jobs').hidden);
     el('chart-toggle').onclick = () => {
       chart = !chart;
@@ -605,6 +637,8 @@ const AutoLabTapping = (() => {
     };
     dispose = () => {
       abort.abort();
+      beltAbort?.abort();
+      host.classList.remove('tp-transport');
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       sound?.close();
