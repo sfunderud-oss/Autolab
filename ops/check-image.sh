@@ -32,7 +32,7 @@ async function smoke() {
     const illustration = await fetch(base + 'fabrikk.webp');
     assert.equal(illustration.status, 200);
     assert.equal(Buffer.from(await illustration.arrayBuffer()).subarray(8, 12).toString(), 'WEBP');
-    for (const asset of ['fabrikk.js', 'skift.js', 'fabrikk.css', 'fabrikk-start.js', 'oppdrag.js', 'pid-ordre.js']) {
+    for (const asset of ['fabrikk.js', 'skift.js', 'tappescene.js', 'tappeverk.js', 'tappeverk.css', 'fabrikk.css', 'fabrikk-start.js', 'oppdrag.js', 'pid-ordre.js']) {
       assert.equal((await fetch(base + asset)).status, 200, asset);
     }
     assert.equal((await fetch(base + 'api/teacher/session')).status, 401);

@@ -19,3 +19,9 @@ Hvert kapittel skal kunne brukes uten forkunnskaper utover oppgitte læringsmål
 Bruk ett originalt isometrisk anlegg med fem fysisk sammenhengende stasjoner. Knytt hvert treffpunkt og hvert oppdrag til synlig utstyr. Bruk mørk blågrønn bakgrunn, lyse instrumenttekster, turkis for drift og rav for avvik. Oppgi status i tekst ved siden av fargen. En løst driftsordre skal endre fabrikkens synlige tilstand. Bruk samme faguttrykk og enheter som i simulatoren.
 
 Vis anlegg, aktiv driftsmelding og neste handling først. Hold betjeningen nær måleverdiene. Kartet skal ha tastaturbetjente stasjonsvalg og et alternativ som fungerer på en smal mobilskjerm. Respekter redusert bevegelse. Bruk komprimert grafikk og animer bare utstyr med relevant driftsstatus. Ved faglig gjennomgang skal lærer kunne prøve ordinær fagvisning og fabrikkvisning på samme nettadresse.
+
+### Spillbare arbeidsordrer
+
+Gi eleven en maskin å styre, et synlig mål og en trygg måte å prøve på nytt. Vis effekten av betjeningen på utstyret og med en måleverdi. La elever som trenger tid til beregninger bruke en likeverdig programmert styring. Belønninger skal følge resultatet og kan gi nye måter å styre eller observere prosessen på. Vis veiledning ved gjentatte feil. Skill lokale spillbelønninger fra dokumentert faglig mestring.
+
+Tappeverket bruker konstruerte øvingsverdier. Fullt åpen ventil gir konstant volumstrøm ved hvert driftspunkt. Under lukking synker strømmen lineært fra verdien ved stoppsignalet til null. Etterløpet i ml er arealet under kurven, altså volumstrøm i ml/s ganger lukketid i sekunder delt på to. På nattskiftet endrer pumpen driftspunkt ved halv målverdi under fylling. Modellen er en forenkling og gir ingen innstillinger for fysisk utstyr.

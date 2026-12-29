@@ -7,11 +7,12 @@
   let academic = false;
   let request = 0;
   let official = null;
+  let ticket;
   function paint() {
     toggle.hidden = !enabled;
     factory.hidden = !enabled || academic;
     toggle.textContent = academic ? 'Åpne min fabrikk' : 'Velg vanlig fagvisning';
-    if (factory.hidden) return;
+    if (factory.hidden) return AutoLabTapping.close();
     const state = window.AutoLabOppdrag.state();
     if (official) {
       const modules = { maal: 'maaleteknikk', motor: 'motorvern', driv: 'frekvens', prosess: 'prosess', system: 'systemer' };
@@ -20,7 +21,7 @@
       state.xp = Object.values(official).reduce((sum, proof) => sum + proof.xp, 0);
       state.level = 1 + state.xp;
     }
-    window.AutoLabFabrikk.render(state);
+    window.AutoLabFabrikk.render(state, ticket);
   }
   async function refresh() {
     const current = ++request;
@@ -42,6 +43,7 @@
       if (current !== request) return;
       enabled = settings.game === true;
       official = awards;
+      ticket = settings.ticket;
       try { academic = localStorage.getItem('autolab-fagvisning') === '1'; } catch {}
       paint();
     } catch { /* Fagmodulene kan alltid åpnes. */ }
