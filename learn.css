@@ -28,3 +28,9 @@ progress { width:100%; accent-color:#167b72; }
   padding: 8px;
   font: inherit;
 }
+
+.signed-answer {display:flex;align-items:center;gap:8px;max-width:320px}
+.signed-answer input {flex:1;min-width:0;min-height:46px}
+.signed-answer button.secondary {flex:0 0 48px;min-width:48px;width:48px;min-height:46px;padding:4px;font-size:1.5rem;font-weight:bold;line-height:1}
+.signed-answer input:is(:read-only,:disabled) + button {display:none}
+.answer-row .signed-answer {flex:1 1 210px;min-width:0}

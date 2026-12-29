@@ -1,4 +1,4 @@
-const { expect, test } = require('./flow');
+const { expect, expectNoOverflow, login, test } = require('./flow');
 
 test('Felles oppgaveskjema beholder fasit, metadata og rekkefølgen i fagbanken', async ({ page }) => {
   await page.goto('/Autolab/motorvern.html');
@@ -116,4 +116,56 @@ test('Fasit i de utvidede testene følger oppgitte måleområder, enheter og dri
       }
     }
   }
+});
+
+test('Minustast før og etter tallet i alle fagmoduler', async ({page, isMobile}) => {
+  test.slow();
+  await page.addInitScript(() => { Math.random = () => .9999; });
+  await page.goto('/Autolab/');
+  await login(page);
+  for (const [module,chapter,tab] of [
+    ['maaleteknikk','#chapters button','tab'], ['motorvern','#chapterList button','mode'],
+    ['prosess','[data-chapter="1"]','view'], ['frekvens','[data-chapter="8"]','view'],
+    ['systemer','[data-chapter="1"]','view'],
+  ]) {
+    await page.goto('/Autolab/' + module + '.html');
+    await page.locator(chapter).first().click();
+    await page.locator('[data-' + tab + '="practice"]').click();
+    const input = page.locator('#quiz input[inputmode=decimal]');
+    const sign = page.locator('#quiz').getByRole('button',{name:'Bytt fortegn'});
+    for (let i=0; i<12 && !await input.isVisible(); i++) {
+      await expect(sign).toBeHidden();
+      await page.locator('#next').click();
+    }
+    await expect(sign).toHaveText('−');
+    if (isMobile) await sign.tap();
+    else await sign.press('Enter');
+    await expect(input).toBeFocused();
+    await page.keyboard.insertText('0,2');
+    await expect(input).toHaveValue('-0,2');
+    await sign.click();
+    await expect(input).toHaveValue('0,2');
+    await sign.click();
+    await expect(input).toHaveValue('-0,2');
+    await expectNoOverflow(page);
+    await expect(page.locator('#feedback')).toBeEmpty();
+  }
+});
+
+test('Negativ målefeil kan besvares med komma og minustast', async ({page}, testInfo) => {
+  await page.goto('/Autolab/maaleteknikk.html');
+  await login(page);
+  await page.locator('#chapters button').nth(5).click();
+  await page.locator('[data-tab="practice"]').click();
+  for (let i=0; i<20 && !(await page.locator('#prompt').textContent()).includes('vist 9,8 bar'); i++) {
+    await page.locator('#next').click();
+  }
+  await expect(page.locator('#prompt')).toContainText('vist 9,8 bar');
+  const sign = page.getByRole('button',{name:'Bytt fortegn'});
+  await page.locator('#answer').fill('0,2');
+  await sign.click();
+  await testInfo.attach('minus', {body:await page.locator('#quiz').screenshot(),contentType:'image/png'});
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#answer')).toHaveClass('answer-correct');
+  await expect(sign).toBeHidden();
 });

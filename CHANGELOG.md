@@ -1,5 +1,11 @@
 # Endringslogg
 
+## 2026-12-29 – minustast og transportbånd
+
+- Trykk «−» ved tallsvar i alle fem fagmodulene for å sette inn eller fjerne minus. Knappen fungerer også på mobiler uten minustast på talltastaturet.
+- Etter første ordre i Tappeverket kan eleven prøve transportbåndet. Velg rampetid og PLS-signal, observer flaskene og kontroller om utgangen følger referansen ved endret last.
+- Behold den aktive tappeordren og lagre godkjente laster lokalt. Ingen endringer i sentral datainnsamling.
+
 ## 2026-12-29 – ventiloppdrag i Tappeverket
 
 - Vis to ferdige flasker på pallen, finjuster fyllingen eller finn feilen etter et ventilbytte.

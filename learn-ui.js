@@ -130,6 +130,29 @@ const AutoLabUI = (() => {
     return Number(value).toLocaleString('nb-NO', { maximumFractionDigits: 2, useGrouping });
   }
 
+  // Mobiltastatur med inputmode=decimal kan mangle minus.
+  function addSignButton(input) {
+    const row = document.createElement('div');
+    row.className = 'signed-answer';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary';
+    button.textContent = '−';
+    button.title = 'Sett inn eller fjern minus';
+    button.setAttribute('aria-label', 'Bytt fortegn');
+    button.setAttribute('aria-controls', input.id);
+    input.before(row);
+    row.append(input, button);
+    button.onclick = () => {
+      if (input.readOnly || input.disabled) return;
+      const value = input.value.trim();
+      input.value = /^[-−]/.test(value) ? value.slice(1) : '-' + value.replace(/^\+/, '');
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    };
+  }
+
   function parseNumber(value) {
     const normalized = value.trim().replace(/\s/g, '').replace(/^−/, '-').replace(',', '.');
     if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return null;
@@ -183,6 +206,6 @@ const AutoLabUI = (() => {
   return {
     byId, show, showPanels, canLeaveTest, lessonNavigation, masteryLevel,
     jumpTo, revealFeedback, feedback, detailedHint, reviewMethod, markAnswer, closeKeyboard,
-    formatNumber, parseNumber, plainText, textRenderer, renderPrompt,
+    formatNumber, parseNumber, addSignButton, plainText, textRenderer, renderPrompt,
   };
 })();
