@@ -1,5 +1,15 @@
 # Status – 2026-12-29
 
+## Tappeverket i «Min fabrikk»
+
+Eleven kan styre ventilen med berøring, mus eller tastatur og programmere autostopp uten tidspress. De tre første ordrene gir tilgang til en finventil, en nivålaser og nattskift med varierende strøm. To flasker per ordre gir en samleflaske. Hvert av de to treffene må være innenfor 1 ml fra målet for gull. Beste treff per flaske kan beholdes fra ulike forsøk. «Fabrikkart» går direkte til de fem stasjonene. Vanlig fagvisning og alle fagmodulene er tilgjengelige som før.
+
+- Spillmodus følger administratorens bryter og lærerens valg for klassen. Konkurranse er uavhengig. Lyd er av ved start.
+- Fremdrift etter hver godkjente flaske, oppgraderinger og gull lagres lokalt per profil i denne nettleseren. Etter avbrudd fortsetter eleven med neste uferdige flaske. Uten profil deler brukere av samme nettleser gjestesamlingen.
+- Første fullføring av hver av de fire samleordrene per profil i nettleseren teller som aktivitet i prosess, kapittel-ID `k8`, med ID `tapping-ordre-1` til `tapping-ordre-4`. Omspill og videre nattskift gir øving. Bytte av enhet eller sletting av nettleserdata kan gi ny registrering. Anonym bruk gir bare de eksisterende samlede brukstallene. Gull og flaskevolum sendes ikke til læreren.
+- `tappeverk.js` styrer maskin, øktkontroll og samling. `tappescene.js` og `tappeverk.css` tegner fyllecellen. `tests/tapping.spec.js` dekker manuell og automatisk fylling, avbrudd, endret spilltilgang, omspill og isolering av fiktive elevdata.
+- Neste kontroll i klassen er å observere om eleven velger å prøve en ny ordre og kan forklare hvorfor ventilen må stenge før ønsket volum.
+
 ## Oppgaver og metodehjelp i alle 50 kapitler
 
 Fagbankene har 731 faste oppføringer, inkludert begge motornivåer. Genererte regnevarianter kommer i tillegg. Elevene kan bruke «Hint» og «Vis løsning» i øving. Ved feil på en avsluttet mestringstest kan eleven åpne «Slik kan du tenke neste gang» ved det enkelte svaret.

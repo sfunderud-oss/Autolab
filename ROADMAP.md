@@ -49,6 +49,10 @@ Oppdragene knyttes til konkrete rader i [kompetansematrisen](KOMPETANSEMATRISE.m
 
 **Tappelinje 1.** Første skift går fra PT-101 via CV-301 til HMI-501. Faginnhold kontrollerer feilsvar, enheter og forklaringer i de 16 utvidede mestringstestene. Simulatoransvarlig følger opp en variant med endret motorlast og vern. Integrasjonsansvarlig bevarer oppgave-ID-er og skiller skiftets tre aktiviteter fra kompetansemerkene. Før en ny variant tas i bruk, skal en elev kunne avbryte, gjenoppta og forklare kontrollmålingene fra skiftloggen.
 
+**Tappeverket.** Eleven betjener en simulert fyllecelle på forsiden. Manuell styring og programmert autostopp har samme mål. Hver ordre har to ulike driftspunkter. Oppgraderingene endrer maskinens funksjon og nattskiftet gir nye utfordringer. Ved to bom viser hjelpen en konkret beregning. Den lokale flaskesamlingen er en spillbelønning som holdes utenfor vurdering og rangering.
+
+Neste steg er å teste med elever om de på eget initiativ tar en ny ordre og overfører erfaringen til en ukjent ventiltid. Faginnhold følger opp forklaring av etterløp. Simulatoransvarlig forbereder en tilsvarende styrbar oppgave på transportbåndet med endret last. Integrasjonsansvarlig kontrollerer at nye belønninger og omspill bevarer fremdrift og klasseavgrensning.
+
 ### Belønning, nivå og repetisjon
 
 - **Fabrikken og arbeidsprøvene er hovedbelønningen.** En reparert stasjon får liv i kartet og åpner en ny hendelse i fortellingen. Alle faglige aktiviteter er også tilgjengelige via den ordinære modulmenyen. Eleven kan velge en arbeidsprøve til muntlig gjennomgang.

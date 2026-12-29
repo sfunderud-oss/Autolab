@@ -90,11 +90,16 @@
   }
 
   function mount(root) {
-    root.innerHTML = `<div class="fab-head"><div><span class="fab-kicker">Produksjonsoversikt</span><h2>Min fabrikk</h2></div><div class="fab-metrics"><span class="fab-count"></span><span class="fab-xp"></span></div></div>
+    root.innerHTML = `<div class="fab-head"><div><h2>Min fabrikk</h2></div><button type="button" class="tp-map">Fabrikkart ↓</button><div class="fab-metrics"><span class="fab-count"></span><span class="fab-xp"></span></div></div>
+    <div class="tappeverk" role="region" aria-label="Tappeverket"></div>
     <div class="fab-grid"><div class="fab-map"><img src="fabrikk.webp" width="1500" height="1000" alt="Isometrisk fabrikk med måleinstrumenter foran til venstre, motor bak, transportbånd i front, tanker i midten og kontrollrom til høyre."><div class="fab-layer"></div></div>
     <div class="fab-console" aria-live="polite"><div class="fab-top"><span class="fab-tag"></span><span class="fab-state"></span></div><h3 class="fab-title"></h3><div class="fab-order"><span class="fab-kicker">Arbeidsordre</span><h4 class="fab-task"></h4><p class="fab-note"></p></div><details class="fab-check"></details><a class="fab-action"></a></div></div>
     <div class="fab-log" role="status"><span class="fab-kicker">Driftsmelding</span><span class="fab-message"></span><button class="fab-next" type="button">Neste oppdrag →</button></div>
     <div class="fab-stations" aria-label="Velg område"></div><div class="fab-shift"></div><details class="fab-badges"><summary>Mine kompetansemerker</summary><ul></ul></details>`;
+    root.querySelector(".tp-map").onclick = () => {
+      root.querySelector('.fab-pin[aria-pressed="true"]').focus({preventScroll:true});
+      root.querySelector(".fab-grid").scrollIntoView({block:"start"});
+    };
     const layer = root.querySelector(".fab-layer");
     for (const station of stations) {
       const point = document.createElement("button");
@@ -134,7 +139,7 @@
     mounted = root;
   }
 
-  function render(state = {}) {
+  function render(state = {}, ticket) {
     const root = document.getElementById("fabrikk");
     if (!root) return;
     const fresh = mounted !== root || Object.keys(settings.stations || {}).every(id => !running(id));
@@ -164,6 +169,7 @@
       list.append(item);
     }
     inspect(root, selected);
+    AutoLabTapping.render(root.querySelector(".tappeverk"), ticket);
     AutoLabSkift.render(root.querySelector(".fab-shift"), id => inspect(root, id));
   }
   window.AutoLabFabrikk = {render};
