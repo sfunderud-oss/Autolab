@@ -131,7 +131,7 @@ const AutoLabUI = (() => {
   }
 
   function parseNumber(value) {
-    const normalized = value.trim().replace(/\s/g, '').replace(',', '.');
+    const normalized = value.trim().replace(/\s/g, '').replace(/^−/, '-').replace(',', '.');
     if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return null;
     const number = Number(normalized);
     return Number.isFinite(number) ? number : null;

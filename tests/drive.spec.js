@@ -199,6 +199,11 @@ test('Pilotresultater beholdes etter lagring av et nytt kapittel', async ({ page
   }
   await page.locator('#driveAnswer').fill('628,32');
   await button(page, 'Svar og fortsett').click();
+  for (const answer of ['8', '400', 'Om motoren fortsatt kan levere lastens nødvendige moment.', '376,99', '0', 'Omtrent konstant magnetisk fluks.', '2']) {
+    if (/^\d/.test(answer)) await page.locator('#driveAnswer').fill(answer);
+    else await page.getByRole('radio', { name: answer, exact: true }).check();
+    await button(page, 'Svar og fortsett').click();
+  }
   await expect(page.locator('#resultTitle')).toHaveText('100 % – God mestring');
   await page.reload();
   await expect(page.locator('#progress')).toContainText('Siste test 100 %');

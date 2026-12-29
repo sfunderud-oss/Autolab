@@ -42,6 +42,7 @@ test('Alle kapitler har varierte øvingsoppgaver og metodehjelp til hver fasit',
     expect(chapters).toHaveLength(count);
     for (const chapter of chapters) {
       expect(new Set(chapter.practice.map(row => row.prompt)).size, chapter.title).toBeGreaterThanOrEqual(3);
+      expect(chapter.questions, chapter.title).toHaveLength(file === 'systemer' ? 15 : 10);
       const ids = new Set();
       for (const question of [...chapter.practice, ...chapter.questions]) {
         expect(ids.has(question.id), question.id).toBe(false);
@@ -72,6 +73,46 @@ test('Måleteknikk og begge motornivåene har hint, forklaring og gyldig fasit p
         expect(explanation, prompt).toMatch(/\S/);
         if (Array.isArray(value)) expect(value[key], prompt).toMatch(/\S/);
         else expect(Number.isFinite(value), prompt).toBe(true);
+      }
+    }
+  }
+});
+
+test('Fasit i de utvidede testene følger oppgitte måleområder, enheter og driftsdata', async ({ page }) => {
+  const expected = {
+    frekvens: [
+      [[0.6 * 20, 'm']],
+      [[1200 * 4 / 120, 'Hz'], [100 * (1 - 1440 / 1500), '%'], [3 * 2, 'poler'], [120 * 30 / 4 * .97, 'o/min']],
+      [[1000 / 50, 'ms'], [Math.round(Math.SQRT2 * 400), 'V']],
+      [[400 / 50, 'V/Hz'], [Math.min(8 * 60, 400), 'V'], [12 * 2 * Math.PI * 300 / 60, 'W'], [0, 'W'], [10 / 5, 'ganger']],
+      [],
+      [[Math.round(400 / Math.sqrt(3)), 'V'], [120 * 50 / 4 - 1450, 'o/min']],
+      [[(45 - 15) / 60 * 12, 's'], [2 / 8 * 50, 'Hz']],
+      [[4 + 16 * 30 / 50, 'mA'], [7.5 / 10 * 60, 'Hz'], [4 / 20 * 50, 'Hz'], [(40 - 10) / 6, 'Hz/s']],
+      [[100 * .8 ** 3, '%'], [8 * .5 ** 3, 'kW'], [(6 - 4.5) * 8, 'kWh']],
+      [],
+      [[50 * 4 / 10 - 16, 'Hz']],
+      [[(16 - 4) / 16 * 50, 'Hz'], [25 - .5 - 24.3, 'Hz']],
+    ],
+    prosess: [
+      [[2 + 8 * .5, 'bar'], [4 + 16 * 25 / 100, 'mA'], [(14 - 8) / 16 * 4, 'm']],
+      [[(9 - 7) * 30, 'L'], [5, 'L/s'], [.6 / 2, 'm']],
+      [[55 - 62, 'prosentpoeng'], [40 - 2 * 5, '%'], [2 * 3 * 5 / 30, 'prosentpoeng']],
+      [[12.8 - 14, 'mA'], [26 - 17, 's']],
+    ],
+  };
+  for (const [module, answers] of Object.entries(expected)) {
+    await page.goto('/Autolab/' + module + '.html');
+    const chapters = await page.evaluate(name => name === 'frekvens' ? DriveLessons : ProcessLessons, module);
+    for (const [index, pairs] of answers.entries()) {
+      const chapter = chapters.find(item => item.number === index + 1);
+      const kept = module === 'frekvens' && [2, 3, 7].includes(chapter.number) ? 4 : 3;
+      const numeric = chapter.questions.slice(kept).filter(q => !q.choices);
+      expect(numeric, chapter.title).toHaveLength(pairs.length);
+      for (const [i, [answer, unit]] of pairs.entries()) {
+        expect(numeric[i].prompt, numeric[i].id).toContain('\n\n');
+        expect(numeric[i].answer, numeric[i].id).toBeCloseTo(answer, 2);
+        expect(numeric[i].unit, numeric[i].id).toBe(unit);
       }
     }
   }

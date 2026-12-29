@@ -557,3 +557,33 @@ test('Børverdi ligger på samme rad som P, I og D, og variabel last kan gjentas
   await expect(setpoint).toHaveValue('61');
   await expectNoOverflow(page);
 });
+
+test('Fortegn kan endres uten minustast, også i mestringstesten', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => .9999; });
+  await page.goto('/Autolab/prosess.html#kapittel-3');
+  await page.getByRole('button', { name: 'Mestringstest', exact: true }).click();
+  await page.locator('#startTest').click();
+  const field = page.locator('#driveAnswer');
+  const sign = page.getByRole('button', { name: 'Bytt fortegn' });
+  for (let i = 1; i <= 10; i++) {
+    if (await field.isVisible()) {
+      await expect(sign).toBeVisible();
+      await field.fill(i === 4 ? '7' : '0');
+      if (i === 4) {
+        await expect(page.locator('.question-task')).toContainText('med fortegn');
+        await sign.click();
+        await expect(field).toHaveValue('-7');
+        await sign.click();
+        await expect(field).toHaveValue('7');
+        await sign.click();
+        await expectNoOverflow(page);
+      }
+    } else {
+      await expect(sign).toBeHidden();
+      await page.locator('#choices label').first().click();
+    }
+    await page.locator('#submit').click();
+  }
+  await expect(page.locator('#review li').nth(3)).toHaveClass('review-correct');
+  expect(await page.evaluate(() => AutoLabUI.parseNumber('−1,2'))).toBe(-1.2);
+});
