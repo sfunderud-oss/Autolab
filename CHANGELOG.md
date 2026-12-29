@@ -1,5 +1,10 @@
 # Endringslogg
 
+## 2026-12-29 – plan for spillglede og læring
+
+- Oppdaterte forskningsgrunnlaget og prioriterte videre arbeid med Tappeverket, båndet og kontrollrommet.
+- La til et fireukers klasseopplegg med frivillige valg, nye regneoppgaver og vurderingskriterier. Planen endrer ingen spillfunksjoner eller datainnsamling.
+
 ## 2026-12-29 – Tappeverket
 
 - Gjorde en animert fyllecelle spillbar fra «Min fabrikk». Hold inne for å fylle, slipp for å lukke ventilen eller programmer autostopp.

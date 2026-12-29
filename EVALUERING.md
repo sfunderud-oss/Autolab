@@ -1,5 +1,67 @@
 # Evaluering av AutoLab på develop
 
+## Spillglede og læring i Tappeverket
+
+**Formål.** Finn ut om elevene velger å spille videre når de har et reelt alternativ, og om de kan løse et nytt problem senere. Bruk [forskningsgrunnlaget og utviklingsrekkefølgen](ROADMAP.md#forskningsgrunnlag-og-valg-for-autolab) som utgangspunkt. Dette er en plan for klassen. Ingen elevresultater er innhentet.
+
+### Et kort opplegg over fire undervisningsuker
+
+1. **Uke 1, dagens spill.** Gi en kort startoppgave og ti minutter med samme introduksjon for alle. Vis manuell styring og autostopp. La alle prøve en ordre. Deretter får hele klassen fem minutter med fri aktivitet. Tell anonymt hvor mange som velger en ny utfordring. Skill mellom å fortsette en uferdig ordre og å starte en ny.
+2. **Uke 2, retur før påminnelse.** Start med fem minutter fritt valg før læreren nevner forrige oppdrag. Gi den individuelle prøven uten hint i en egen time samme uke. Unngå å bruke prøvetallene i frispillet. Spør hva som gjorde at eleven ville fortsette eller avslutte. Bruk samme tidsramme og tilgang til utstyr ved senere målinger.
+3. **Uke 3, prøv ett grep.** Vis to mulige oppdrag på et kort etter første ordre, «Finjuster ventilen» og «Finn feilen». Begge oppgavene skal også være tilgjengelige i sammenligningen. Bare presentasjonen av valget varierer. Bruk samme tid, veiledning og premier. Før ny programvare er klar, kan læreren bruke kort på papir og et nytt regneeksempel. Merk dette som en prøve av valgsituasjonen. Det sier lite om det ferdige grensesnittet.
+4. **Uke 4, gjenta.** Gjenta fritt valg og individuell prøve med en ny variant. Gjennomfør en kort fagsamtale. Gjenta en sammenlignbar runde med transportbåndet når det er klart, gjerne med omvendt rekkefølge mellom grupper.
+
+Ved to grupper kan læreren trekke rekkefølgen for kort og vanlig presentasjon i uke 1 og 3. Gjør de samme oppdragene tilgjengelige i begge grupper. Skill denne prøven fra en sammenligning av spill mot vanlig undervisning. For sistnevnte må innhold, tid, utstyr og vurderingskriterier være like. Frivillig spilling før prøven gir ulik ekstratrening. Hvis målet er å isolere hva eleven husker etter en uke, bruk en egen runde med prøven først. Tell da ikke den påfølgende spillingen som upåminnet retur. Ta også høyde for forkunnskaper, rekkefølge og nyhetseffekt. En enkelt klasse gir grunnlag for forbedring, ikke en sikker årsaksforklaring.
+
+**Forslag til beskjed ved fritt valg.** «De neste fem minuttene velger du selv. Du kan spille, bruke fagsimulatoren, arbeide med en annen oppgave eller ta en pause. Alle valgene er i orden. Valget påvirker ikke karakteren.» Unngå premie for deltakelse og la læreren vente med å demonstrere neste bane. Gi et like tilgjengelig alternativ uten spill.
+
+### Enkel opptelling
+
+| Mål | Teller | Nevner |
+| --- | --- | --- |
+| Kom i gang | Fikk til en første leveranse i introduksjonen | Alle som fikk mulighet til å prøve |
+| Valgte en runde til | Startet en ny ordre eller et omspill i den frie perioden | Alle som hadde fullført første ordre før valget og hadde tid til en ny |
+| Kom frivillig tilbake | Valgte spillet ved neste frie anledning før påminnelse og gjorde en faktisk innstilling eller et forsøk | Alle til stede som også prøvde spillet i forrige økt og hadde tilgang nå |
+| Mestret en ny situasjon | Oppfylte alle tre kriterier i den individuelle prøven | Alle som leverte den individuelle prøven. Oppgi dessuten hvor mange som fikk tilbud og hvor mange som var fraværende |
+| Opplevde press | Svarte ja på «Følte du at du måtte spille eller konkurrere?» | Alle som besvarte det frivillige spørsmålet |
+
+Bruk én anonym lapp per elev etter fritt valg. Kryss av for forrige deltakelse, tilgang i dag og valgt aktivitet. Tell «fortsatte uferdig», «startet ny», «spilte om igjen» og «valgte annet» hver for seg. La eleven skille mellom å ha prøvd og å ha fullført første ordre. Bruk observerte handlinger der de kan telles. Merk retur basert på lappene som selvrapportert. En åpen nettside i en fane teller ikke som spill.
+
+**Omfang av frivillig øving.** La eleven krysse av for 0, 1, 2 eller minst 3 frivillige runder med et faktisk forsøk i femminuttersperioden. Tell fordelingen for klassen. Da ser vi om mange velger én ekstra runde, eller om noen få står for mesteparten av spillingen. En kort feilretting innen samme forsøk teller fortsatt som én runde. Spør gjerne «Hva ville du prøvd neste gang?» og «Hva gjorde at du stoppet?» uten å samle inn navn eller fritekst om personer.
+
+Før bare summer for hele klassen i lærerens lokale notater. Ikke koble lapper til fagprøver, elevprofiler eller tidligere besvarelser. Registrer spilleversjon, dato, variant, frivillig tid og antall med tekniske problemer. Oppgi både antall og nevner, for eksempel «6 av 10 med en ferdig ordre valgte en til, 4 andre rakk ikke å fullføre». Eksemplet er fiktivt. Ingen elevlister i GitHub, ny identifikator på delte enheter eller nye datafelt i Firestore eller Sheets. De eksisterende uketallene og førstegangsaktivitetene viser verken det frie valget eller senere retur.
+
+### Ukjent oppgave til eleven
+
+Del ut én variant om gangen. Oppgi at ventilen lukker lineært fra full strøm til null og at flasken starter tom. «Du skal programmere en ny fyllecelle. Hvilket volum skal utløse stenging? Forklar hva som skjer hvis du venter til flasken har nådd målet. Hvis lukketiden dobles med samme strøm, hva må du gjøre med stoppunktet?» Eleven kan tegne, regne eller forklare muntlig. Bruk nye tall dersom en variant allerede er kjent.
+
+| Variant | Mål | Strøm | Lukketid |
+| --- | ---: | ---: | ---: |
+| A | 360 ml | 140 ml/s | 0,4 s |
+| B | 420 ml | 180 ml/s | 0,4 s |
+| C | 480 ml | 160 ml/s | 0,6 s |
+
+### Fasit og kriterier for læreren
+
+Etterløp = volumstrøm × lukketid / 2. Stoppunkt = mål − etterløp. Ved stenging på målvolumet blir flasken overfylt med etterløpet.
+
+| Variant | Etterløp | Stoppunkt | Stoppunkt ved doblet lukketid |
+| --- | ---: | ---: | ---: |
+| A | 28 ml | 332 ml | 304 ml |
+| B | 36 ml | 384 ml | 348 ml |
+| C | 48 ml | 432 ml | 384 ml |
+
+Gi ett treff for hvert kriterium. Eleven beregner riktig etterløp med enhet, velger rett stoppunkt og forklarer med strømmen gjennom ventilen hvorfor lengre lukketid krever tidligere stopp. Godta en korrekt kvalitativ forklaring på det siste spørsmålet. Vis også hvor mange som strever med hvert enkelt kriterium. Tell en løsning med hjelp som øving. Bruk samme vurdering ved manuell styring og autostopp. Sjekk overføring til verkstedet separat under lærerens veiledning.
+
+### Beslutning etter utprøving
+
+- **Flere kommer tilbake og mestringen holder seg eller bedres.** Gjenta med et nytt tema før grepet blir standard. Kontroller også at de som trenger mest støtte kommer gjennom første ordre.
+- **Flere spiller, men færre mestrer.** Behold variasjonen. Legg inn en kort forutsigelse før justering, vis forskjellen mellom to forsøk og prøv en ny selvstendig variant senere.
+- **Elevene lærer, men velger sjelden en ny runde.** Undersøk først om neste mål er synlig, om oppstarten tar for lang tid eller om oppgavene blir like. Endre ett av disse forholdene om gangen.
+- **Mange faller fra eller opplever press.** Prøv kortere introduksjon, mer tilgjengelig autostopp og samarbeid uten konkurranse. Ved få svar, stor forskjell i fravær eller sprikende funn gjentas prøven før det tas en beslutning.
+
+## Tidligere gjennomgang av frekvensmodulen
+
 Utviklingsversjon for faglig, pedagogisk og praktisk gjennomgang, 7. desember 2026. Løpet i Frekvensomformere består av tolv kapitler for VG2 automatisering. Hvert kapittel har et industribehov, læringsmål, veiledet utforsking, selvstendig anvendelse, en kort mestringstest og kilder. Kilder er også tilgjengelige i de enkelte kapitlene i Måleteknikk og Motor, kabel og vern.
 
 ## Nye funksjoner og kapitler
