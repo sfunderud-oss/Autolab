@@ -112,6 +112,7 @@ function tappeScene() {
       <path d="M-21 -14V-35Q-21 -50 0 -50Q21 -50 21 -35V-14Z" class="tp-led"/>
       <path d="M-12 -23V-35Q-12 -42 -5 -42" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/>
     </g>
+    <g transform="translate(551 211)"><g class="tp-pallet"></g></g>
     <g class="tp-ship" fill="var(--tp-light)">
       ${repeat(5,i=>`<path d="M${346+30*i} 376l13 20 -13 20h13l13 -20 -13 -20Z"/>`)}
     </g>
@@ -138,5 +139,36 @@ function tappeBottle(type, gold) {
     <path d="M17 55Q17 41 36 36M17 122V135H42" fill="none" stroke="white" opacity=".6" stroke-width="6"/>
     <rect x="25" y="1" width="46" height="17" rx="5" fill="${gold ? '#ffcf63' : 'var(--tp-light)'}"/>
     <g transform="translate(0 61)">${tappeLabel(type, gold)}</g>
+  </svg>`;
+}
+
+// Tegn en ferdig pall i cellen. Etikett og væskefarge kommer fra samme ordre.
+function tappePall(type, gold) {
+  const bottle = x => `<g transform="translate(${x} 0)">
+    <path d="M23 6H51V21Q70 29 70 43V107Q70 115 61 115H13Q4 115 4 107V43Q4 29 23 21Z"
+      fill="url(#tp-juice)" stroke="#c4f4ff" stroke-width="2"/>
+    <path d="M10 93V45Q10 34 23 29" stroke="white" stroke-width="4" opacity=".55" fill="none"/>
+    <rect x="20" width="34" height="11" rx="2" fill="url(#tp-yellow)"/>
+    <g transform="translate(5 51) scale(.67)">${tappeLabel(type, gold)}</g>
+  </g>`;
+  return `<path d="M-10 123L8 101H158L177 123Z" fill="#dfaf70"/>
+    ${bottle(6)}${bottle(87)}
+    <path d="M-10 119H177V130H-10ZM-10 138H177V144H-10Z" fill="#ca8e51"/>
+    <path d="M-10 130H12V138H-10ZM72 130H94V138H72ZM155 130H177V138H155Z" fill="#815233"/>`;
+}
+
+// Lik skala for gammel og ny ventil. Arealet under linjen viser etterløpet.
+function tappeKurve(flow, seconds, compare) {
+  const width = Math.max(.6, seconds);
+  const height = Math.max(120, flow);
+  const x = t => 12 + 178 * t / width;
+  const y = q => 84 - 72 * q / height;
+  return `<svg viewBox="0 0 202 96" aria-hidden="true">
+    <path stroke="#29495c" d="M12 30H190M12 48H190M12 66H190M56 12V84M101 12V84M145 12V84"/>
+    <path stroke="#7192a4" d="M12 8V84H194" fill="none"/>
+    <path fill="var(--tp-tone)" opacity=".24" d="M12 84V${y(flow)}L${x(seconds)} 84Z"/>
+    <path d="M12 ${y(flow)}L${x(seconds)} 84" stroke="var(--tp-light)" stroke-width="3"/>
+    ${compare ? `<path d="M12 ${y(120)}L${x(.3)} 84" stroke="#ffbe69" stroke-width="3" stroke-dasharray="6 4"/>` : ''}
+    <circle class="tp-point" cx="12" cy="${y(flow)}" r="5" fill="white"/>
   </svg>`;
 }

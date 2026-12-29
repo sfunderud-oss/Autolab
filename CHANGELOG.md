@@ -1,5 +1,11 @@
 # Endringslogg
 
+## 2026-12-29 – ventiloppdrag i Tappeverket
+
+- Vis to ferdige flasker på pallen, finjuster fyllingen eller finn feilen etter et ventilbytte.
+- Sammenlign to løsninger med ulik fylletid. En godkjent løsning åpner ventilkurven i resten av Tappeverket.
+- Avslutt skiftet og fortsett i samme nettleser. Tidligere samlinger beholdes. Ingen nye data sendes til lærerpanelet.
+
 ## 2026-12-29 – plan for spillglede og læring
 
 - Oppdaterte forskningsgrunnlaget og prioriterte videre arbeid med Tappeverket, båndet og kontrollrommet.

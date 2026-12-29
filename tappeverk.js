@@ -50,11 +50,14 @@ const AutoLabTapping = (() => {
         <button class="tp-sound" type="button" aria-pressed="false">Lyd av</button></div>
       ${tappeScene()}
       <div class="tp-info"><span class="tp-flow"></span><span class="tp-time"></span><span class="tp-tail"></span></div>
+      <button type="button" class="tp-chart-toggle" aria-expanded="false" hidden>Vis ventilkurve</button>
+      <div class="tp-graph" hidden><div class="tp-plot"></div><div class="tp-legend"></div></div>
     </div>
     <div class="tp-panel">
       <div class="tp-head"><h3 class="tp-name"></h3><span class="tp-count"></span></div>
       <div class="tp-goal"></div><div class="tp-change" hidden></div>
       <div class="tp-gauge" aria-hidden="true"><div></div><i></i></div>
+      <div class="tp-log" hidden></div>
       <div class="tp-command" role="status"></div>
       <div class="tp-controls">
         <div class="tp-mode" role="group" aria-label="Ventilstyring">
@@ -67,12 +70,25 @@ const AutoLabTapping = (() => {
         <button type="button" class="tp-fill">Hold inne for å fylle</button>
         <button type="button" class="tp-fine" aria-pressed="false" hidden>Finventil av</button>
       </div>
+      <div class="tp-prize"></div>
       <button type="button" class="tp-next" hidden></button>
+      <button type="button" class="tp-options" aria-expanded="false" hidden>Velg ventiloppdrag</button>
+      <div class="tp-jobs" hidden>
+        <h4>Hva vil du gjøre nå?</h4>
+        <button type="button" class="tp-trim">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="13"/><circle cx="18" cy="18" r="6"/><path d="M18 0V9M18 27V36M0 18H9M27 18H36"/></svg>
+          <strong>Finjuster ventilen</strong><small></small>
+        </button>
+        <button type="button" class="tp-fault">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 3V32H35M6 6L32 28"/><path d="M6 6L18 28" stroke-dasharray="4 3"/></svg>
+          <strong>Finn feilen</strong><small></small>
+        </button>
+        <button type="button" class="tp-end">Avslutt skift</button>
+      </div>
       <div class="tp-tools">
         <details><summary>Hvordan treffe?</summary><p></p><a href="prosess.html#kapittel-8">Utforsk mengdemåling →</a></details>
         <button type="button" class="tp-empty">Tøm flaske</button>
       </div>
-      <div class="tp-prize"></div>
       <button class="tp-back" type="button" hidden>Tilbake til aktiv ordre</button>
       <small class="tp-storage" hidden>Lagring er sperret. Fremdriften varer til du går ut av spillet.</small>
     </div>
@@ -89,7 +105,14 @@ const AutoLabTapping = (() => {
     const [manual, auto] = el('mode').children;
     const input = el('setting').querySelector('input');
     let index = 0, frame, timer, sound, replay = false;
-    const record = {count:0, gold:[]};
+    const record = {count:0, gold:[], best:{}, previous:{}};
+    const shiftKey = key + '.shift';
+    const jobs = {trim:'Finjuster ventilen', fault:'Finn feilen'};
+    let job = '', chart = false;
+    let point, plottedFlow;
+    const scoreKey = () => (job || 'trim') + (fine ? 'Slow' : 'Fast');
+    const deviation = ml => fmt(Math.abs(ml - 300)) + ' ml avvik';
+    const hasCurve = () => record.best.faultFast !== undefined || record.best.faultSlow !== undefined;
     let target, margin, rate, seconds, volume, atStop, started, startVolume, limit;
     let phase, automatic = false, fine = false, misses = 0, pointer = null;
     const q = () => fine ? rate / 2 : rate;
@@ -113,6 +136,12 @@ const AutoLabTapping = (() => {
         if (Number.isSafeInteger(data?.count) && data.count > record.count && data.count < 1000000) {
           record.count = data.count;
         }
+        for (const id of ['trimSlow','trimFast','faultSlow','faultFast']) {
+          const best = data?.best?.[id], prev = data?.previous?.[id];
+          if (Number.isFinite(best) && Math.abs(best - 300) <= 5 &&
+              (record.best[id] === undefined || Math.abs(best - 300) < Math.abs(record.best[id] - 300))) record.best[id] = best;
+          if (Number.isFinite(prev) && Math.abs(prev - 300) <= 25) record.previous[id] = prev;
+        }
         if (Array.isArray(data?.gold)) {
           for (const i of data.gold) {
             if (Number.isInteger(i) && i >= 0 && i < Math.min(record.count, 8) && !record.gold.includes(i)) record.gold.push(i);
@@ -120,6 +149,78 @@ const AutoLabTapping = (() => {
         }
       } catch { el('storage').hidden = false; }
     }
+    function remember(paused = false) {
+      try {
+        if (paused || job) localStorage.setItem(shiftKey, JSON.stringify({paused, job, fine, automatic}));
+        else localStorage.removeItem(shiftKey);
+      } catch { el('storage').hidden = false; }
+    }
+
+    function choices(open) {
+      el('jobs').hidden = !open;
+      el('options').setAttribute('aria-expanded', String(open));
+      el('options').textContent = open ? 'Lukk ventiloppdrag' : 'Velg ventiloppdrag';
+      if (!open) return;
+      const best = [record.best.trimFast, record.best.trimSlow].filter(Number.isFinite)
+        .sort((a,b) => Math.abs(a - 300) - Math.abs(b - 300))[0];
+      el('trim').querySelector('small').textContent = best === undefined
+        ? 'Treff 300 ± 5 ml med Brevann' : 'Beste treff · ' + deviation(best);
+      const solved = Number(record.best.faultFast !== undefined) + Number(record.best.faultSlow !== undefined);
+      el('fault').querySelector('small').textContent = !solved ? 'Overfylling etter ventilbytte' :
+        solved === 2 ? 'Begge løsninger funnet · Spill igjen' :
+        record.best.faultFast === undefined ? '1 av 2 · Prøv full strøm' : '1 av 2 · Prøv halv strøm';
+    }
+
+    function graph(flow) {
+      const locked = !hasCurve();
+      const required = job === 'fault';
+      const show = required || (!locked && chart);
+      el('chart-toggle').hidden = required || locked || phase === 'paused';
+      el('chart-toggle').setAttribute('aria-expanded', String(show));
+      el('chart-toggle').textContent = show ? 'Skjul ventilkurve' : 'Vis ventilkurve';
+      el('graph').hidden = !show || phase === 'paused';
+      point = null;
+      plottedFlow = flow;
+      if (el('graph').hidden) return;
+      el('plot').innerHTML = tappeKurve(flow, seconds, required);
+      point = el('plot').querySelector('.tp-point');
+      el('legend').innerHTML = '<strong>Strøm ved stenging</strong>' +
+        (required ? '<span class="tp-old">Før · 120 ml/s → 0 på 0,3 s</span>' : '') +
+        '<b>Nå · ' + fmt(flow) + ' ml/s → 0 på ' + fmt(seconds) + ' s</b>' +
+        '<small>Farget areal = ' + fmt(tail(flow)) + ' ml etterløp' + (required ? ' (før 18 ml)' : '') + '</small>';
+    }
+
+    function switchOrder(selection) {
+      sync();
+      job = selection;
+      replay = false;
+      fine = job === 'fault' && record.best.faultFast !== undefined && record.best.faultSlow === undefined;
+      index = job ? 0 : record.count;
+      remember();
+      load();
+      host.scrollIntoView({block:'start'});
+      (automatic ? input : fill).focus({preventScroll:true});
+    }
+
+    function pause(restore = false) {
+      if (phase === 'passed' || replay || volume) {
+        if (phase === 'passed') job = '';
+        replay = false;
+        index = job ? 0 : record.count;
+        load();
+      }
+      if (!restore) remember(true);
+      setPhase('paused');
+      graph(q());
+      el('name').textContent = 'Skift avsluttet';
+      el('goal').textContent = record.count + ' flasker levert';
+      command.textContent = 'Neste oppdrag: ' + (job ? jobs[job] : 'ordre ' + (1 + Math.floor(index / 2)) +
+        ', flaske ' + (index % 2 + 1)) + '. Du starter med tom flaske.';
+      el('prize').textContent = el('storage').hidden ? 'Fremdrift lagret i denne nettleseren.' : '';
+      next.textContent = 'Fortsett skiftet →';
+      if (!restore) next.focus({preventScroll:true});
+    }
+
     function collection() {
       const list = el('bottles');
       list.replaceChildren();
@@ -135,6 +236,8 @@ const AutoLabTapping = (() => {
         button.innerHTML = tappeBottle(i, gold) + '<span>' + name + '<small>' +
           (!earned ? 'Låst' : gold ? 'Gull · Spill igjen' : 'Jakt på gull') + '</small></span>';
         button.onclick = () => {
+          job = '';
+          remember();
           replay = true;
           index = i * 2;
           fine = false;
@@ -173,7 +276,10 @@ const AutoLabTapping = (() => {
 
     function draw(flow = 0) {
       const y = level(volume);
-      if (phase === 'filling') el('flow').textContent = fmt(flow) + ' ml/s';
+      if (phase === 'filling') {
+        el('flow').textContent = fmt(flow) + ' ml/s';
+        if (point && plottedFlow !== flow) graph(flow);
+      }
       el('liquid').setAttribute('transform', 'translate(0 ' + (volume ? y : 358) + ')');
       el('display').textContent = fmt(Math.round(volume * 10) / 10) + ' ml';
       el('gauge').firstElementChild.style.width = volume / full * 100 + '%';
@@ -192,10 +298,18 @@ const AutoLabTapping = (() => {
       // Hold-knappen må beholde pekerfangst og tastaturfokus frem til slipp.
       fill.setAttribute('aria-disabled', String(!idle && (automatic || name !== 'filling')));
       el('empty').disabled = !idle || !volume;
-      next.hidden = !['passed', 'reject', 'retry'].includes(name);
+      next.hidden = !['passed', 'reject', 'retry', 'paused'].includes(name);
+      const packed = name === 'passed' && !job && index % 2 === 1;
+      host.toggleAttribute('data-packed', packed);
+      el('pallet').innerHTML = packed ? tappePall(Math.min(3, Math.floor(index / 2)),
+        record.gold.includes(index - 1) && record.gold.includes(index)) : '';
+      el('log').hidden = !job || name === 'paused' || name === 'shipping';
+      el('options').hidden = !(record.count >= 2 && (idle || name === 'reject'));
+      el('chart-toggle').disabled = ['filling','closing','checking','shipping'].includes(name);
+      choices(packed || (name === 'passed' && !!job));
       el('controls').hidden = !next.hidden || name === 'shipping';
-      el('tools').hidden = ['passed', 'shipping'].includes(name);
-      el('back').hidden = !replay || !['ready','passed','reject'].includes(name);
+      el('tools').hidden = ['passed', 'shipping', 'paused'].includes(name);
+      el('back').hidden = (name === 'passed' && !!job) || (!job && !replay) || !['ready','passed','reject'].includes(name);
       for (const [i, button] of Array.from(el('bottles').children).entries()) {
         button.disabled = record.count < 2 * (i + 1) || !['ready','passed','reject'].includes(name);
       }
@@ -214,6 +328,13 @@ const AutoLabTapping = (() => {
         ' ml/s ved ' + changeAt() + ' ml. Beregn etterløpet med den siste strømmen.';
       el('time').textContent = 'Lukketid ' + fmt(seconds) + ' s';
       el('tail').textContent = (changeAt() ? 'Ved mål +' : 'Etterløp ') + fmt(tail()) + ' ml';
+      graph(rateAt(volume));
+      if (job) {
+        const prev = record.previous[scoreKey()];
+        el('log').textContent = (job === 'fault' ? 'Ny ventil · Før ga stopp ved 282 ml akkurat 300 ml. Hva har endret seg?' :
+          'Presisjonsprøve · Juster stoppunktet. Sikt på null avvik.') +
+          (prev === undefined ? '' : ' Forrige godkjente ved ' + fmt(q()) + ' ml/s: ' + fmt(prev) + ' ml.');
+      }
       el('tools').querySelector('p').textContent =
         'Når du stenger, synker strømmen jevnt til null. Etterløp = ' + fmt(q()) + ' ml/s × ' + fmt(seconds) +
         ' s ÷ 2 = ' + fmt(tail()) + ' ml. Trekk etterløpet fra målet. Velg Autostopp for å stille inn stoppvolumet uten tidspress.' +
@@ -230,15 +351,15 @@ const AutoLabTapping = (() => {
         : 'Slipp før den gule streken. Det renner ' + fmt(tail()) + ' ml til etter at du slipper.';
     }
     function load() {
-      [target, margin, rate, seconds] = recipe(index);
+      [target, margin, rate, seconds] = job ? [300, 5, 120, job === 'fault' ? .6 : .3] : recipe(index);
       const order = Math.floor(index / 2);
       const [name, light, tone, deep] = products[Math.min(order, 3)];
       host.style.setProperty('--tp-light', light);
       host.style.setProperty('--tp-tone', tone);
       host.style.setProperty('--tp-deep', deep);
-      el('name').textContent = name;
-      el('stage').textContent = (replay ? 'Omspill ' : 'Ordre ') + (order + 1);
-      el('count').textContent = 'Flaske ' + (index % 2 + 1) + ' / 2';
+      el('name').textContent = jobs[job] || name;
+      el('stage').textContent = job ? 'Verksted' : (replay ? 'Omspill ' : 'Ordre ') + (order + 1);
+      el('count').textContent = job ? 'Brevann' : 'Flaske ' + (index % 2 + 1) + ' / 2';
       el('goal').textContent = 'Fyll ' + target + ' ml ± ' + margin + ' ml';
       el('aim').setAttribute('transform', 'translate(0 ' + level(target) + ')');
       el('target').textContent = target + ' ml';
@@ -249,6 +370,9 @@ const AutoLabTapping = (() => {
       zone.style.width = margin * 2 / full * 100 + '%';
       el('prize').textContent = replay ? (record.gold.includes(index) ? 'Gull allerede sikret på denne flasken.' : 'Gull krever et avvik på høyst 1 ml per flaske.') : order < 3 ? 'Lever begge for å låse opp ' + rewards[order].toLowerCase() + '.'
         : 'Nattskift · ' + index + ' flasker levert. Ny blanding for hver flaske.';
+      if (!job && !replay && order === 0) el('prize').textContent = 'Lever begge for å låse opp finventilen og to ventiloppdrag.';
+      if (job) el('prize').textContent = job === 'fault' && !hasCurve()
+        ? 'Rett feilen for å få ventilkurven på alle ordrer.' : 'Prøv full eller halv strøm. Hvilken løsning fyller raskest?';
       collection();
       input.value = '';
       misses = 0;
@@ -272,10 +396,16 @@ const AutoLabTapping = (() => {
       const count = index + 1;
       const gap = Math.abs(volume - target);
       const gilded = gap <= 1;
-      if (index < 8 && gilded && !record.gold.includes(index)) record.gold.push(index);
-      record.count = Math.max(prior, count);
+      const id = scoreKey();
+      const previous = record.previous[id];
+      if (job || index === 0) record.previous[id] = volume;
+      if (job && (record.best[id] === undefined || gap < Math.abs(record.best[id] - target))) {
+        record.best[id] = volume;
+      }
+      if (!job && index < 8 && gilded && !record.gold.includes(index)) record.gold.push(index);
+      if (!job) record.count = Math.max(prior, count);
       try { localStorage.setItem(key, JSON.stringify(record)); } catch { el('storage').hidden = false; }
-      if (prior < count && count <= products.length * 2 && count % 2 === 0) {
+      if (!job && prior < count && count <= products.length * 2 && count % 2 === 0) {
         AutoLabData.activity({module: 'prosess', chapter: 'k8'}, 'tapping-ordre-' + count / 2);
       }
       setPhase('passed');
@@ -283,6 +413,25 @@ const AutoLabTapping = (() => {
       el('label').innerHTML = tappeLabel(Math.min(3, Math.floor(index / 2)), gilded);
       collection();
       const result = (gap === 0 ? 'Blink!' : 'Godkjent!') + ' ' + fmt(Math.round(atStop * 10) / 10) + ' + ' + fmt(tail(rateAt(atStop))) + ' = ' + fmt(volume) + ' ml.';
+      if (job) {
+        if (job === 'fault') {
+          const both = record.best.faultFast !== undefined && record.best.faultSlow !== undefined;
+          el('log').textContent = both
+            ? 'Begge løsninger funnet! Ved nøyaktig 300 ml i én fylling tar det 2,8 s med full strøm og 5,3 s med halv strøm.'
+            : 'Ventilen lukker saktere. Du har funnet én løsning. Kan du også treffe med ' + (fine ? 'full' : 'halv') + ' strøm?';
+        }
+        try { localStorage.removeItem(shiftKey); } catch { el('storage').hidden = false; }
+        const delta = previous === undefined ? null : Math.round((Math.abs(previous - target) - gap) * 10) / 10;
+        const comparison = delta === null ? '' : delta === 0 ? ' Samme avvik som sist.' :
+          ' ' + fmt(Math.abs(delta)) + ' ml ' + (delta > 0 ? 'nærmere' : 'lenger fra') + ' målet enn sist.';
+        const duration = startVolume === 0 ? ' Fylt på ' + fmt(atStop / q() + seconds) + ' s.' : '';
+        command.textContent = result + comparison + duration;
+        el('prize').textContent = (job === 'fault' ? 'Ventilkurve tilgjengelig på alle ordrer.' : 'Finjustering godkjent.') +
+          ' Beste ved ' + fmt(q()) + ' ml/s: ' + deviation(record.best[id]) + '.';
+        next.textContent = 'Fortsett produksjonen →';
+        next.focus({preventScroll:true});
+        return;
+      }
       const prize = !replay && count % 2 === 0 && rewards[count / 2 - 1];
       command.textContent = result + (prize ? ' ' + names[count / 2 - 1] : ' Neste flaske får nye innstillinger.');
       const stamp = gilded ? 'Gulltreff' : 'Godkjent';
@@ -323,12 +472,19 @@ const AutoLabTapping = (() => {
           // Bruk nøyaktig passeringstid også når en bilderamme er forsinket.
           atStop = limit;
           started += fillDuration(limit) * 1000;
+          graph(rateAt(atStop));
           setPhase('closing');
           command.textContent = 'Ventilen lukker …';
         }
       }
       if (phase === 'closing') {
         const t = Math.max(0, (now - started) / 1000);
+        if (point) {
+          const dt = Math.min(t, seconds);
+          const flow = rateAt(atStop);
+          point.setAttribute('cx', 12 + 178 * dt / Math.max(.6, seconds));
+          point.setAttribute('cy', 84 - 72 * flow * (1 - dt / seconds) / Math.max(120, flow));
+        }
         if (t >= seconds) return settle();
         const closingRate = rateAt(atStop);
         volume = Math.min(full, atStop + closure(closingRate, seconds, t));
@@ -389,12 +545,14 @@ const AutoLabTapping = (() => {
     listen(document, 'visibilitychange', () => { if (document.hidden) release(); });
     for (const mode of [manual, auto]) mode.onclick = () => {
       automatic = mode === auto;
+      if (job) remember();
       settings();
       command.textContent = automatic ? 'Stoppunktet er volumet når ventilen begynner å lukke.'
         : 'Hold inne knappen eller mellomromstasten. Slipp før målet.';
     };
     el('fine').onclick = () => {
       fine = !fine;
+      if (job) remember();
       settings();
       command.textContent = 'Ny strøm gir ' + fmt(tail()) + ' ml etterløp ved målet. Sjekk stoppunktet.';
     };
@@ -402,7 +560,20 @@ const AutoLabTapping = (() => {
       ready();
       (automatic ? input : fill).focus({preventScroll:true});
     };
+    el('options').onclick = () => choices(el('jobs').hidden);
+    el('chart-toggle').onclick = () => {
+      chart = !chart;
+      graph(phase === 'ready' || phase === 'filling' ? rateAt(volume) : rateAt(atStop));
+    };
+    for (const selection of Object.keys(jobs)) el(selection).onclick = () => switchOrder(selection);
+    el('end').onclick = () => pause();
     next.onclick = () => {
+      if (phase === 'paused') {
+        remember();
+        load();
+        (automatic ? input : fill).focus({preventScroll:true});
+        return;
+      }
       if (phase === 'retry') return void deliver();
       if (phase === 'reject') {
         ready();
@@ -417,6 +588,7 @@ const AutoLabTapping = (() => {
         if (replay && index % 2 === 0) index++;
         else {
           replay = false;
+          job = '';
           index = record.count;
         }
         load();
@@ -430,15 +602,17 @@ const AutoLabTapping = (() => {
       sound?.close();
       host.replaceChildren();
     };
-    el('back').onclick = () => {
-      replay = false;
-      sync();
-      index = record.count;
-      load();
-    };
+    el('back').onclick = () => switchOrder('');
     sync();
-    index = record.count;
+    let saved;
+    try { if (record.count >= 2) saved = JSON.parse(localStorage.getItem(shiftKey)); }
+    catch { el('storage').hidden = false; }
+    if (saved?.job === 'trim' || saved?.job === 'fault') job = saved.job;
+    automatic = saved?.automatic === true;
+    fine = saved?.fine === true;
+    index = job ? 0 : record.count;
     load();
+    if (saved?.paused === true) pause(true);
   }
   return {render, close};
 })();

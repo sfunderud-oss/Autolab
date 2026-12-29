@@ -107,3 +107,35 @@ body:has(#fabrikk:not([hidden])) main>h1 {display:inline-block;margin:0;font-siz
   .tp-bottles svg {width:27px;height:44px}
 }
 .tp-change {color:var(--fab-focus);font-size:.91rem}
+
+/* Arbeidsvalg og målekurve i den eksisterende fyllecellen. */
+.tp-pallet:not(:empty) {animation:tp-pack .45s ease-out}
+@keyframes tp-pack {from{opacity:0;transform:translateX(-55px)}}
+.tappeverk[data-packed] .tp-aim {display:none}
+.tp-jobs {display:grid;gap:8px}
+.tp-jobs h4 {font-size:.92rem}
+.tp-jobs button,.tp-options,.tp-chart-toggle {
+  font:inherit;color:#d4e7f1;min-height:44px;border-radius:8px;background:#0c2132;
+  padding:9px 12px;border:1px solid #466276
+}
+.tp-jobs button {display:grid;grid-template-columns:34px 1fr;align-items:center;gap:0 10px;text-align:left}
+.tp-jobs svg {grid-row:span 2;width:34px;stroke:var(--tp-light);stroke-width:2;fill:none}
+.tp-jobs .tp-fault svg {stroke:#ffc172}
+.tp-jobs strong {color:#f5fbff;line-height:1.3}
+.tp-jobs small {font-size:.84rem;color:#bbd2df}
+.tp-jobs button:hover,.tp-options:hover,.tp-chart-toggle:hover {border-color:var(--tp-light)}
+#fabrikk .tp-end {display:block;text-align:center;background:none;border:0;text-decoration:underline;padding-block:4px}
+.tp-graph {background:#071523;display:grid;grid-template-columns:minmax(106px, 1fr) 1.35fr;align-items:center;
+  gap:12px;padding:10px 18px;border-top:1px solid #325164;font-size:.88rem;color:#b7cfdb}
+.tp-graph svg {max-height:120px}
+.tp-graph b,.tp-graph span {display:block}
+.tp-graph b {color:var(--tp-light)}
+.tp-graph .tp-old {color:#ffc172}
+.tp-graph small {font-size:.8rem}
+.tp-chart-toggle {margin:8px 14px;font-size:.88rem}
+.tp-log {color:var(--tp-light);font-size:.92rem;border-left:3px solid var(--tp-tone);padding-left:10px}
+.tappeverk[data-phase=paused] .tp-aim {display:none}
+@container(max-width:620px){
+  .tp-graph {padding:8px 12px;font-size:.78rem;line-height:1.4}
+  .tp-graph small {font-size:.74rem}
+}
