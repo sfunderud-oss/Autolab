@@ -1,5 +1,13 @@
 # Status – 2026-12-29
 
+## Spillglede og faglig overføring
+
+Etter første ordre kan eleven velge «Finjuster ventilen», «Finn feilen», «Avslutt skift» eller neste ordinære ordre. «Velg ventiloppdrag» åpner oppdragene igjen. I verkstedet sammenlignes treff ved samme strøm og samme ventil. Etter godkjent feilsøking kan eleven vise ventilkurven også ved ordinær produksjon. Skiftet kan gjenopptas fra en tom flaske i samme nettleser og profil.
+
+- Ventiloppdrag er øving. De gir ingen ekstra klasseaktivitet, XP, gull eller offisiell mestring. Eksisterende lokal samling beholder nøkkelen. Beste og forrige godkjente treff lagres separat med suffikset `.valve` slik at 0.12.97 kan oppdatere den opprinnelige samlingen etter tilbakeføring. Et lokalt felt med suffikset `.shift` husker pausen og åpent ventiloppdrag.
+- Nettlesertestene i `tests/tapping.spec.js` dekker blant annet eldre samling, begge ventilløsningene, retur til riktig flaske, profilsperre og antall aktiviteter med syntetiske elever. Bruk samme ordinære publiseringsløp med kontroll av offentlig adresse og tilbakeføring ved feil.
+- [Klasseopplegget](EVALUERING.md#spillglede-og-læring-i-tappeverket) skiller mellom frivillig retur og selvstendig mestring. Vi har ingen måling av dette ennå. [Neste utviklingstrinn](ROADMAP.md#utviklingsrekkefølge-for-spillmodus) er transportbåndet og deretter kontrollrommet.
+
 ## Tappeverket i «Min fabrikk»
 
 Eleven kan styre ventilen med berøring, mus eller tastatur og programmere autostopp uten tidspress. De tre første ordrene gir tilgang til en finventil, en nivålaser og nattskift med varierende strøm. To flasker per ordre gir en samleflaske. Hvert av de to treffene må være innenfor 1 ml fra målet for gull. Beste treff per flaske kan beholdes fra ulike forsøk. «Fabrikkart» går direkte til de fem stasjonene. Vanlig fagvisning og alle fagmodulene er tilgjengelige som før.
