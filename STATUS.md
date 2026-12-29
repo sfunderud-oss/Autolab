@@ -1,5 +1,9 @@
 # Status – 2026-12-29
 
+## Spillglede og faglig overføring
+
+[Planen for spillmodus](ROADMAP.md#utviklingsrekkefølge-for-spillmodus) prioriterer et valg mellom finjustering og feilsøking etter første ordre. Deretter kobles flaskene til transportbåndet og kontrollrommet. [Klasseopplegget](EVALUERING.md#spillglede-og-læring-i-tappeverket) skiller mellom en ekstra runde, frivillig retur og selvstendig mestring etter omtrent en uke. Første steg er en enkel måling i dagens versjon. Utviklingen av transportoppdraget kan gå parallelt. Tiltakene er planlagt. Vi har foreløpig ingen måling av elevenes frivillige retur.
+
 ## Tappeverket i «Min fabrikk»
 
 Eleven kan styre ventilen med berøring, mus eller tastatur og programmere autostopp uten tidspress. De tre første ordrene gir tilgang til en finventil, en nivålaser og nattskift med varierende strøm. To flasker per ordre gir en samleflaske. Hvert av de to treffene må være innenfor 1 ml fra målet for gull. Beste treff per flaske kan beholdes fra ulike forsøk. «Fabrikkart» går direkte til de fem stasjonene. Vanlig fagvisning og alle fagmodulene er tilgjengelige som før.
