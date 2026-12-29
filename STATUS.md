@@ -1,12 +1,21 @@
 # Status – 2026-12-29
 
+## Minustast og transportbånd
+
+Lokalt bestod 14 målrettede nettlesertester for tallsvar og industrioppgaver, 54 for fabrikk, styring og frekvens samt 17 datatester. Transportprøven ble også kjørt med nullreferanse på mobil og PC.
+
+- Tallfelt i øving og mestringstest i alle fem fagmoduler har en synlig «−» ved siden av svaret. Den kan brukes før eller etter tallet, også ved desimalkomma. Motorvernets industrioppgave bruker samme knapp. `learn-ui.js` og `learn-quiz.js` erstatter den tidligere særregelen for prosess. Knappen skjules ved låst svar og ved flervalg.
+- Etter første leverte ordre i Tappeverket kan eleven velge «Prøv transportbåndet». `band.js` bruker samme signalskalering og lineære rampe som frekvenskapittel 8 via `rampe.js`. Første last åpner en kurve med referanse og utgang. Neste last stiller nye krav. Ved retur beholdes den aktive tappeordren.
+- Antall godkjente laster lagres lokalt per profil med suffikset `.belt`. Ved sperret lagring varer godkjenningen bare i det åpne oppdraget. Ingen ny sentral registrering, gull eller XP. Nettbrudd og endret elevøkt eller spilltilgang skal stanse godkjenning. Testene i `tests/questions.spec.js` og `tests/tapping.spec.js` bruker fiktive profiler på mobil og PC.
+- Øvingsbåndet følger frekvensen proporsjonalt uten sakking. 50 Hz gir 1 m/s. Rampe angis for 0–50 Hz. Øvingsgrensene er fiktive. Første last krever 30 Hz innen 3 s og maks 0,25 m/s². Høy flaske krever 40 Hz innen 5,6 s og maks 0,17 m/s². Velt illustrerer overskredet grense. Verkstedbruk krever egen vurdering av last og sikkerhet.
+
 ## Spillglede og faglig overføring
 
 Etter første ordre kan eleven velge «Finjuster ventilen», «Finn feilen», «Avslutt skift» eller neste ordinære ordre. «Velg ventiloppdrag» åpner oppdragene igjen. I verkstedet sammenlignes treff ved samme strøm og samme ventil. Etter godkjent feilsøking kan eleven vise ventilkurven også ved ordinær produksjon. Skiftet kan gjenopptas fra en tom flaske i samme nettleser og profil.
 
 - Ventiloppdrag er øving. De gir ingen ekstra klasseaktivitet, XP, gull eller offisiell mestring. Eksisterende lokal samling beholder nøkkelen. Beste og forrige godkjente treff lagres separat med suffikset `.valve` slik at 0.12.97 kan oppdatere den opprinnelige samlingen etter tilbakeføring. Et lokalt felt med suffikset `.shift` husker pausen og åpent ventiloppdrag.
 - Nettlesertestene i `tests/tapping.spec.js` dekker blant annet eldre samling, begge ventilløsningene, retur til riktig flaske, profilsperre og antall aktiviteter med syntetiske elever. Bruk samme ordinære publiseringsløp med kontroll av offentlig adresse og tilbakeføring ved feil.
-- [Klasseopplegget](EVALUERING.md#spillglede-og-læring-i-tappeverket) skiller mellom frivillig retur og selvstendig mestring. Vi har ingen måling av dette ennå. [Neste utviklingstrinn](ROADMAP.md#utviklingsrekkefølge-for-spillmodus) er transportbåndet og deretter kontrollrommet.
+- [Klasseopplegget](EVALUERING.md#spillglede-og-læring-i-tappeverket) skiller mellom frivillig retur og selvstendig mestring. Vi har ingen måling av dette ennå. [Neste utviklingstrinn](ROADMAP.md#utviklingsrekkefølge-for-spillmodus) er signalfeil i kontrollrommet.
 
 ## Tappeverket i «Min fabrikk»
 

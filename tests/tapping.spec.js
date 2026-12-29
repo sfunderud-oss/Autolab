@@ -264,3 +264,76 @@ test('Eldre samling uten verkstedfelt kan åpne oppdrag og gå tilbake til natts
     await expect(game.locator('.tp-bottles button').first()).toContainText('Gull');
   } finally { await backend.close(); }
 });
+
+test('Transportbåndet prøver to laster og beholder tappeordren', async ({page,isMobile},testInfo) => {
+  test.slow();
+  const backend = await listening(fixture({personalLogin:true}));
+  try {
+    const {game,admin} = await start(page,backend,true);
+    const open = game.locator('.tp-belt');
+    await expect(open).toBeHidden();
+    await page.evaluate(() => localStorage.setItem(AutoLabOppdrag.key() + '.tapping.v1',
+      JSON.stringify({count:3,gold:[0,1]})));
+    await page.reload();
+    if (isMobile) await open.tap();
+    else await open.press('Enter');
+    const band = game.locator('.cv-band');
+    const run = band.locator('.tp-fill');
+    const ramp = band.getByLabel('Rampetid i sekunder');
+    const current = band.getByLabel('PLS-signal i milliampere');
+    const adjust = async (input,n) => {
+      await input.press('Home');
+      for(let i=0;i<n;i++) await input.press('ArrowRight');
+    };
+    const shoot = async name => {
+      await expectNoOverflow(page);
+      await testInfo.attach(name,{body:await band.screenshot(),contentType:'image/png'});
+    };
+    const trial = async msg => {
+      await run.click();
+      await page.clock.fastForward(6500);
+      await expect(band.locator('.tp-command')).toContainText(msg);
+    };
+    await expect(band.locator('.cv-trend')).toBeHidden();
+    await trial('Flaskene veltet');
+    await expect(band.locator('.cv-tilt').first()).toHaveAttribute('transform','rotate(-90)');
+    await shoot('velt');
+    await adjust(current,0);
+    await trial('Båndet står stille');
+    await expect(band.locator('.cv-tilt').first()).toHaveAttribute('transform','rotate(0)');
+    await adjust(current,12);
+    await adjust(ramp,5);
+    await trial('for sen oppstart');
+    await expect(band.locator('.cv-hz')).toHaveText('25 Hz');
+    await adjust(ramp,3);
+    await page.route('**/api/game/settings',route=>route.abort(),{times:1});
+    await trial('ikke lagret');
+    await expect(band.locator('.cv-trend')).toBeHidden();
+    await run.click();
+    await page.clock.fastForward(1000);
+    await expect(band.locator('.cv-hz')).toHaveText('12,5 Hz');
+    await page.clock.fastForward(2200);
+    await expect(band.locator('.tp-command')).toContainText('etter 2,4 s');
+    await expect(band.locator('.cv-trend')).toBeVisible();
+    await run.click();
+    await trial('Flaskene veltet');
+    await adjust(ramp,6);
+    await trial('Endre PLS-signalet');
+    await adjust(current,16);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await trial('Begge lastene er godkjent');
+    await expect(band.locator('.cv-speed')).toHaveText('0,8 m/s');
+    await shoot('klar');
+    await band.locator('.tp-back').click();
+    await expect(game.locator('.tp-goal')).toHaveText('Fyll 450 ml ± 12 ml');
+    await page.reload();
+    await expect(open).toContainText('Begge laster godkjent');
+    expect(backend.store.list('events').filter(e=>e.table==='Aktivitet')).toHaveLength(0);
+    await open.click();
+    await backend.service.gameControl(admin,'TEST-2AUTB',settings(false));
+    await adjust(ramp,4);
+    await trial('ikke lagret');
+    await page.reload();
+    await expect(game).toBeHidden();
+  } finally {await backend.close();}
+});

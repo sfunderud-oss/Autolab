@@ -10,6 +10,7 @@ const AutoLabQuiz = (() => {
     solutionId, roundNoteId, format = formatNumber, write, writePrompt = plainText,
   }) {
     const input = byId(inputId);
+    AutoLabUI.addSignButton(input);
     const choices = byId(choicesId);
     const submit = byId('submit');
     const hint = byId('hint');
