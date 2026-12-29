@@ -188,6 +188,16 @@
   }
 
   const feedbackText = (state, title, detail) => feedback('feedback', state, title, detail, write);
+  // Noen desimaltastaturer mangler minus. Samme knapp vises uansett fasit.
+  if (isProcess) byId('toggleSign').onclick = () => {
+    const input = byId('driveAnswer');
+    if (input.readOnly) return;
+    const value = input.value.trim();
+    input.value = /^[-−]/.test(value) ? value.slice(1) : '-' + value.replace(/^\+/, '');
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  };
+
   byId('quizForm').addEventListener('submit', event => {
     event.preventDefault();
     if ((view !== 'practice' && view !== 'test') || (view === 'practice' && practiceComplete)) return;

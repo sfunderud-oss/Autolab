@@ -110,6 +110,7 @@ test('Fasit i de utvidede testene følger oppgitte måleområder, enheter og dri
       const numeric = chapter.questions.slice(kept).filter(q => !q.choices);
       expect(numeric, chapter.title).toHaveLength(pairs.length);
       for (const [i, [answer, unit]] of pairs.entries()) {
+        expect(numeric[i].prompt, numeric[i].id).toContain('\n\n');
         expect(numeric[i].answer, numeric[i].id).toBeCloseTo(answer, 2);
         expect(numeric[i].unit, numeric[i].id).toBe(unit);
       }

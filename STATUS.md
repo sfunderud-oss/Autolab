@@ -14,7 +14,7 @@ Fagbankene har 731 faste oppføringer, inkludert begge motornivåer. Genererte r
 
 De 12 testene i frekvensdrift og de fire korteste i prosess har fått 109 nye spørsmål med forklaring og metodehint. Alle 25 kapitler i disse to modulene har nå ti spørsmål per test. Gamle oppgave-ID-er og lagrede prosentresultater beholdes. Ved sammenligning over tid bør læreren ta hensyn til at tidligere forsøk kunne ha bare tre eller fire spørsmål.
 
-Regresjonskontrollen i `tests/questions.spec.js` sjekker oppgaver, svar, hint og forklaringer. `tests/measure.spec.js` dekker løsningsoppslag, progresjon og overgang til test. Neste faglige kontroll er å prøve de nye feilsøkingsoppgavene med skolens utstyr og lokale prosedyrer.
+Knappen ± i prosess gjør det mulig å skrive negative svar på mobiltastatur uten minustast. Regresjonskontrollen i `tests/questions.spec.js` sjekker oppgaver, svar, hint og forklaringer. `tests/measure.spec.js` dekker løsningsoppslag, progresjon og overgang til test. Neste faglige kontroll er å prøve de nye feilsøkingsoppgavene med skolens utstyr og lokale prosedyrer.
 
 ## Fabrikkmodus på forsiden
 
