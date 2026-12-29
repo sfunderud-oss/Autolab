@@ -2,15 +2,17 @@
 
 ## Oppgaver og metodehjelp i alle 50 kapitler
 
-Fagbankene har 622 faste oppføringer, inkludert begge motornivåer. Genererte regnevarianter kommer i tillegg. Elevene kan bruke «Hint» og «Vis løsning» i øving. Ved feil på en avsluttet mestringstest kan eleven åpne «Slik kan du tenke neste gang» ved det enkelte svaret.
+Fagbankene har 731 faste oppføringer, inkludert begge motornivåer. Genererte regnevarianter kommer i tillegg. Elevene kan bruke «Hint» og «Vis løsning» i øving. Ved feil på en avsluttet mestringstest kan eleven åpne «Slik kan du tenke neste gang» ved det enkelte svaret.
 
 | Fagmodul | Kapitler | Faste oppgaver | Utvidelse |
 | --- | ---: | ---: | --- |
 | Måleteknikk | 8 | 88 | Åtte praktiske regneoppgaver og egne metodehint til faste oppgaver og varianter |
 | Motor, kabel og vern | 8 | 112 | Én ny oppgave per kapittel på hvert nivå og flere utregninger med enheter |
-| Frekvensomformere | 12 | 81 | 42 øvingsoppgaver og 39 testspørsmål |
-| Prosessinstrumentering og regulering | 13 | 143 | 41 øvingsoppgaver og 102 testspørsmål, der 90 har fått metodehjelp |
+| Frekvensomformere | 12 | 162 | 42 øvingsoppgaver og 120 testspørsmål |
+| Prosessinstrumentering og regulering | 13 | 171 | 41 øvingsoppgaver og 130 testspørsmål |
 | Systemer, standarder og protokoller | 9 | 198 | 63 øvingsoppgaver og 135 testspørsmål |
+
+De 12 testene i frekvensdrift og de fire korteste i prosess har fått 109 nye spørsmål med forklaring og metodehint. Alle 25 kapitler i disse to modulene har nå ti spørsmål per test. Gamle oppgave-ID-er og lagrede prosentresultater beholdes. Ved sammenligning over tid bør læreren ta hensyn til at tidligere forsøk kunne ha bare tre eller fire spørsmål.
 
 Regresjonskontrollen i `tests/questions.spec.js` sjekker oppgaver, svar, hint og forklaringer. `tests/measure.spec.js` dekker løsningsoppslag, progresjon og overgang til test. Neste faglige kontroll er å prøve de nye feilsøkingsoppgavene med skolens utstyr og lokale prosedyrer.
 
@@ -18,9 +20,15 @@ Regresjonskontrollen i `tests/questions.spec.js` sjekker oppgaver, svar, hint og
 
 Den isometriske oversikten gir adgang til fem områder. Prosessområdet har en PID-arbeidsordre med referanse, to lastvarianter og faglig forklaring. De fire andre stasjonene har en driftsmelding med fagvalg og forklaring, åpner eksisterende fagmoduler og bruker første kapittels mestringstest. Etter idriftsetting får eleven en ny driftsfeil ved stasjonen. Flere simulatorbaserte arbeidsprøver etter PID-modellen er neste faglige utvidelse. [Visuell standard](PEDAGOGIKK.md#visuell-standard-for-den-virtuelle-fabrikken)
 
+### Tappelinje 1
+
+Elever med spillmodus finner tre sammenhengende arbeidsordrer under stasjonene i «Min fabrikk». Åtte kontroller dekker trykkskalering, motorens synkrone turtall, referanse og rampe, Modbus og tidsstempel. Eleven får beregnet tilbakemelding, hint, lenke til riktig kapittel og en skiftlogg.
+
+Siste godkjente kontroll lagres per profil i nettleseren. En klasseelev får en aktivitet per fullført ordre i eksisterende statistikk. Uten klasseøkt brukes bare den anonyme bruksoversikten der den er aktivert. Repetisjon på samme profil og enhet bevarer fullføringen. Skiftet gir ingen ekstra XP eller konkurransepoeng. Deltrinn synkroniseres ikke mellom enheter. `tests/fabrikk.spec.js` prøver hele kjeden med syntetisk klasse, inkludert deaktivering, omlasting og utlogging på mobil og PC.
+
 ## Plan for spillbasert mestring
 
-[Fabrikkplanen](ROADMAP.md#spillbasert-mestring-i-den-virtuelle-fabrikken) beskriver elevreisen, faglige belønninger, klasseutfordringer og krav til utprøving. Første planlagte leveranse er en PID-arbeidsordre med to etterprøvbare varianter. Spillfunksjonene er på konseptstadiet.
+[Fabrikkplanen](ROADMAP.md#spillbasert-mestring-i-den-virtuelle-fabrikken) beskriver elevreisen, faglige belønninger, klasseutfordringer og krav til utprøving. PID-arbeidsordren og det tverrfaglige skiftet er integrert. Neste oppgave er å prøve skiftloggen i fagsamtaler og utvikle en lastvariant for motor og vern.
 
 ## Klassestatistikk og samlet bruk
 

@@ -238,9 +238,12 @@ test('Øving viser oppgavespesifikt hint, feil og løsning før neste oppgave', 
 });
 
 const tests = [
-  { number: 2, answers: ['1000', '720', 'Akselturtallet synker litt og sakkingen øker.', 'Det faktiske akselturtallet.'] },
-  { number: 3, answers: ['Den lagrer energi og gjør likespenningen jevnere.', '2', 'PWM-spenningen har raske pulser.', 'Den forblir 50 Hz.'] },
-  { number: 7, answers: ['d001', 'Frekvensreferansen, mens startkommandoen kommer fra terminal.', '2,4', 'Displayverdien gir ingen bekreftelse på elektrisk frakobling.'] },
+  { number: 2, answers: ['1000', '720', 'Akselturtallet synker litt og sakkingen øker.', 'Det faktiske akselturtallet.',
+    '40', '4', 'Det halveres.', '6', 'Relativ bevegelse induserer strøm i rotoren.', '873'] },
+  { number: 3, answers: ['Den lagrer energi og gjør likespenningen jevnere.', '2', 'PWM-spenningen har raske pulser.', 'Den forblir 50 Hz.',
+    'Likeretter → mellomkrets → vekselretter.', '20', 'Andelen av perioden med innkoblet spenning.', 'Induktansen i viklingene motvirker raske strømendringer.', '566', 'Grunnfrekvensen til motorspenningen.'] },
+  { number: 7, answers: ['d001', 'Frekvensreferansen, mens startkommandoen kommer fra terminal.', '2,4', 'Displayverdien gir ingen bekreftelse på elektrisk frakobling.',
+    'A001 = 02 og A002 = 02.', 'SET.', 'd003.', '6', '12,5', 'Hvilken frekvenskilde A001 velger.'] },
 ];
 
 for (const { number, answers } of tests) {
@@ -248,13 +251,13 @@ for (const { number, answers } of tests) {
     await page.addInitScript(() => { Math.random = () => .9999; });
     await openPilot(page, number);
     await page.getByRole('button', { name: 'Start mestringstest', exact: true }).click();
-    await expect(page.locator('#counter')).toHaveText('Spørsmål 1 av 4');
+    await expect(page.locator('#counter')).toHaveText('Spørsmål 1 av 10');
     const cancel = page.waitForEvent('dialog').then(dialog => dialog.dismiss());
     await chapter(page, number === 2 ? 3 : 2).click();
     await cancel;
-    await expect(page.locator('#counter')).toHaveText('Spørsmål 1 av 4');
+    await expect(page.locator('#counter')).toHaveText('Spørsmål 1 av 10');
     for (const [index, answer] of answers.entries()) {
-      await expect(page.locator('#counter')).toHaveText('Spørsmål ' + (index + 1) + ' av 4');
+      await expect(page.locator('#counter')).toHaveText('Spørsmål ' + (index + 1) + ' av 10');
       for (const id of ['#hint', '#solution', '#next', '#feedback', '#review']) {
         await expect(page.locator(id)).toBeHidden();
       }
@@ -263,7 +266,7 @@ for (const { number, answers } of tests) {
       await page.getByRole('button', { name: 'Svar og fortsett' }).click();
     }
     await expect(page.locator('#resultTitle')).toHaveText('100 % – God mestring');
-    await expect(page.locator('#review li')).toHaveCount(4);
+    await expect(page.locator('#review li')).toHaveCount(10);
     await expect(page.locator('#review li').first()).toContainText('Fasit:');
     await page.reload();
     await expect(page.locator('#progress')).toContainText('Siste test 100 % · Beste 100 %');

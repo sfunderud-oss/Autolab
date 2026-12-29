@@ -12,7 +12,7 @@ const courses = new Set(['maaleteknikk.html', 'motorvern.html', 'frekvens.html',
 const publicationFiles = new Set(['tilbakemelding.html', 'publisering.js', 'progresjon.html', 'progresjon.js']);
 const reviewRoutes = new Set(['teacher/session', 'teacher/login', 'teacher/logout', 'teacher/feedback']);
 const files = new Set([
-  'fabrikk.js', 'fabrikk.css', 'fabrikk-start.js', 'fabrikk.webp', 'oppdrag.js', 'pid-ordre.js',
+  'fabrikk.js', 'skift.js', 'fabrikk.css', 'fabrikk-start.js', 'fabrikk.webp', 'oppdrag.js', 'pid-ordre.js',
   'index.html', 'maaleteknikk.html', 'motorvern.html', 'frekvens.html', 'prosess.html',
   'learn.css', 'feedback.css', 'learn-ui.js', 'learn-questions.js', 'learn-quiz.js', 'learn-store.js', 'learn-lesson.js',
   'profile.js', 'profile.css', 'telemetry.js', 'frekvens.css', 'frekvens.js', 'frekvens-data.js', 'frekvens-modell.js',
